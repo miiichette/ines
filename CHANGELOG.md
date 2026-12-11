@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.7
+
+- **Each character now opens as a read-only page.** The name is large, with the one-line description under it and the wiki credit. "Avoid: out of character" comes first and is outlined, because that is what you look up while writing. Physical description, Likes, Dislikes, Always, Voice, "How my story changes them" and Notes follow. Sections you haven't filled in are left out, so the page stays short.
+- **An "Edit" button turns the fields on; "Done" goes back to reading.** Refresh-the-snapshot and Delete only appear while editing, so they can't be pressed by accident. A character you just added by hand is empty, so it opens straight in edit mode.
+- Fixed "All1" in the filter row: there is now a space ("All 1").
+
 ## 0.2.6
 
 - **Characters, a new tab in each writing project.** Add characters from the source work (canon) or your own (original). Each profile has: name and one line about them, a physical description, likes, dislikes, "Always, true to them", "Avoid: out of character", voice and manner, and, for canon characters, "How my story changes them", plus free notes.

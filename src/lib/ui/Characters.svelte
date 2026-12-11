@@ -42,7 +42,11 @@
     if (now) flush(); else timer = setTimeout(flush, 500);
   }
   onDestroy(flush);
-  function choose(id: string) { flush(); sel = id; editErr = null; confirmDelete = false; flow = null; }
+  // The profile opens to read; "Edit" turns the fields on. A character just added by hand is empty, so it opens in edit mode.
+  let editing = $state(false);
+  const startEdit = () => { editing = true; };
+  const doneEditing = () => { flush(); editing = false; editErr = null; confirmDelete = false; };
+  function choose(id: string) { flush(); sel = id; editErr = null; confirmDelete = false; flow = null; editing = false; }
 
   // ---- the add flow ----
   type Step = 'name' | 'searching' | 'results' | 'fetching' | 'review' | 'original';
@@ -117,13 +121,14 @@
   }
   const existing = $derived(found ? all.find((c) => c.data.wiki?.title === found!.title && c.data.wiki?.host === found!.host) ?? null : null);
   let lastAdded = '';
+  let lastWasEmpty = false; // added by hand with nothing in it yet: open it ready to type
   function advance() {
     queue = queue.slice(1);
     found = null;
     if (queue.length) { void runSearch(); return; }
     const id = lastAdded;
     closeFlow();
-    if (id) { sel = id; filter = 'all'; }
+    if (id) { sel = id; filter = 'all'; editing = lastWasEmpty; }
   }
   function addFound() {
     if (!found || existing) return;
@@ -133,7 +138,7 @@
       likes: snap('like'), dislikes: snap('dislike'),
       wiki: { host: found.host, title: found.title, url: found.url, revid: found.revid, fetched: found.fetched, license: found.license, license_url: found.licenseUrl, appearance: found.appearance, personality: found.personality }
     }, { label: 'Add character' });
-    lastAdded = rec.id;
+    lastAdded = rec.id; lastWasEmpty = false;
     app.toast(`Added ${reviewName.trim() || found.title}`);
     advance();
   }
@@ -143,7 +148,7 @@
     if (!n) { flowErr = 'Type a name first.'; return; }
     const [id] = made([n], 'original');
     app.toast(`Added ${n}`);
-    closeFlow(); sel = id!; filter = 'all';
+    closeFlow(); sel = id!; filter = 'all'; editing = true;
   }
   /** From the first step: skip the wiki and add every typed name as an empty canon character. */
   function addCanonByHand() {
@@ -151,13 +156,13 @@
     if (!names.length) { flowErr = bulk ? 'Type at least one name, one per line.' : 'Type a name first.'; return; }
     const ids = made(names, 'canon');
     app.toast(names.length === 1 ? `Added ${names[0]}` : `Added ${names.length} characters`);
-    closeFlow(); sel = ids[0]!; filter = 'all';
+    closeFlow(); sel = ids[0]!; filter = 'all'; editing = true;
   }
   /** From the results step: the wiki had nothing usable for this name, so add it empty and carry on with the list. */
   function addQueuedByHand() {
     const n = queue[0];
     if (!n) return;
-    [lastAdded] = made([n], 'canon') as [string];
+    [lastAdded] = made([n], 'canon') as [string]; lastWasEmpty = true;
     app.toast(`Added ${n}`);
     advance();
   }
@@ -186,17 +191,86 @@
     if (!current) return;
     const id = current.id;
     pend = {}; pendFor = '';
-    sel = '';
+    sel = ''; editing = false;
     app.store.remove(id);
     app.toast('Character moved to the recycle bin', true);
     confirmDelete = false;
   }
 </script>
 
+{#snippet view()}
+  {#if current}
+    {@const c = current.data}
+    {@const lists = [['Likes', 'likes'], ['Dislikes', 'dislikes'], ['Always, true to them', 'always']] as const}
+    {@const hasAny = !!(c.role || c.basics?.length || c.appearance || w?.appearance || c.likes?.length || c.dislikes?.length || c.always?.length || c.avoid?.length || c.voice || w?.personality || c.differs || c.notes)}
+    <article class="view" style={`--stripe: ${c.kind === 'canon' ? 'var(--accent)' : 'var(--stage-done)'}`}>
+      <header class="vhead">
+        <div class="vbar">
+          <span class="badge">{c.kind === 'canon' ? 'Canon' : 'Original'}</span>
+          <button class="btn" onclick={startEdit}>Edit</button>
+        </div>
+        <h2 class="vname">{c.name}</h2>
+        {#if c.role}<p class="vrole">{c.role}</p>{/if}
+        {#if w}
+          <p class="muted small">From the wiki: {#if link(w.url)}<a href={link(w.url)} target="_blank" rel="noopener noreferrer">{w.title}</a>{:else}{w.title}{/if} · fetched {fmtDate(w.fetched)} · licence: {#if link(w.license_url)}<a href={link(w.license_url)} target="_blank" rel="noopener noreferrer">{w.license || 'see the wiki'}</a>{:else}{w.license || 'see the wiki'}{/if}</p>
+        {/if}
+      </header>
+
+      {#if !hasAny}
+        <p class="muted vempty">Nothing written about {c.name} yet. Press Edit to start.</p>
+      {/if}
+
+      {#if c.avoid?.length}
+        <section class="vsec vavoid" aria-labelledby="v-avoid">
+          <h3 id="v-avoid">Avoid: out of character</h3>
+          <ul class="vlist">{#each c.avoid as it}<li>{it.t}{#if it.src === 'wiki'}{' '}<span class="tag">wiki</span>{/if}</li>{/each}</ul>
+        </section>
+      {/if}
+
+      {#if c.basics?.length || c.appearance || w?.appearance}
+        <section class="vsec" aria-labelledby="v-look">
+          <h3 id="v-look">Physical description</h3>
+          {#if c.basics?.length}<dl class="facts">{#each c.basics as b}<div><dt>{b.k}</dt><dd>{b.v}</dd></div>{/each}</dl>{/if}
+          {#if c.appearance}<p class="prose">{c.appearance}</p>{/if}
+          {#if w?.appearance}<details><summary>The wiki's Appearance section</summary>{#each paras(w.appearance) as p}<p class="snap">{p}</p>{/each}</details>{/if}
+        </section>
+      {/if}
+
+      {#if c.likes?.length || c.dislikes?.length || c.always?.length}
+        <div class="vgrid">
+          {#each lists as [title, key]}
+            {#if c[key]?.length}
+              <section class="vsec" aria-label={title}>
+                <h3>{title}</h3>
+                <ul class="vlist">{#each c[key] as it}<li>{it.t}{#if it.src === 'wiki'}{' '}<span class="tag">wiki</span>{/if}</li>{/each}</ul>
+              </section>
+            {/if}
+          {/each}
+        </div>
+      {/if}
+
+      {#if c.voice || w?.personality}
+        <section class="vsec" aria-labelledby="v-voice">
+          <h3 id="v-voice">Voice and manner</h3>
+          {#if c.voice}<p class="prose">{c.voice}</p>{/if}
+          {#if w?.personality}<details><summary>The wiki's Personality section</summary>{#each paras(w.personality) as p}<p class="snap">{p}</p>{/each}</details>{/if}
+        </section>
+      {/if}
+
+      {#if c.differs}
+        <section class="vsec" aria-labelledby="v-differs"><h3 id="v-differs">How my story changes them</h3><p class="prose">{c.differs}</p></section>
+      {/if}
+      {#if c.notes}
+        <section class="vsec" aria-labelledby="v-notes"><h3 id="v-notes">Notes</h3><p class="prose">{c.notes}</p></section>
+      {/if}
+    </article>
+  {/if}
+{/snippet}
+
 <div class="top">
   <div class="row" role="group" aria-label="Show">
     {#each [['all', 'All'], ['canon', 'Canon'], ['original', 'Original']] as [k, l]}
-      <button class="pill" aria-pressed={filter === k} onclick={() => (filter = k as typeof filter)}>{l}{#if k === 'all'} {all.length}{/if}</button>
+      <button class="pill" aria-pressed={filter === k} onclick={() => (filter = k as typeof filter)}>{l}{#if k === 'all'}{' '}<span class="n">{all.length}</span>{/if}</button>
     {/each}
   </div>
   <div class="row">
@@ -267,7 +341,7 @@
     {:else if flow === 'review' && found}
       {#if total > 1}<p class="muted small">Name {total - queue.length + 1} of {total}</p>{/if}
       <p class="muted">This is what the wiki page contains. <strong>Nothing is saved until you press Add.</strong> It is kept as a snapshot, apart from your own notes, so your notes are never overwritten.</p>
-      {#if existing}<p class="notice" role="status">You already have this page as <strong>{existing.data.name}</strong>. <button class="linkbtn" onclick={() => { const id = existing!.id; closeFlow(); sel = id; filter = 'all'; }}>Open it</button></p>{/if}
+      {#if existing}<p class="notice" role="status">You already have this page as <strong>{existing.data.name}</strong>. <button class="linkbtn" onclick={() => { const id = existing!.id; closeFlow(); sel = id; filter = 'all'; editing = false; }}>Open it</button></p>{/if}
       {#if found.missing.length}<p class="notice" role="status">This page has no {found.missing.join(', no ')}, so those parts will be empty. You can write them yourself.</p>{/if}
       <div><label for="rv-name">Name</label><input id="rv-name" type="text" bind:value={reviewName} maxlength="200" /></div>
 
@@ -331,11 +405,15 @@
 
     {#if current && !flow}
       {#key current.id}
+        {#if !editing}
+        {@render view()}
+        {:else}
         <div class="detail">
           <article class="card head" style={`--stripe: ${current.data.kind === 'canon' ? 'var(--accent)' : 'var(--stage-done)'}`}>
             <div class="row between">
               <div class="grow"><label class="sr" for="c-name">Name</label><input id="c-name" class="big" type="text" value={current.data.name} maxlength="200" oninput={(e) => edit({ name: e.currentTarget.value })} onblur={flush} /></div>
               <span class="badge">{current.data.kind === 'canon' ? 'Canon' : 'Original'}</span>
+              <button class="btn primary" onclick={doneEditing}>Done</button>
             </div>
             <label class="sr" for="c-role">One line about them</label>
             <input id="c-role" type="text" value={current.data.role ?? ''} placeholder="One line, e.g. rival, second year" maxlength="500" oninput={(e) => edit({ role: e.currentTarget.value })} onblur={flush} />
@@ -398,6 +476,7 @@
             {/if}
           </div>
         </div>
+        {/if}
       {/key}
     {/if}
   </div>
@@ -446,5 +525,23 @@
   .two { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
   .avoid { border: 2px solid var(--accent); }
   .foot { margin-top: 0.4rem; }
+  .n { font-variant-numeric: tabular-nums; opacity: 0.85; }
+  .tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.05rem 0.45rem; white-space: nowrap; vertical-align: middle; }
+  .view { display: grid; gap: 1.1rem; min-width: 0; }
+  .vhead { border-left: 8px solid var(--stripe); background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: var(--r-card); padding: var(--pad); display: grid; gap: 0.35rem; }
+  .vbar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+  .vname { font-family: var(--display); font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+  .vrole { font-size: 1.15rem; margin: 0; color: var(--muted); font-style: italic; }
+  .vempty { margin: 0; padding: 0 0.4rem; }
+  .vsec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--pad); min-width: 0; }
+  .vsec details { margin: 0.2rem 0 0; }
+  .vsec .prose:last-child, .vsec .facts:last-child { margin-bottom: 0; }
+  .vsec h3 { font-family: var(--display); font-size: 1.25rem; font-weight: 400; margin: 0 0 0.6rem; }
+  .vavoid { border: 2px solid var(--accent); }
+  .vgrid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+  .vlist li { position: relative; padding-left: 1.1rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .vlist li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--accent); }
+  .prose { margin: 0 0 0.6rem; line-height: 1.65; white-space: pre-line; max-width: 46rem; overflow-wrap: anywhere; }
   @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } .row.between { flex-wrap: wrap; } }
 </style>

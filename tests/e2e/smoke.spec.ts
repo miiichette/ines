@@ -377,26 +377,36 @@ test('characters: a canon character is looked up, reviewed, and saved as a snaps
   await cands.nth(1).getByRole('button', { name: 'Dislike', exact: true }).click();
   await page.getByRole('button', { name: 'Add to my characters' }).click();
 
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Sample Person');
+  // the profile opens to read: no fields, just the page
+  await expect(page.getByRole('heading', { name: 'Sample Person', level: 2 })).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByText('175 cm')).toBeVisible();
-  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue(/sweet things/);
-  await expect(page.getByLabel('Dislikes, line 1')).toHaveValue(/hate being told/);
+  await expect(page.locator('.vlist li', { hasText: 'Sample likes sweet things.' })).toBeVisible();
+  await expect(page.locator('.vlist li', { hasText: 'They hate being told what to do.' })).toBeVisible();
   await expect(page.getByText('wiki', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/licence: CC-BY-SA/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sample Person' })).toHaveAttribute('href', `https://${WIKI}/wiki/Sample_Person`);
   await page.getByText("The wiki's Appearance section").click();
   await expect(page.getByText('wears a blindfold')).toBeVisible();
 
-  // my own notes sit apart, and survive a reload
+  // Edit turns the fields on; my own notes sit apart, and survive a reload
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Sample Person');
+  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue(/sweet things/);
+  await expect(page.getByLabel('Dislikes, line 1')).toHaveValue(/hate being told/);
   await page.getByLabel('My notes on how they look').fill('Always has the blindfold on in my story.');
   await page.getByLabel('Always: add a line').fill('Hums when thinking');
   await page.getByLabel('Always: add a line').press('Enter');
   await expect(page.getByLabel('Always, line 1')).toHaveValue('Hums when thinking');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByText('Always has the blindfold on in my story.')).toBeVisible();
+  await expect(page.getByText('Hums when thinking')).toBeVisible();
   await page.waitForTimeout(700);
   await page.reload();
   await page.getByRole('button', { name: 'Characters', exact: true }).click();
-  await expect(page.getByLabel('My notes on how they look')).toHaveValue(/blindfold on in my story/);
-  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue(/sweet things/);
+  await expect(page.getByText('Always has the blindfold on in my story.')).toBeVisible();
+  await expect(page.locator('.vlist li', { hasText: 'Sample likes sweet things.' })).toBeVisible();
   await expect(page.getByText(/licence: CC-BY-SA/)).toBeVisible();
 
   // privacy: only the wiki host was contacted, and only with the typed name and the chosen page title
@@ -481,6 +491,7 @@ test('characters: lists can be edited line by line; rewording a wiki line makes 
   await addFromWiki(page);
   await page.locator('.cands li').nth(0).getByRole('button', { name: 'Like', exact: true }).click();
   await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const likes = page.getByRole('list', { name: 'Likes' });
   await expect(likes.getByText('wiki', { exact: true })).toBeVisible();
   await page.getByLabel('Likes, line 1', { exact: true }).fill('Sweet things, always');
@@ -491,6 +502,9 @@ test('characters: lists can be edited line by line; rewording a wiki line makes 
   await expect(page.getByLabel('Avoid, line 1')).toHaveValue('Never apologises first');
   await page.reload();
   await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await expect(page.getByText('Sweet things, always')).toBeVisible();
+  await expect(page.getByText('Never apologises first')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue('Sweet things, always');
   await expect(page.getByLabel('Avoid, line 1')).toHaveValue('Never apologises first');
   await page.getByRole('button', { name: /^Remove: Never apologises first/ }).click();
@@ -504,7 +518,7 @@ test('characters: one of my own, filters, search, and the recycle bin', async ({
   await page.getByRole('button', { name: 'Add one of my own' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Rowan Vale');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Rowan Vale');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Rowan Vale'); // an empty new character opens ready to type
   await expect(page.getByLabel('One line about them')).toBeVisible();
   await expect(page.getByLabel('How my story changes them')).toHaveCount(0); // canon only
   await addFromWiki(page);
@@ -523,8 +537,10 @@ test('characters: one of my own, filters, search, and the recycle bin', async ({
   await page.keyboard.press('Control+k');
   await page.getByRole('combobox').fill('rowan');
   await page.getByRole('option', { name: /Rowan Vale/ }).click();
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Rowan Vale');
+  await expect(page.getByRole('heading', { name: 'Rowan Vale', level: 2 })).toBeVisible();
+  await expect(page.getByText('Nothing written about Rowan Vale yet')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Delete character…' }).click();
   await page.getByRole('button', { name: 'Yes, move it' }).click();
   await expect(page.getByRole('list', { name: 'Characters' }).getByRole('button', { name: /Rowan/ })).toHaveCount(0);
@@ -536,6 +552,7 @@ test('characters: refreshing the snapshot updates the wiki text and leaves my no
   await charactersTab(page);
   await addFromWiki(page);
   await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('My notes on how they look').fill('My own words.');
   await page.getByLabel('My notes on how they look').blur();
   await page.unroute(`https://${WIKI}/api.php*`);
@@ -556,9 +573,31 @@ for (const w of [390, 820, 1440]) {
     await addFromWiki(page);
     await page.locator('.cands li').nth(0).getByRole('button', { name: 'Like', exact: true }).click();
     await page.getByRole('button', { name: 'Add to my characters' }).click();
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel('Name', { exact: true }).fill('A character with a really quite long name that must wrap rather than push the page sideways');
+    await page.getByLabel('Avoid: add a line').fill('A very long line with-an-unbroken-run-of-words-that-could-push-the-page-wider-than-the-screen-if-it-is-not-wrapped-properly');
+    await page.getByLabel('Avoid: add a line').press('Enter');
     await page.waitForTimeout(700);
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(over, `overflows by ${over}px`).toBeLessThanOrEqual(0);
+    expect(await overflow(), 'overflows while editing').toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /A character with a really/ })).toBeVisible();
+    expect(await overflow(), 'overflows in the read-only view').toBeLessThanOrEqual(0);
   });
 }
+
+test('characters: the filter count has a space after "All", and Edit/Done switch between reading and editing', async ({ page }) => {
+  await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await addFromWiki(page);
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await expect(page.getByRole('button', { name: 'All 1', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete character…' })).toHaveCount(0); // destructive controls only appear while editing
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(page.getByRole('textbox').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete character…' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+});
