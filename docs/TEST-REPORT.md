@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.9
+# Test report: versions 0.1.0 to 0.2.10
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 7 files | 84 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 7 files | 89 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 44 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 50 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -55,6 +55,10 @@ Covered by automated tests: creating a project and chapter and editing them acro
 **Threads (0.2.9):** unit tests cover the thread record (a title alone is valid; unknown fields are kept), the track of dots (planted, payoff only once paid, the span between, a removed chapter simply not shown, paid-before-planted), what a chapter plants and pays off (set-aside threads don't count), and the ordering. Browser tests cover: adding with only a title and the empty-title message; editing and planting; marking paid off with a chapter; the filters and their counts; reopening; a reload; the chapter window planting and paying off, and its link opening the thread; a thread about a character appearing on that character's page while open and disappearing once paid off; setting aside; a removed chapter being named plainly; global search opening the thread; the recycle bin; and no sideways overflow at 390, 820 and 1440 px with 60 chapters and a very long title. I looked at the real screens, filled with sample threads, at desktop and phone width in Forest Library only.
 
 **Not tested for threads:** a very large number of threads; two devices editing the same thread at once; restoring a deleted chapter from the recycle bin and seeing its threads reconnect (the design relies on the link being kept, but I did not run that path); other atmospheres; Windows, Safari and a real iPhone.
+
+**Timeline (0.2.10):** unit tests cover the arc and event records (only text and side required, unknown fields kept), listing an arc and side in order, events with no arc or a removed arc being "not placed", filtering by a character, and which arcs count as later than the one reached. Browser tests cover: the empty state, typing arcs in, renaming and reordering them and a reload; adding events on both sides with an empty-text message; linking a chapter and choosing who is aware (names shown alphabetically); the chapter field being only for my own events; the character filter; the "reached" arc marking later arcs without hiding them and clearing again; moving an event to another arc and earlier in order; removing an arc and placing its event again; global search opening the event; deleting to the recycle bin; and no sideways overflow at 390, 820 and 1440 px with 12 arcs and very long text (also that the event window fits the screen). I looked at the real screens, filled with sample arcs and events, at desktop and phone width in Forest Library only.
+
+**Not tested for the timeline:** hundreds of events; two devices editing at once; restoring a removed arc from the recycle bin and seeing its events reconnect (the design keeps the link, I did not run that path); other atmospheres; Windows, Safari and a real iPhone. Event order uses a number that is adjusted by the Move buttons; I did not test many moves in a row.
 
 **Licence note:** the wiki states its text is CC BY-SA; the app shows that licence, the fetch date and a link on each profile. Other wikis may use different licences, which the app reads from the wiki and shows, but does not judge.
 

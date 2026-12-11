@@ -54,7 +54,9 @@ export const projectSchema = z
     /** Optional, gentle targets. Never required. */
     daily_goal: z.number().int().positive().max(100000).nullable().optional(),
     /** Address of the wiki used to look up canon characters, e.g. "example.fandom.com". Typed by the owner; never built in. */
-    wiki_host: z.string().max(200).nullable().optional()
+    wiki_host: z.string().max(200).nullable().optional(),
+    /** The timeline arc this story has reached, so later arcs can be shown as not reached yet. Never hides anything. */
+    story_at: z.string().nullable().optional()
   })
   .loose();
 
@@ -89,6 +91,34 @@ export const threadSchema = z
     note: z.string().max(20000).optional(),
     /** Character record ids this thread is about. */
     characters: z.array(z.string()).max(200).default([])
+  })
+  .loose();
+
+export const EVENT_SIDES = ['canon', 'mine'] as const;
+
+/** One arc of the source work, typed by the owner (never built in), in story order. */
+export const storyarcSchema = z
+  .object({
+    project: z.string(),
+    name: z.string().trim().min(1).max(200),
+    order: z.number()
+  })
+  .loose();
+
+/** Something that happens in story time: in canon, or in the owner's own version. Not to be confused with calendar events. */
+export const storyeventSchema = z
+  .object({
+    project: z.string(),
+    /** Arc record id. May point at an arc in the recycle bin; the event shows as "not placed" until it is restored. */
+    arc: z.string().nullable().optional(),
+    side: z.enum(EVENT_SIDES),
+    text: z.string().trim().min(1).max(500),
+    note: z.string().max(20000).optional(),
+    /** For the owner's own events: the chapter that shows it. */
+    chapter: z.string().nullable().optional(),
+    /** Character record ids who are aware of this. */
+    aware: z.array(z.string()).max(300).default([]),
+    order: z.number()
   })
   .loose();
 
@@ -172,6 +202,8 @@ const registry: Record<string, z.ZodType> = {
   wordlog: wordlogSchema,
   character: characterSchema,
   thread: threadSchema,
+  storyarc: storyarcSchema,
+  storyevent: storyeventSchema,
   link: linkSchema,
   pref: prefSchema
 };

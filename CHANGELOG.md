@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.10
+
+- **Timeline, a new tab in each writing project.** One row per arc of the source work, with what happens in canon on the left and what happens in your own version on the right. Because your story is an AU from the start, there is no divergence marker.
+- **You type the arcs yourself** (one per line, in story order), so they match the way you think of the source work. Rename them, move them earlier or later, or remove them; removing an arc keeps its events, which then appear under "Not placed in an arc" until you place them again (or restore the arc from the recycle bin).
+- **Events need only a few words.** Press Add in a column and type. Open an event to say which arc and side it belongs to, which chapter shows it (for your own events), **who is aware of it** (a tick-list of your characters), and a note. "Move earlier" and "Move later" change its place within the arc.
+- **"My story is currently at canon arc"**: choose the arc your story has reached. Later arcs get a dashed outline and a "Later in canon" label, so they stay visible and readable instead of being faded.
+- **Show one character's view**: pick a character to see only the events they are aware of.
+- Events are found by the global search (Ctrl/Cmd+K) and open directly. Deleting one sends it to the recycle bin.
+- This page is story time. When you wrote each chapter stays separate, in the Words tab.
+- Not yet: the copy-and-paste "Ask Claude", which will use this timeline and the "who is aware" lists.
+
 ## 0.2.9
 
 - **Threads, a new tab in each writing project.** One list for everything you have promised the reader: foreshadowing, plot threads and open questions. A title is enough to start; you can say later where it was planted and where it landed.

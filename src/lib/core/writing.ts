@@ -123,3 +123,21 @@ export function orderThreads<T extends ThreadLike & { created_at: string }>(thre
   return threads.slice().sort((a, b) => pos(a) - pos(b) || (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 }
 
+export interface EventLike { arc?: string | null; side: string; order: number; aware?: string[]; created_at: string }
+
+/** The events of one arc on one side, in order. `arcId` null means "not placed": no arc, or an arc that is no longer in the book.
+ *  `person` limits the list to events that character is aware of; 'all' shows everything. */
+export function eventsIn<T extends EventLike>(events: T[], arcId: string | null, side: 'canon' | 'mine', arcIds: string[], person = 'all'): T[] {
+  return events
+    .filter((e) => e.side === side)
+    .filter((e) => (arcId === null ? !e.arc || !arcIds.includes(e.arc) : e.arc === arcId))
+    .filter((e) => person === 'all' || (e.aware ?? []).includes(person))
+    .sort((a, b) => a.order - b.order || (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
+}
+
+/** Arcs after the one the story has reached. If none is chosen, or it no longer exists, nothing counts as later. */
+export function laterArcs(arcIds: string[], reached: string | null | undefined): Set<string> {
+  const i = reached ? arcIds.indexOf(reached) : -1;
+  return new Set(i < 0 ? [] : arcIds.slice(i + 1));
+}
+

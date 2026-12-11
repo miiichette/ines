@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessKind, nextOrder, orderThreads, safeUrl, swapOrder, threadTrack, threadsInChapter, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
+import { eventsIn, guessKind, laterArcs, nextOrder, orderThreads, safeUrl, swapOrder, threadTrack, threadsInChapter, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
 import { validate } from '../src/lib/core/schemas';
 
 const log = (project: string, date: string, total: number, created = date) =>
@@ -121,6 +121,41 @@ describe('threads', () => {
     const mk = (id: string, planted: string | null, created_at: string) => ({ id, planted, created_at });
     const out = orderThreads([mk('x', null, '2026-01-01'), mk('y', 'c3', '2026-01-02'), mk('z', 'c1', '2026-01-03'), mk('w', null, '2026-02-01'), mk('v', 'gone', '2026-01-05')], chs);
     expect(out.map((t) => t.id)).toEqual(['z', 'y', 'w', 'v', 'x']); // w (Feb), v (5 Jan, chapter removed), x (1 Jan)
+  });
+});
+
+describe('timeline', () => {
+  it('validates arcs and events, with only text and side required', () => {
+    expect(validate('storyarc', { project: 'p', name: ' Intro ', order: 0 })).toMatchObject({ name: 'Intro' });
+    expect(() => validate('storyarc', { project: 'p', name: '', order: 0 })).toThrow();
+    expect(validate('storyevent', { project: 'p', side: 'canon', text: 'A thing happens', order: 0 })).toMatchObject({ aware: [] });
+    expect(() => validate('storyevent', { project: 'p', side: 'sideways', text: 'x', order: 0 })).toThrow();
+    expect(() => validate('storyevent', { project: 'p', side: 'mine', text: '  ', order: 0 })).toThrow();
+    expect(validate('storyevent', { project: 'p', side: 'mine', text: 'x', order: 1, extra: 5 })).toMatchObject({ extra: 5 });
+    expect(validate('project', { title: 'T', story_at: 'a1' })).toMatchObject({ story_at: 'a1' });
+  });
+  const ev = (id: string, arc: string | null, side: string, order: number, aware: string[] = [], created_at = '2026-01-01') => ({ id, arc, side, order, aware, created_at });
+  const arcs = ['a1', 'a2', 'a3'];
+  const evs = [ev('e1', 'a1', 'canon', 1, ['x']), ev('e2', 'a1', 'canon', 0, ['x', 'y']), ev('e3', 'a1', 'mine', 0), ev('e4', 'a2', 'mine', 0, ['y']), ev('e5', null, 'mine', 0), ev('e6', 'gone', 'canon', 0), ev('e7', 'a1', 'canon', 1, [], '2026-01-02')];
+  it('lists one arc and side in order, ties by creation time', () => {
+    expect(eventsIn(evs, 'a1', 'canon', arcs).map((e) => e.id)).toEqual(['e2', 'e1', 'e7']);
+    expect(eventsIn(evs, 'a1', 'mine', arcs).map((e) => e.id)).toEqual(['e3']);
+    expect(eventsIn(evs, 'a3', 'canon', arcs)).toEqual([]);
+  });
+  it('shows events with no arc, or whose arc was removed, as not placed', () => {
+    expect(eventsIn(evs, null, 'mine', arcs).map((e) => e.id)).toEqual(['e5']);
+    expect(eventsIn(evs, null, 'canon', arcs).map((e) => e.id)).toEqual(['e6']);
+  });
+  it('filters to what one character is aware of', () => {
+    expect(eventsIn(evs, 'a1', 'canon', arcs, 'y').map((e) => e.id)).toEqual(['e2']);
+    expect(eventsIn(evs, 'a1', 'canon', arcs, 'x').map((e) => e.id)).toEqual(['e2', 'e1']);
+    expect(eventsIn(evs, 'a1', 'canon', arcs, 'nobody')).toEqual([]);
+  });
+  it('knows which arcs are later than the one reached', () => {
+    expect([...laterArcs(arcs, 'a1')]).toEqual(['a2', 'a3']);
+    expect([...laterArcs(arcs, 'a3')]).toEqual([]);
+    expect([...laterArcs(arcs, null)]).toEqual([]);
+    expect([...laterArcs(arcs, 'removed')]).toEqual([]); // an arc that is gone dims nothing
   });
 });
 

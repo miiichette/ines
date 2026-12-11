@@ -55,6 +55,10 @@
       if (!projs.some((p) => p.id === ch.data.project)) continue;
       if ((ch.data.name + ' ' + (ch.data.role ?? '') + ' ' + (ch.data.notes ?? '')).toLowerCase().includes(s)) recs.push({ id: ch.id, label: ch.data.name, hint: 'Character', run: () => { location.hash = `writing/${ch.data.project}/character/${ch.id}`; } });
     }
+    for (const ev of app.store.list<{ text: string; project: string; note?: string; side: string }>('storyevent')) {
+      if (!projs.some((p) => p.id === ev.data.project)) continue;
+      if ((ev.data.text + ' ' + (ev.data.note ?? '')).toLowerCase().includes(s)) recs.push({ id: ev.id, label: ev.data.text, hint: ev.data.side === 'canon' ? 'Timeline, canon' : 'Timeline, my story', run: () => { location.hash = `writing/${ev.data.project}/event/${ev.id}`; } });
+    }
     for (const th of app.store.list<{ title: string; project: string; note?: string }>('thread')) {
       if (!projs.some((p) => p.id === th.data.project)) continue;
       if ((th.data.title + ' ' + (th.data.note ?? '')).toLowerCase().includes(s)) recs.push({ id: th.id, label: th.data.title, hint: 'Thread', run: () => { location.hash = `writing/${th.data.project}/thread/${th.id}`; } });

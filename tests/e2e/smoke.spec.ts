@@ -251,7 +251,7 @@ for (const w of [390, 820, 1440]) {
       await page.getByLabel('New chapter title').fill(t);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
     }
-    for (const tab of ['Chapters', 'Characters', 'Threads', 'Reference shelf', 'Words']) {
+    for (const tab of ['Chapters', 'Characters', 'Threads', 'Timeline', 'Reference shelf', 'Words']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${tab} at ${w}px`).toBeLessThanOrEqual(0);
@@ -781,5 +781,168 @@ for (const w of [390, 820, 1440]) {
     expect(await over(), 'overflows').toBeLessThanOrEqual(0);
     await card.getByRole('button', { name: /^Edit:/ }).click();
     expect(await over(), 'overflows while editing').toBeLessThanOrEqual(0);
+  });
+}
+
+// ---------- Timeline (arcs typed by the owner; canon beside my own story) ----------
+async function addPeople(page: Page, names: string[]) {
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  for (const n of names) {
+    await page.getByRole('button', { name: 'Add one of my own' }).click();
+    await page.getByLabel('Name', { exact: true }).fill(n);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+  }
+}
+async function timelineTab(page: Page, arcs: string[] = ['Intro', 'Second arc', 'Third arc']) {
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  await page.getByLabel(/^Add arcs, one per line/).fill(arcs.join('\n'));
+  await page.getByRole('button', { name: 'Add arcs' }).click();
+  await expect(page.getByRole('list', { name: 'Arcs' }).getByRole('listitem')).toHaveCount(arcs.length);
+}
+const col = (page: Page, side: 'canon' | 'mine', arc: string) => page.getByRole('group', { name: `${side === 'canon' ? 'What happens in canon' : 'What happens in my story'}, ${arc}` });
+async function addEvent(page: Page, side: 'canon' | 'mine', arc: string, text: string) {
+  await page.getByRole('button', { name: `Add an event: ${side === 'canon' ? 'what happens in canon' : 'what happens in my story'}, ${arc}` }).click();
+  await page.getByLabel('What happens', { exact: true }).fill(text);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(col(page, side, arc).getByRole('button', { name: new RegExp(text) })).toBeVisible();
+}
+
+test('timeline: arcs are typed in, renamed, reordered, and survive a reload', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  await expect(page.getByText('Add the arcs of the source work first')).toBeVisible(); // empty: says what to do first
+  await page.getByRole('button', { name: 'Add arcs' }).click();
+  await expect(page.getByRole('alert')).toContainText('Type at least one arc name');
+  await timelineTab(page).catch(() => {}); // already on the tab: the helper's first click is harmless
+  const arcHeads = () => page.getByRole('list', { name: 'Arcs' }).getByRole('heading', { level: 3 }).allTextContents();
+  expect(await arcHeads()).toEqual(['Intro', 'Second arc', 'Third arc']);
+  await page.getByLabel('Arc 2 name').fill('Middle arc');
+  await page.getByLabel('Arc 2 name').blur();
+  await page.getByRole('button', { name: 'Move Third arc earlier' }).click();
+  expect(await arcHeads()).toEqual(['Intro', 'Third arc', 'Middle arc']);
+  await expect(page.getByRole('button', { name: 'Move Intro earlier' })).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  expect(await arcHeads()).toEqual(['Intro', 'Third arc', 'Middle arc']);
+});
+
+test('timeline: events on both sides, who was aware, a character filter, and the arc my story has reached', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await addChapters(page, ['Prologue', 'Chapter 1']);
+  await addPeople(page, ['Rose', 'Akira']);
+  await timelineTab(page);
+  await addEvent(page, 'canon', 'Intro', 'The first canon event');
+  await addEvent(page, 'mine', 'Intro', 'Rose arrives and meets Akira');
+  await addEvent(page, 'canon', 'Second arc', 'A later canon event');
+
+  // an empty text is refused
+  await page.getByRole('button', { name: 'Add an event: what happens in canon, Third arc' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Write what happens first');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+
+  // my own event: link a chapter, say who is aware, add a note
+  const dlg = page.getByRole('dialog');
+  await col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ }).click();
+  await dlg.getByLabel('Shown in chapter (optional)').selectOption({ label: 'Prologue' });
+  await dlg.getByRole('button', { name: 'Rose', exact: true }).click();
+  await dlg.getByRole('button', { name: 'Akira', exact: true }).click();
+  await dlg.getByLabel('Note').fill('They meet at the station.');
+  await dlg.getByLabel('Note').blur();
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  const mine = col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ });
+  await expect(mine).toContainText('In Prologue');
+  await expect(mine).toContainText('Aware: Akira, Rose');
+
+  // canon event: only Akira is aware
+  await col(page, 'canon', 'Intro').getByRole('button', { name: /first canon event/ }).click();
+  await dlg.getByRole('button', { name: 'Akira', exact: true }).click();
+  await expect(dlg.getByLabel('Shown in chapter (optional)')).toHaveCount(0); // chapters are for my own events
+  await dlg.getByRole('button', { name: 'Close' }).click();
+
+  // filtering by a character
+  const show = page.getByRole('group', { name: 'Show events for' });
+  await show.getByRole('button', { name: 'Rose', exact: true }).click();
+  await expect(col(page, 'canon', 'Intro')).toContainText('Nothing here that Rose is aware of');
+  await expect(col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ })).toBeVisible();
+  await show.getByRole('button', { name: 'Akira', exact: true }).click();
+  await expect(col(page, 'canon', 'Intro').getByRole('button', { name: /first canon event/ })).toBeVisible();
+  await show.getByRole('button', { name: 'Everyone' }).click();
+
+  // the arc my story has reached: later arcs are marked, never hidden
+  const reached = page.getByRole('group', { name: 'Arc my story has reached' });
+  const arcItem = (n: string) => page.getByRole('list', { name: 'Arcs' }).getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name: new RegExp(n) }) });
+  await expect(page.getByText('Later in canon')).toHaveCount(0);
+  await reached.getByRole('button', { name: 'Second arc' }).click();
+  await expect(arcItem('Third arc')).toContainText('Later in canon');
+  await expect(arcItem('Second arc')).not.toContainText('Later in canon');
+  await expect(arcItem('Intro')).not.toContainText('Later in canon');
+  await expect(col(page, 'canon', 'Third arc')).toBeVisible(); // dimmed, not hidden
+  await reached.getByRole('button', { name: 'Second arc' }).click();
+  await expect(page.getByText('Later in canon')).toHaveCount(0);
+
+  // move an event to another arc, and later in order
+  await col(page, 'canon', 'Second arc').getByRole('button', { name: /later canon event/ }).click();
+  await dlg.getByLabel('In which arc').selectOption({ label: 'Intro' });
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await expect(col(page, 'canon', 'Intro').locator('.ev')).toHaveText([/first canon event/, /later canon event/]);
+  await col(page, 'canon', 'Intro').getByRole('button', { name: /later canon event/ }).click();
+  await dlg.getByRole('button', { name: 'Move earlier' }).click();
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await expect(col(page, 'canon', 'Intro').locator('.ev')).toHaveText([/later canon event/, /first canon event/]);
+
+  await page.waitForTimeout(700);
+  await page.reload();
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  await expect(col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ })).toContainText('Aware: Akira, Rose');
+});
+
+test('timeline: removing an arc keeps its events, which can be placed again; search opens an event', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await timelineTab(page, ['Intro', 'Second arc']);
+  await addEvent(page, 'mine', 'Second arc', 'Something happens in my version');
+  await page.getByRole('button', { name: 'Remove Second arc' }).click();
+  await page.getByRole('button', { name: 'Yes, remove Second arc' }).click();
+  const unplaced = page.getByRole('region', { name: 'Not placed in an arc' });
+  await expect(unplaced.getByRole('button', { name: /Something happens/ })).toBeVisible();
+  await unplaced.getByRole('button', { name: /Something happens/ }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('In which arc').selectOption({ label: 'Intro' });
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await expect(col(page, 'mine', 'Intro').getByRole('button', { name: /Something happens/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Not placed in an arc' })).toHaveCount(0);
+
+  // global search
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('my version');
+  await page.getByRole('option', { name: /Something happens in my version/ }).click();
+  await expect(page.getByRole('dialog').getByLabel('What happens')).toHaveValue('Something happens in my version');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete event…' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Something happens/ })).toHaveCount(0);
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`timeline: no horizontal overflow at ${w}px with many arcs and long text`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    await newProject(page);
+    await timelineTab(page, Array.from({ length: 12 }, (_, i) => `Arc number ${i + 1} with a rather long name to test wrapping`));
+    const arc = 'Arc number 1 with a rather long name to test wrapping';
+    await addEvent(page, 'canon', arc, 'A very long event with-an-unbroken-run-of-words-that-could-push-the-page-wider-than-the-screen-if-not-wrapped-properly');
+    await addEvent(page, 'mine', arc, 'Another event that goes on and on to make sure the card grows rather than the page');
+    await page.getByRole('group', { name: 'Arc my story has reached' }).getByRole('button', { name: arc }).click();
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await over(), 'overflows').toBeLessThanOrEqual(0);
+    await col(page, 'canon', arc).getByRole('button', { name: /A very long event/ }).click();
+    const box = await page.getByRole('dialog').boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(w + 1);
   });
 }
