@@ -3,10 +3,10 @@ import { effectiveMode, planDay, type TaskRec } from '../src/lib/core/modes';
 import { freshStore } from './helpers';
 
 describe('energy modes', () => {
-  it('adaptive only switches to recovery when the person accepts', () => {
+  it('adaptive uses the person\'s own answer and never guesses', () => {
     expect(effectiveMode('adaptive', null)).toBe('normal');
-    expect(effectiveMode('adaptive', 'declined')).toBe('normal');
-    expect(effectiveMode('adaptive', 'accepted')).toBe('recovery');
+    expect(effectiveMode('adaptive', 'recovery')).toBe('recovery');
+    expect(effectiveMode('adaptive', 'high')).toBe('high');
     expect(effectiveMode('high', null)).toBe('high');
   });
 

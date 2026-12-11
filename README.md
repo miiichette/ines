@@ -2,7 +2,26 @@
 
 A private, personal sanctuary for life, writing and rest. One person, one account, your data in your own database.
 
-**Status: version 0.1 in progress** (foundation: storage, sync, backup, energy modes). Nothing here contains personal data;
-your records live in your own private database and on your own devices.
+**Version 0.1.0: the foundation.** Today, Inbox, search, appearance, energy modes, backup and restore work.
+The rooms (Writing, Study, Celestial, and so on) are not built yet.
 
-See `docs/` for setup and the roadmap (added with the first release).
+This repository holds only the app's code. It contains no personal data: your records live in your own private database
+and on your own devices.
+
+- Setup, step by step: [`docs/SETUP.md`](docs/SETUP.md)
+- What was tested, and what was not: [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md)
+- What comes next: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- Version history: [`CHANGELOG.md`](CHANGELOG.md)
+
+## For developers
+
+```bash
+npm install
+npm run dev          # local app (works without any cloud setup)
+npm test             # unit tests
+npm run check        # type check
+npm run build        # production build (BASE=/ for a root-hosted site)
+```
+
+Browser tests: `CHROMIUM_PATH=/path/to/chromium npx playwright test --trace off`.
+Cloud settings go in `public/config.json` (Supabase URL and public anon key; never a secret key).

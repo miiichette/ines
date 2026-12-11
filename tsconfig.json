@@ -10,7 +10,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["svelte", "vite/client", "vite-plugin-pwa/client"],
+    "types": ["svelte", "vite/client", "vite-plugin-pwa/client", "node"],
     "baseUrl": ".",
     "paths": { "$lib/*": ["src/lib/*"] }
   },

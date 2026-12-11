@@ -1,0 +1,36 @@
+import type { ROOMS as ROOM_IDS } from './core/schemas';
+
+export type RoomId = (typeof ROOM_IDS)[number];
+
+export interface Room {
+  id: RoomId;
+  name: string;
+  sub: string;
+  /** SVG path data (24x24 grid) for the room's line icon. */
+  icon: string;
+  tint: number;
+  /** Honest status: which release brings the full room. */
+  planned: string;
+  blurb: string;
+}
+
+export const ROOM_LIST: Room[] = [
+  { id: 'writing', name: 'Writing Room', sub: 'Stories and story bible', icon: 'M4 20l4-1 11-11-3-3L5 16z M14 6l3 3', tint: 0, planned: 'Version 0.2', blurb: 'Projects, chapters, scenes, characters, plot threads and foreshadowing, with a reference shelf for your Google Docs.' },
+  { id: 'study', name: 'Study', sub: 'Admin and money', icon: 'M6 3h9l3 3v15H6z M9 11h6 M9 15h6', tint: 1, planned: 'Version 0.5 and later', blurb: 'Administrative cases with a "waiting on others" list, then budgets and bills.' },
+  { id: 'stars', name: 'Celestial Room', sub: 'Tarot and charts', icon: 'M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z', tint: 2, planned: 'Later', blurb: 'Tarot draws and readings, birth charts, dreams. Symbolic and reflective, never predictive.' },
+  { id: 'friends', name: 'My People', sub: 'Friendship journal', icon: 'M3 6h18v12H3z M3 6l9 7 9-7', tint: 3, planned: 'Version 0.5', blurb: 'A profile and timeline for each friend: birthdays, what is going on in their life, gift ideas, follow-ups.' },
+  { id: 'library', name: 'Library', sub: 'Books and screens', icon: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z', tint: 4, planned: 'Later', blurb: 'Shelves, spines, VHS tapes and posters for books, anime, films and series.' },
+  { id: 'kitchen', name: 'Kitchen', sub: 'Cookbook and groceries', icon: 'M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z M3 10h18 M9 6c0-2 3-2 3 0', tint: 5, planned: 'Later', blurb: 'Recipes, weekly planning and a grocery list built from your plan.' },
+  { id: 'dressing', name: 'Dressing Room', sub: 'Beauty and style', icon: 'M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M12 15v6 M8 21h8', tint: 6, planned: 'Later', blurb: 'Routines by energy level, a product shelf with opened dates, perfumes and style notes.' },
+  { id: 'garden', name: 'Private Garden', sub: 'Journal and growth', icon: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14z M5 19l8-8', tint: 7, planned: 'Later', blurb: 'Journal, gratitude, intentions, letters to your future self, reflections.' }
+];
+
+export const roomById = (id: string | null | undefined) => ROOM_LIST.find((r) => r.id === id) ?? null;
+
+export const SHELF_TITLES: Record<string, { title: string; hint: string }> = {
+  holds: { title: 'Today holds', hint: 'fixed, will happen' },
+  like: { title: 'I’d like to', hint: 'chosen, no pressure' },
+  wait: { title: 'Can wait', hint: 'parked, not lost' },
+  forward: { title: 'Looking forward to', hint: 'something to hold on to' }
+};
+export const SHELF_ORDER = ['holds', 'like', 'wait', 'forward'] as const;

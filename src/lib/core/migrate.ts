@@ -1,7 +1,7 @@
 import type { Rec } from './types';
 
 /** Current schema version per record type. Types not listed are at version 1. */
-export const CURRENT: Record<string, number> = { task: 1, note: 1, link: 1, pref: 1 };
+export const CURRENT: Record<string, number> = { task: 1, note: 1, affirmation: 1, link: 1, pref: 1 };
 
 /**
  * Migrations: `MIGRATIONS[type][n]` upgrades data from version n to n+1.

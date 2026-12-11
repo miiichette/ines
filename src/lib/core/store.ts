@@ -97,7 +97,8 @@ export class Store {
     return rec;
   }
 
-  update(id: string, patch: Record<string, unknown>, label?: string): LocalRec {
+  /** `label: null` = do not add to the undo history (used for preferences). */
+  update(id: string, patch: Record<string, unknown>, label?: string | null): LocalRec {
     const cur = this.must(id);
     const next: LocalRec = {
       ...cur,
@@ -105,7 +106,7 @@ export class Store {
       updated_at: this.now(),
       dirty: 1
     };
-    this.pushUndo(label ?? `Edit ${cur.type}`, [{ id, rec: cur }]);
+    if (label !== null) this.pushUndo(label ?? `Edit ${cur.type}`, [{ id, rec: cur }]);
     this.commit([next]);
     return next;
   }

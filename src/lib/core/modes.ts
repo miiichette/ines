@@ -3,11 +3,12 @@ import type { TaskData } from './schemas';
 
 export type Mode = 'recovery' | 'normal' | 'high' | 'adaptive';
 export type EffectiveMode = 'recovery' | 'normal' | 'high';
-export type AdaptDecision = 'accepted' | 'declined' | null;
+/** What the person chose after the Adaptive check-in ("how much energy do I have right now?"). */
+export type AdaptDecision = EffectiveMode | null;
 
-/** The mode actually used to filter the day. Adaptive only ever *suggests* Recovery; the person decides. */
+/** The mode actually used to filter the day. Adaptive never guesses: until you answer the check-in it behaves like Normal. */
 export function effectiveMode(mode: Mode, adapt: AdaptDecision): EffectiveMode {
-  if (mode === 'adaptive') return adapt === 'accepted' ? 'recovery' : 'normal';
+  if (mode === 'adaptive') return adapt ?? 'normal';
   return mode;
 }
 

@@ -37,12 +37,15 @@ export const noteSchema = z
   })
   .loose();
 
+export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
+
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
 export const prefSchema = z.object({ value: z.unknown() }).loose();
 
 const registry: Record<string, z.ZodType> = {
   task: taskSchema,
   note: noteSchema,
+  affirmation: affirmationSchema,
   link: linkSchema,
   pref: prefSchema
 };

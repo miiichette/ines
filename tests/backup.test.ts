@@ -68,7 +68,7 @@ describe('backup and restore', () => {
 describe('migrations (synthetic legacy fixtures: no real legacy data exists yet)', () => {
   it('upgrades a v0 task and keeps unknown fields', () => {
     const legacy = { id: 'x', type: 'task', schema: 0, rev: 3, created_at: 'c', updated_at: 'u', deleted_at: null, data: { text: 'old title', completed: true, mystery: 7 } };
-    const m = migrateRecord(legacy);
+    const m = migrateRecord(legacy) as { schema: number; data: Record<string, unknown> };
     expect(m.schema).toBe(1);
     expect(m.data).toMatchObject({ title: 'old title', mystery: 7 });
     expect(m.data.done_at).toBeTruthy();
