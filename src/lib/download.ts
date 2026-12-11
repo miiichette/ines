@@ -1,5 +1,6 @@
 import { app } from './app.svelte';
 import { exportBackup } from './core/backup';
+import { parisDate } from './core/dates';
 
 export function saveTextFile(name: string, text: string, type = 'application/json') {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -15,7 +16,7 @@ export function saveTextFile(name: string, text: string, type = 'application/jso
 /** Download a complete copy of everything (including the recycle bin). The file is plain text: keep it somewhere private. */
 export function exportBackupFile() {
   const file = exportBackup(app.store, __APP_VERSION__);
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = parisDate(new Date());
   saveTextFile(`ines-backup-${stamp}.json`, JSON.stringify(file, null, 2));
   app.toast('Backup downloaded. It is not encrypted, so keep it somewhere private.');
 }

@@ -1,5 +1,6 @@
 import type { LocalRec } from './types';
 import type { TaskData } from './schemas';
+import { parisDateOfStamp } from './dates';
 
 export type Mode = 'recovery' | 'normal' | 'high' | 'adaptive';
 export type EffectiveMode = 'recovery' | 'normal' | 'high';
@@ -28,7 +29,7 @@ export interface Day {
  */
 export function planDay(tasks: TaskRec[], mode: EffectiveMode, todayIso: string): Day {
   const open = tasks.filter((t) => !t.data.done_at && !(t.data.parked_until && t.data.parked_until > todayIso));
-  const doneToday = tasks.filter((t) => t.data.done_at && t.data.done_at.slice(0, 10) === todayIso);
+  const doneToday = tasks.filter((t) => t.data.done_at && parisDateOfStamp(t.data.done_at) === todayIso);
   const shown = open.filter((t) => RANK[(t.data.tier ?? 'normal') as EffectiveMode] <= RANK[mode]);
   return { visible: [...shown, ...doneToday], resting: open.length - shown.length };
 }

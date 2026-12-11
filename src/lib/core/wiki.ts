@@ -5,6 +5,8 @@
 // What comes back is turned into plain text; wiki HTML is never put on the page.
 // Every function here is a pure helper or takes an injectable `fetcher`, so it can be tested without a network.
 
+import { parisDate } from './dates';
+
 export class WikiError extends Error {
   constructor(public kind: 'host' | 'network' | 'response' | 'missing', message: string) {
     super(message);
@@ -214,7 +216,7 @@ export async function fetchCharacter(host: string, title: string, fetcher: Fetch
   if (!pick.appearance) missing.push('an Appearance section');
   if (!pick.personality) missing.push('a Personality section');
   return {
-    host, title, url: pageUrl(host, title), revid: secs.revid, fetched: now.toISOString().slice(0, 10),
+    host, title, url: pageUrl(host, title), revid: secs.revid, fetched: parisDate(now),
     license: lic.text, licenseUrl: lic.url, basics, appearance, personality,
     candidates: likeCandidates([{ where: 'Personality', text: personality }, { where: 'Appearance', text: appearance }, { where: 'Trivia', text: trivia }]),
     missing

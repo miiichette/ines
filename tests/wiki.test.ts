@@ -113,6 +113,12 @@ describe('likes and dislikes are only suggestions', () => {
 });
 
 describe('fetching a character', () => {
+  it('records the fetch date as the Paris date, not the UTC one', async () => {
+    const { fetcher } = fake();
+    const c = await fetchCharacter('example.fandom.com', 'Sample Person', fetcher, new Date('2026-12-11T23:30:00Z'));
+    expect(c.fetched).toBe('2026-12-12');
+  });
+
   it('assembles basics, appearance, personality, licence and suggestions, and builds the page address itself', async () => {
     const { fetcher, calls } = fake();
     const hits = await searchWiki('example.fandom.com', 'Sample', fetcher);

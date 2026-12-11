@@ -392,7 +392,7 @@ test('characters: a canon character is looked up, reviewed, and saved as a snaps
   await expect(page.locator('.vlist li', { hasText: 'They hate being told what to do.' })).toBeVisible();
   await expect(page.getByText('wiki', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/licence: CC-BY-SA/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sample Person' })).toHaveAttribute('href', `https://${WIKI}/wiki/Sample_Person`);
+  await expect(page.getByRole('link', { name: 'Sample Person', exact: true })).toHaveAttribute('href', `https://${WIKI}/wiki/Sample_Person`);
   await page.getByText("The wiki's Appearance section").click();
   await expect(page.getByText('wears a blindfold')).toBeVisible();
 
@@ -1073,5 +1073,122 @@ for (const w of [390, 820, 1440]) {
     const box = await page.getByRole('dialog').boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(w + 1);
+  });
+}
+
+// ---------- Ask Claude (a prompt built from the owner's own notes; copied by hand, never sent) ----------
+async function characterWithAvoid(page: Page, name: string, avoid: string) {
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await page.getByRole('button', { name: 'Add one of my own' }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByLabel('Avoid: add a line').fill(avoid);
+  await page.getByLabel('Avoid: add a line').press('Enter');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+}
+const askTab = (page: Page) => page.getByRole('button', { name: 'Ask Claude', exact: true }).click();
+const promptBox = (page: Page) => page.getByLabel('The prompt, ready to copy');
+
+test('ask Claude: the prompt comes from my notes, stops at the chosen arc, and can be copied', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await newProject(page);
+  await characterWithAvoid(page, 'Rose', 'Never apologises first');
+  await addPeople(page, ['Akira']);
+  await timelineTab(page);
+  await addEvent(page, 'canon', 'Intro', 'The first canon event');
+  await addEvent(page, 'mine', 'Intro', 'Rose arrives and meets Akira');
+  await addEvent(page, 'canon', 'Third arc', 'A later canon event');
+  await col(page, 'canon', 'Intro').getByRole('button', { name: /The first canon event/ }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByRole('button', { name: 'Rose', exact: true }).click();
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ }).click();
+  await dlg.getByRole('button', { name: 'Akira', exact: true }).click(); // only Akira is aware of this one
+  await dlg.getByRole('button', { name: 'Close' }).click();
+
+  await askTab(page);
+  await expect(page.getByText('Choose a character above')).toBeVisible(); // two characters: nothing is chosen for me
+  await page.getByLabel('About which character').selectOption({ label: 'Rose' });
+  await page.getByLabel('At which point in the story').selectOption({ label: 'Up to the end of “Intro”' });
+  await page.getByLabel('What would they have to know?').fill('that the letter was never sent');
+  const box = promptBox(page);
+  await expect(box).toHaveValue(/Would Rose know the following by the end of the arc “Intro”\?/);
+  await expect(box).toHaveValue(/that the letter was never sent/);
+  await expect(box).toHaveValue(/- Never apologises first/);
+  await expect(box).toHaveValue(/The first canon event \[Rose is aware\]/);
+  await expect(box).toHaveValue(/Rose arrives and meets Akira \[Rose is not marked as aware; also aware: Akira\]/);
+  await expect(box).not.toHaveValue(/A later canon event/); // a later arc is left out, so no spoilers
+  await expect(page.getByText('1 later event is left out on purpose')).toBeVisible();
+
+  // no limit: the later event comes back
+  await page.getByLabel('At which point in the story').selectOption({ label: 'The whole story so far (no limit)' });
+  await expect(box).toHaveValue(/A later canon event/);
+  await page.getByLabel('At which point in the story').selectOption({ label: 'Up to the end of “Intro”' });
+
+  // unticking a section takes it out of the prompt
+  await page.getByText('What to include').click();
+  await page.getByLabel('“Always” and “Avoid” lists').uncheck();
+  await expect(box).not.toHaveValue(/Never apologises first/);
+  await page.getByLabel('“Always” and “Avoid” lists').check();
+  await expect(box).toHaveValue(/Never apologises first/);
+
+  // each kind of question has its own wording
+  await page.getByRole('button', { name: 'Is this in character?' }).click();
+  await page.getByLabel('The line or scene to check').fill('"Sorry," she said at once.');
+  await expect(box).toHaveValue(/Is it in character for Rose\?/);
+  await expect(box).toHaveValue(/"""\n"Sorry," she said at once\.\n"""/);
+
+  // switching tabs and coming back keeps what I wrote
+  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await askTab(page);
+  await expect(page.getByLabel('The line or scene to check')).toHaveValue('"Sorry," she said at once.');
+
+  // copying puts exactly the visible text on the clipboard
+  await page.getByRole('button', { name: 'Copy this prompt' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  const shown = await promptBox(page).inputValue();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+  await expect(page.getByText(/^About [\d,]+ words · \d+ events?$/)).toBeVisible(); // the size line, with its spaces
+});
+
+test('ask Claude: opened from a character page with that character chosen; says what is missing', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await characterWithAvoid(page, 'Rose', 'Never apologises first');
+  await page.getByRole('link', { name: 'Ask Claude about Rose' }).click();
+  await expect(page.getByRole('button', { name: 'Ask Claude', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('About which character').locator('option:checked')).toHaveText('Rose');
+  await expect(page.getByText('You have not written your question yet')).toBeVisible();
+  await expect(promptBox(page)).toHaveValue(/\[write your question here\]/);
+  await expect(page.getByText('no arcs or events')).toBeVisible(); // no timeline yet: said plainly
+  await expect(page.getByLabel('At which point in the story')).toBeDisabled();
+  // "what should I avoid?" needs no text
+  await page.getByRole('button', { name: 'What should I avoid?' }).click();
+  await expect(page.getByText('You have not written your question yet')).toHaveCount(0);
+  await expect(promptBox(page)).not.toHaveValue(/\[write your question here\]/);
+});
+
+test('ask Claude: with no characters it says to add one first', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await askTab(page);
+  await expect(page.getByText('Add a character first')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy this prompt' })).toHaveCount(0);
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`ask Claude: no horizontal overflow at ${w}px with a long unbroken passage`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    await newProject(page);
+    await characterWithAvoid(page, 'A character with a very long name that keeps going and going and going', 'x'.repeat(300));
+    await askTab(page);
+    await page.getByRole('button', { name: 'Is this in character?' }).click();
+    await page.getByLabel('The line or scene to check').fill('y'.repeat(2000));
+    await page.getByText('What to include').click();
+    await expect(promptBox(page)).toBeVisible();
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, 'the page overflows').toBeLessThanOrEqual(0);
   });
 }

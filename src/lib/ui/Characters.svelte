@@ -226,7 +226,10 @@
       <header class="vhead">
         <div class="vbar">
           <span class="badge">{c.kind === 'canon' ? 'Canon' : 'Original'}</span>
-          <button class="btn" onclick={startEdit}>Edit</button>
+          <span class="vact">
+            <a class="btn" href={`#writing/${pid}/ask/${current.id}`} aria-label={`Ask Claude about ${c.name}`}>Ask Claude</a>
+            <button class="btn" onclick={startEdit}>Edit</button>
+          </span>
         </div>
         <h2 class="vname">{c.name}</h2>
         {#if c.role}<p class="vrole">{c.role}</p>{/if}
@@ -569,6 +572,7 @@
   .view { display: grid; gap: 1.1rem; min-width: 0; }
   .vhead { border-left: 8px solid var(--stripe); background: var(--surface); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: var(--r-card); padding: var(--pad); display: grid; gap: 0.35rem; }
   .vbar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+  .vact { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
   .vname { font-family: var(--display); font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.08; margin: 0.2rem 0 0; overflow-wrap: anywhere; }
   .vrole { font-size: 1.15rem; margin: 0; color: var(--muted); font-style: italic; }
   .vempty { margin: 0; padding: 0 0.4rem; }

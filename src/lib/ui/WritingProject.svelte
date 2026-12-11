@@ -5,18 +5,20 @@
   import Characters from './Characters.svelte';
   import Threads from './Threads.svelte';
   import Timeline from './Timeline.svelte';
+  import AskClaude from './AskClaude.svelte';
   import ChapterThreads from './ChapterThreads.svelte';
   import type { Stage } from '../theme/stages';
   import { CHAPTER_STATUS, PROJECT_KINDS, PROJECT_STATUS, SHELF_KINDS } from '../core/schemas';
   import { CHAPTER_LABEL, KIND_LABEL, SHELF_LABEL, STATUS_LABEL, guessKind, hostOf, latestLog, nextOrder, safeUrl, swapOrder, withDeltas, wordsInWeek, wordsOn } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
-  let { project, chapterId = '', characterId = '', threadId = '', eventId = '' }: { project: Row; chapterId?: string; characterId?: string; threadId?: string; eventId?: string } = $props();
+  let { project, chapterId = '', characterId = '', threadId = '', eventId = '', askId = '' }: { project: Row; chapterId?: string; characterId?: string; threadId?: string; eventId?: string; askId?: string } = $props();
 
-  let tab = $state<'chapters' | 'characters' | 'threads' | 'timeline' | 'shelf' | 'words'>('chapters');
+  let tab = $state<'chapters' | 'characters' | 'threads' | 'timeline' | 'ask' | 'shelf' | 'words'>('chapters');
   $effect(() => { if (characterId) tab = 'characters'; });
   $effect(() => { if (threadId) tab = 'threads'; });
   $effect(() => { if (eventId) tab = 'timeline'; });
+  $effect(() => { if (askId) tab = 'ask'; });
   let details = $state(false);
   let confirmDelete = $state(false);
   let projectError = $state<string | null>(null);
@@ -216,6 +218,7 @@
   <button class="pill" aria-pressed={tab === 'characters'} onclick={() => (tab = 'characters')}>Characters</button>
   <button class="pill" aria-pressed={tab === 'threads'} onclick={() => (tab = 'threads')}>Threads</button>
   <button class="pill" aria-pressed={tab === 'timeline'} onclick={() => (tab = 'timeline')}>Timeline</button>
+  <button class="pill" aria-pressed={tab === 'ask'} onclick={() => (tab = 'ask')}>Ask Claude</button>
   <button class="pill" aria-pressed={tab === 'shelf'} onclick={() => (tab = 'shelf')}>Reference shelf</button>
   <button class="pill" aria-pressed={tab === 'words'} onclick={() => (tab = 'words')}>Words</button>
 </div>
@@ -283,6 +286,8 @@
   <Threads {project} selectId={threadId} />
 {:else if tab === 'timeline'}
   <Timeline {project} selectId={eventId} />
+{:else if tab === 'ask'}
+  <AskClaude {project} selectId={askId} />
 {:else if tab === 'shelf'}
   <p class="muted note">These are links. Inès never opens, copies, edits or shares the documents themselves, so your story bible stays exactly where it is.</p>
   <form class="card shelfform" onsubmit={addShelf}>

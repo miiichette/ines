@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.12
+
+- **Ask Claude, a new tab in each writing project.** It builds a question for Claude out of your own notes. **Nothing is sent from Inès:** you read the prompt, press "Copy this prompt", and paste it into Claude yourself. There is also an "Open Claude in a new tab" link, which is only a link.
+- **Pick the question:** "Would they know this by now?", "Is this in character?", "What should I avoid?", "Does this fit the timeline?" or "Something else". Each has its own wording, and a short box for what you want checked (the line to check, the thing they would have to know, the plot point).
+- **Pick the character and the point in the story.** The prompt includes their profile, their "Always" and "Avoid" lists, their voice and how your story changes them. The timeline stops at the end of the arc you choose (it starts at the arc your story has reached, if you set one), so **later events are left out and Claude is told not to use anything after that point.** Events not placed in an arc are included but marked as having unknown timing.
+- **Who was aware:** every event line says whether the chosen character is marked as aware, and who else is. This is what lets Claude answer "would they know this by now?" from your notes instead of guessing.
+- **The prompt tells Claude to work from your notes,** to say "not in my notes" when something is missing, to label anything it adds from its own knowledge of the source work, and to keep canon and your AU apart.
+- **You choose what goes in.** "What to include" has ten ticks. Long things are off to begin with: your notes about the character, the wiki's own text (shown with its licence and labelled as the wiki's, not yours) and open threads. A short list above the prompt tells you what is missing or left out ("None of your events say who is aware", "1 later event is left out on purpose").
+- **Opening it from a character:** the character page has an "Ask Claude" button that opens this tab with them chosen.
+- What you type here is kept only in memory while the app is open, so switching tabs does not lose it. It is not saved in the browser, because the box can hold passages of your writing.
+- **Fixed: a task ticked in the first hour or two after midnight (Paris time) did not appear under "completed today".** The app compared the UTC date of the tick with today's Paris date, and they differ between 00:00 and 01:00 in winter (02:00 in summer). The task itself was always saved as done; only the Completed list on Today left it out. It now converts the time to the Paris date first. The wiki "fetched" date and the backup file name had the same UTC-date habit and now use the Paris date too.
+
 ## 0.2.11
 
 - **A thread can be planted in several chapters.** In a thread's Edit form, "Planted in" is now a set of chapter chips: add a chapter from the menu, remove one with its × button. They are always shown in book order ("Planted in Chapter 1, Chapter 3 and Chapter 4"). Threads made before this version keep their one chapter.

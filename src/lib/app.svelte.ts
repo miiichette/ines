@@ -5,6 +5,7 @@ import { Syncer } from './core/sync';
 import type { SyncState } from './core/types';
 import { makeClient, supabaseAdapter, type CloudConfig } from './adapters/supabase';
 import { effectiveMode, type AdaptDecision, type Mode } from './core/modes';
+import { TZ, parisDate } from './core/dates';
 import { BUILTIN, DEFAULT_ATMOSPHERE, DEFAULT_DISPLAY, applyAtmosphere, applyDisplay, type Atmosphere, type Display } from './theme/atmospheres';
 
 /** Fixed ids so every device shares ONE record per preference instead of creating duplicates. */
@@ -20,7 +21,6 @@ type PrefKey = keyof typeof PREF_IDS;
 export type Phase = 'loading' | 'signin' | 'ready' | 'error';
 export interface Toast { id: number; text: string; undo: boolean }
 
-const TZ = 'Europe/Paris';
 
 class App {
   phase = $state<Phase>('loading');
@@ -222,11 +222,7 @@ async function loadConfig(): Promise<CloudConfig | null> {
   }
 }
 
-/** Calendar date (YYYY-MM-DD) in Europe/Paris, regardless of the device's own time zone. */
-export function parisDate(d: Date): string {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  return p;
-}
+export { parisDate };
 export function parisHour(d: Date): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)) % 24;
 }
