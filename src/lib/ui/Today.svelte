@@ -67,7 +67,14 @@
     roomDraft = '';
     app.toast(`Saved for the ${cur.name}`, true);
   }
-  function select(id: 'hall' | RoomId) { selected = id; peek = false; }
+  function select(id: 'hall' | RoomId) {
+    selected = id; peek = false;
+    // On a phone the panel sits above the rooms, so bring it into view.
+    if (matchMedia('(max-width: 640px)').matches) {
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      queueMicrotask(() => document.getElementById('today-panel')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }));
+    }
+  }
 
   // ---- "Stuck?" support ----
   const REASONS: { id: string; label: string; text: string }[] = [
@@ -175,7 +182,7 @@
     </p>
   </section>
 
-  <section class="side" aria-label={selected === 'hall' ? 'Today' : (cur?.name ?? 'Room')}>
+  <section class="side" id="today-panel" aria-label={selected === 'hall' ? 'Today' : (cur?.name ?? 'Room')}>
     {#if selected === 'hall'}
       <div class="card">
         <div class="head">
@@ -333,4 +340,25 @@
   .stuckh { font-size: 1.6rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
   .timer { font-family: var(--display); font-size: 3rem; }
+
+  /* Phone layout: today's list first, rooms as a compact row of small arches. */
+  @media (max-width: 640px) {
+    .top { margin-bottom: 1rem; gap: 0.6rem; }
+    .intro { flex-basis: 100%; gap: 0.5rem; }
+    .modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+    .modes > span { grid-column: 1 / -1; }
+    .modes .pill { padding: 0 0.2rem; text-align: center; font-size: 0.9rem; line-height: 1.15; }
+    .quote { flex-basis: 100%; }
+    .quote svg { display: none; }
+    .line { font-size: 1.45rem; }
+    .cols { flex-direction: column; flex-wrap: nowrap; gap: 1.4rem; align-items: stretch; }
+    .side { order: 1; flex: none; width: 100%; scroll-margin-top: 0.5rem; }
+    .cols > section:first-child { order: 2; flex: none; width: 100%; }
+    .house { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .room { min-height: 0; padding: 1.3rem 0.2rem 0.6rem; border-radius: 999px 999px 14px 14px; gap: 0.3rem; }
+    .room svg { width: 26px; height: 26px; }
+    .rname { font-size: 1rem; }
+    .rsub { display: none; }
+    .rstatus { font-size: 0.68rem; padding: 0.1rem 0.45rem; }
+  }
 </style>

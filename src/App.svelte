@@ -70,6 +70,15 @@
   .right { margin-left: auto; display: flex; gap: 0.5rem; align-items: center; }
   .find { min-height: 44px; display: inline-flex; gap: 0.7rem; align-items: center; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
   kbd { font: inherit; font-size: 0.78rem; border: 1px solid var(--line); border-radius: 6px; padding: 0 0.35rem; }
+  .brand { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 640px) {
+    .bar { gap: 0.2rem 0.6rem; padding: 0.4rem 1rem; }
+    kbd { display: none; }
+    .find { padding: 0 0.8rem; }
+    nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+    nav a { justify-content: center; }
+    .shell { padding-top: 1rem; }
+  }
   .shell { max-width: 76rem; margin: 0 auto; padding: 1.6rem clamp(1rem, 4vw, 2.5rem) 7rem; outline: none; }
   .fab { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); z-index: 40; min-height: 52px; padding: 0 1.5rem; }
 </style>

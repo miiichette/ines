@@ -9,5 +9,11 @@ export default defineConfig({
     serviceWorkers: 'block',
     trace: 'off'
   },
-  webServer: { command: 'BASE=/ npm run build && BASE=/ npx vite preview --port 4173', url: 'http://localhost:4173/', reuseExistingServer: true, timeout: 120_000 }
+  // Tests always run against a copy with EMPTY cloud settings, so they can never touch a real database.
+  webServer: {
+    command: `BASE=/ npx vite build --outDir dist-e2e --emptyOutDir && echo '{"supabaseUrl":"","supabaseAnonKey":""}' > dist-e2e/config.json && BASE=/ npx vite preview --outDir dist-e2e --port 4173 --strictPort`,
+    url: 'http://localhost:4173/',
+    reuseExistingServer: false,
+    timeout: 120_000
+  }
 });

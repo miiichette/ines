@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- **Phone layout:** Today's list now comes first on a phone, the rooms are a compact grid below it, the energy buttons sit in one row, and the top bar is shorter. Opening a room scrolls its panel into view.
+- Browser tests now always run against empty cloud settings, so they can never touch a real database. 14 browser tests.
+
 ## 0.1.1
 
 - **Fix:** added `supabase/migrations/0002_grants.sql`. On a real Supabase project the app was refused with "permission denied for table records", because part 1 never granted the signed-in role access to the table. Permanent deletion now goes only through a checked function.

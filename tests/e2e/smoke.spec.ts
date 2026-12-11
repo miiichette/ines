@@ -139,3 +139,13 @@ for (const size of [{ w: 390, h: 844 }, { w: 820, h: 1180 }, { w: 1440, h: 900 }
     }
   });
 }
+
+test('on a phone, today\'s list comes before the rooms, and opening a room brings its panel into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const list = await page.getByRole('heading', { name: 'Today', exact: true }).boundingBox();
+  const room = await page.getByRole('button', { name: /Writing Room/ }).boundingBox();
+  expect(list!.y, 'the list is above the rooms').toBeLessThan(room!.y);
+  await page.getByRole('button', { name: /Writing Room/ }).click();
+  await expect(page.getByRole('heading', { name: 'Writing Room' })).toBeInViewport({ timeout: 3000 });
+});
