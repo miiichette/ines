@@ -64,12 +64,10 @@
     app.store.create('chapter', { project: pid, title: newChapter, status: 'idea', order: nextOrder(chapters.map((c) => c.data.order)) }, { label: 'Add chapter' });
     newChapter = ''; chapterError = null;
   }
-  // What is being typed on a row (not yet formatted). The total counts it straight away.
-  let drafts = $state<Record<string, string>>({});
-  let draftValue = $state<Record<string, number | null>>({}); // the last valid number typed on each row
-  const timers: Record<string, ReturnType<typeof setTimeout>> = {};
+  // The number being typed in the open chapter's window. The total counts it straight away, before it is saved.
+  let liveWords = $state<{ id: string; v: number | null } | null>(null);
   const wordsOf = (c: Row): number | null => {
-    if (drafts[c.id] !== undefined && c.id in draftValue) return draftValue[c.id];
+    if (liveWords && liveWords.id === c.id) return liveWords.v;
     return typeof c.data.words === 'number' ? c.data.words : null;
   };
   const chapterTotal = $derived.by(() => { const w = chapters.map(wordsOf).filter((n): n is number => n !== null); return w.length ? w.reduce((a, n) => a + n, 0) : null; });
@@ -102,6 +100,8 @@
     try { app.store.update(id, p, 'Edit chapter'); chErr = null; }
     catch { chErr = 'A chapter needs a title, so that change was not saved.'; }
   }
+  $effect(() => { if (liveWords && liveWords.id !== chapterId) liveWords = null; });
+  onDestroy(flushChapter);
   function closeChapter() { flushChapter(); location.hash = `writing/${pid}`; }
   function deleteChapter() {
     if (!chapter) return;
@@ -111,33 +111,6 @@
     location.hash = `writing/${pid}`;
   }
   const showWords = (c: Row) => (typeof c.data.words === 'number' ? fmt(c.data.words) : '');
-  // Typing: the total changes at once and the number is saved a moment after you pause.
-  function typeRowWords(c: Row, input: HTMLInputElement) {
-    drafts[c.id] = input.value;
-    const v = wordsField(input.value);
-    if (v !== undefined) draftValue[c.id] = v;
-    clearTimeout(timers[c.id]);
-    timers[c.id] = setTimeout(() => commitRowWords(c.id), 400);
-  }
-  function commitRowWords(id: string) {
-    clearTimeout(timers[id]); delete timers[id];
-    const c = chapters.find((x) => x.id === id);
-    if (!c || !(id in draftValue)) return;
-    const v = draftValue[id];
-    if (v !== (c.data.words ?? null)) app.store.update(id, { words: v }, 'Edit chapter words');
-  }
-  // Leaving the box: save now, tidy the number, or put the old one back if it is not a number.
-  function finishRowWords(c: Row, input: HTMLInputElement) {
-    const v = wordsField(input.value);
-    clearTimeout(timers[c.id]); delete timers[c.id];
-    delete drafts[c.id]; delete draftValue[c.id];
-    if (v === undefined) { app.toast('Words must be a whole number, or empty.'); input.value = showWords(c); return; }
-    if (v !== (c.data.words ?? null)) app.store.update(c.id, { words: v }, 'Edit chapter words');
-    input.value = v === null ? '' : fmt(v);
-  }
-  // Closing the tab or leaving the page while a number is still waiting to be saved.
-  function flushRowWords() { for (const id of Object.keys(timers)) commitRowWords(id); }
-  onDestroy(flushRowWords);
   const wordsField = (v: string) => { const n = v.trim() === '' ? null : Number(v.replace(/[\s,]/g, '')); return n === null || (Number.isInteger(n) && n >= 0) ? n : undefined; };
 
   // ---- shelf ----
@@ -192,7 +165,7 @@
   const goal = $derived<number | null>(project.data.daily_goal ?? null);
 </script>
 
-<svelte:window onpagehide={flushRowWords} />
+<svelte:window onpagehide={flushChapter} />
 
 <nav class="crumbs" aria-label="Breadcrumb"><a href="#writing">Writing Room</a></nav>
 
@@ -276,8 +249,7 @@
         {#each shown as c, i (c.id)}
           <li class="line" style={`--stage: var(--stage-${c.data.status})`}>
             <button class="chtitle" onclick={() => openChapter(c.id)}><StageDisc stage={c.data.status} />{c.data.title}</button>
-            <label class="sr" for={`wd-${c.id}`}>Words in {c.data.title}</label>
-            <input id={`wd-${c.id}`} class="wc" type="text" inputmode="numeric" placeholder="words" value={drafts[c.id] ?? showWords(c)} oninput={(e) => typeRowWords(c, e.currentTarget)} onblur={(e) => finishRowWords(c, e.currentTarget)} onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            <span class="wc muted">{#if wordsOf(c) !== null}<span class="sr">Words in {c.data.title}{': '}</span>{fmt(wordsOf(c) as number)}{:else}<span class="sr">No word count for {c.data.title}</span><span aria-hidden="true">—</span>{/if}</span>
             <label class="sr" for={`st-${c.id}`}>Stage of {c.data.title}</label>
             <select id={`st-${c.id}`} value={c.data.status} onchange={(e) => setStatus(c, e.currentTarget.value)}>
               {#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}
@@ -385,7 +357,9 @@
         <div><label for="chd-status">Stage</label>
           <select id="chd-status" value={chapter.data.status} onchange={(e) => edit({ status: e.currentTarget.value }, true)}>{#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}</select></div>
         <div><label for="chd-words">Words in this chapter (optional)</label>
-          <input id="chd-words" type="text" inputmode="numeric" value={chapter.data.words ?? ''} onchange={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) chErr = 'Words must be a whole number, or empty.'; else edit({ words: v }, true); }} /></div>
+          <input id="chd-words" type="text" inputmode="numeric" value={chapter.data.words ?? ''}
+            oninput={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { chErr = 'Words must be a whole number, or empty.'; } else { chErr = null; liveWords = { id: chapter.id, v }; edit({ words: v }); } }}
+            onblur={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { e.currentTarget.value = chapter.data.words ?? ''; chErr = null; liveWords = null; } else { flushChapter(); e.currentTarget.value = v === null ? '' : fmt(v); } }} /></div>
       </div>
       <div><label for="chd-sum">What happens</label><textarea id="chd-sum" rows="4" value={chapter.data.summary ?? ''} oninput={(e) => edit({ summary: e.currentTarget.value })}></textarea></div>
       <div><label for="chd-notes">Notes</label><textarea id="chd-notes" rows="5" value={chapter.data.notes ?? ''} oninput={(e) => edit({ notes: e.currentTarget.value })}></textarea></div>
@@ -418,7 +392,7 @@
   .line .chtitle { padding: 0.2rem 0; }
   .line select { min-height: 44px; padding: 0 0.5rem; font-size: 0.9rem; border-color: var(--stage); background: var(--page); background: color-mix(in srgb, var(--stage) 16%, var(--page)); }
   .arrows { display: flex; gap: 0.3rem; }
-  .line .wc { width: 100%; min-height: 44px; text-align: right; padding: 0 0.6rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .line .wc { text-align: right; padding: 0 0.3rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   .chtitle { background: none; border: 0; padding: 0.4rem 0; min-height: 44px; text-align: left; font-family: var(--display); font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.6rem; }
   .icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--muted); background: transparent; display: inline-grid; place-items: center; color: var(--ink); }
   .icon[disabled] { opacity: 0.4; cursor: not-allowed; }

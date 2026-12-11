@@ -174,7 +174,7 @@ test('writing: create a project and a chapter, move it along, edit it, and it al
   await expect(page.getByRole('heading', { level: 1, name: 'Test Project' })).toBeVisible();
   await expect(page.getByLabel('Stage of The first chapter')).toHaveValue('drafting');
   await expect(page.getByRole('button', { name: /^Drafting\s*1$/ })).toBeVisible();
-  await expect(page.getByLabel('Words in The first chapter')).toHaveValue('1,250');
+  await expect(page.getByText('Words in The first chapter: 1,250')).toBeAttached();
   await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Remember the red scarf.');
 });
@@ -265,9 +265,9 @@ test('writing: several chapters can be added at once, in book order', async ({ p
   await page.getByRole('button', { name: 'Add several at once' }).click();
   await page.getByLabel('One chapter title per line').fill('Prologue\n\n  Chapter 1  \nChapter 2\n');
   await page.getByRole('button', { name: 'Add them' }).click();
-  expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
+  await expect(page.locator('.line .chtitle')).toHaveText(['Prologue', 'Chapter 1', 'Chapter 2']);
   await page.reload();
-  expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
+  await expect(page.locator('.line .chtitle')).toHaveText(['Prologue', 'Chapter 1', 'Chapter 2']);
   await expect(page.getByRole('button', { name: /^Ideas\s*3$/ })).toBeVisible(); // all three start as ideas
 });
 
@@ -292,49 +292,31 @@ test('writing: stages show as filters, keep book order, and pause reordering whi
   expect(await colour('Two')).toBe(await colour('Four'));
 });
 
-test('writing: a chapter\'s word count can be typed straight onto its row', async ({ page }) => {
+test('writing: the chapters total follows the number typed in a chapter\'s window', async ({ page }) => {
   await open(page);
   await newProject(page);
   await page.getByRole('button', { name: 'Add several at once' }).click();
   await page.getByLabel('One chapter title per line').fill('One\nTwo');
   await page.getByRole('button', { name: 'Add them' }).click();
-  await page.getByLabel('Words in One').fill('3 400');
-  await page.getByLabel('Words in One').press('Enter');
-  await page.getByLabel('Words in Two').fill('2,100');
-  await page.getByLabel('Words in Two').blur();
-  await expect(page.getByLabel('Words in One')).toHaveValue('3,400');
-  await expect(page.getByText('5,500 words in chapters')).toBeVisible();
-  await page.getByLabel('Words in Two').fill('lots');
-  await page.getByLabel('Words in Two').blur();
-  await expect(page.getByLabel('Words in Two')).toHaveValue('2,100'); // refused, and put back
-  await page.reload();
-  await expect(page.getByLabel('Words in One')).toHaveValue('3,400');
-  await page.getByLabel('Words in One').fill('');
-  await page.getByLabel('Words in One').blur();
-  await expect(page.getByText('2,100 words in chapters')).toBeVisible();
-});
-
-test('writing: the total follows what you type, and it saves without leaving the box', async ({ page }) => {
-  await open(page);
-  await newProject(page);
-  await page.getByRole('button', { name: 'Add several at once' }).click();
-  await page.getByLabel('One chapter title per line').fill('One\nTwo');
-  await page.getByRole('button', { name: 'Add them' }).click();
-  // typing character by character: the total moves at once, with no click outside the box
-  await page.getByLabel('Words in One').pressSequentially('1200');
+  await page.getByRole('button', { name: 'One', exact: true }).click();
+  const words = page.getByLabel('Words in this chapter (optional)');
+  await words.pressSequentially('1200');
+  await expect(words).toBeFocused();
+  await expect(words).toHaveValue('1200'); // not reformatted while typing
+  await words.pressSequentially('x'); // a stray letter: message, but the total keeps the last good number
+  await expect(page.getByRole('alert')).toContainText('whole number');
+  await words.press('Backspace');
+  await page.waitForTimeout(800); // the short pause-save, still without leaving the box
+  await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('1,200 words in chapters')).toBeVisible();
-  await expect(page.getByLabel('Words in One')).toBeFocused();
-  await expect(page.getByLabel('Words in One')).toHaveValue('1200'); // not reformatted under the cursor
-  await page.getByLabel('Words in Two').pressSequentially('300');
-  await expect(page.getByText('1,500 words in chapters')).toBeVisible();
-  // half-typed text does not break the total
-  await page.getByLabel('Words in Two').pressSequentially('x');
-  await expect(page.getByText('1,500 words in chapters')).toBeVisible();
-  await page.getByLabel('Words in Two').press('Backspace');
-  // still focused, nothing clicked: wait for the pause-save, then reload
-  await page.waitForTimeout(900);
+  await expect(page.getByText('Words in One: 1,200')).toBeAttached();
   await page.reload();
-  await expect(page.getByLabel('Words in One')).toHaveValue('1,200');
-  await expect(page.getByLabel('Words in Two')).toHaveValue('300');
+  await expect(page.getByText('1,200 words in chapters')).toBeVisible();
+  // the total moves while the window is still open, before any save
+  await page.getByRole('button', { name: 'Two', exact: true }).click();
+  await page.getByLabel('Words in this chapter (optional)').pressSequentially('300');
+  await expect(page.getByText('1,500 words in chapters')).toBeAttached();
+  await page.getByLabel('Words in this chapter (optional)').blur();
+  await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('1,500 words in chapters')).toBeVisible();
 });

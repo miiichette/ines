@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.5
+
+- **Word counts are typed in the chapter's window again.** The row shows the number but is not an editing field any more (this undoes the typing-on-the-row change of 0.2.3 and 0.2.4).
+- **The total above the list changes by itself.** While you type in a chapter's "Words" box, the total follows every digit. The number saves about half a second after you stop typing and again when you click out of the box, so nothing needs a save step.
+- A stray letter shows a message and the total keeps the last valid number.
+- Empty counts show a dash on the row.
+
 ## 0.2.4
 
 - **The total follows what you type.** The chapters total above the list changes with every digit, without waiting for you to leave the box.

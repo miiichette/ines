@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.4
+# Test report: versions 0.1.0 to 0.2.5
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -10,7 +10,7 @@ Nothing here was tested against a real Supabase project, a real Google account o
 | Unit tests (Vitest), 6 files | 59 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 26 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 12 for the Writing Room) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 25 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -34,9 +34,7 @@ Covered by automated tests: creating a project and chapter and editing them acro
 
 **Stage colours (0.2.2):** every stage colour is tested at 3:1 or better against the page and the cards in all four built-in atmospheres, and text on a control tinted with each colour is tested at 4.5:1. Custom atmospheres you create use the dark or light colour set matching their light/dark setting, but their contrast against *your* colours is not checked. The colours are not yet changeable. Checked by eye: the list at 1280 px in Forest Library and Rose Atelier, and an iPhone-sized screen in Forest Library.
 
-**Per-chapter word counts (0.2.3):** one browser test types a count onto a row, reloads, and checks that it persisted and that the total updated; another checks that text is refused. Checked by eye at 1280 px and on an iPhone-sized screen, in Forest Library only. Not checked: Windows or a real iPhone, where the numeric keyboard and the field width may differ.
-
-**Live word totals (0.2.4):** a browser test types digit by digit without leaving the box and checks that the total moves at once, that the field is not reformatted under the cursor, that a half-typed letter does not change the total, and that the numbers are still there after a reload with no click outside the box. That test found a real flaw in my first version (a typo made the total jump back to the old saved number), which is fixed. Not tested: closing the tab in the middle of the short pause before a save (the app tries to save on the way out, but I could not test a real tab close); Windows and a real iPhone.
+**Chapter word counts (0.2.5):** the count is typed in the chapter's window; the row only shows it. One browser test types digit by digit in that window without leaving the box and checks: the field is not reformatted while typing; a stray letter shows a message; the total above the list follows the typing while the window is still open; the number is saved after a short pause and survives a reload. Checked by eye at 1280 px and on an iPhone-sized screen in Forest Library only. In 0.2.3 and 0.2.4 the count was typed directly on each row; the owner did not like that and it was removed. Not tested: closing the tab in the middle of the short pause before a save (the app tries to save on the way out, but I could not test a real tab close); Windows and a real iPhone.
 
 **Known gaps:** no drag-and-drop for chapters (dropdown and buttons instead); no cover images yet; a shelf item found by search opens its project on the Chapters tab, not the Shelf tab; the word count is typed by hand because Pages and Google Docs offer no way to read it.
 
