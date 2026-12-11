@@ -101,6 +101,13 @@
     app.toast('Chapter moved to the recycle bin', true);
     location.hash = `writing/${pid}`;
   }
+  const showWords = (c: Row) => (typeof c.data.words === 'number' ? fmt(c.data.words) : '');
+  function saveRowWords(c: Row, input: HTMLInputElement) {
+    const v = wordsField(input.value);
+    if (v === undefined) { app.toast('Words must be a whole number, or empty.'); input.value = showWords(c); return; }
+    if (v !== (c.data.words ?? null)) app.store.update(c.id, { words: v }, 'Edit chapter words');
+    input.value = v === null ? '' : fmt(v);
+  }
   const wordsField = (v: string) => { const n = v.trim() === '' ? null : Number(v.replace(/[\s,]/g, '')); return n === null || (Number.isInteger(n) && n >= 0) ? n : undefined; };
 
   // ---- shelf ----
@@ -220,7 +227,7 @@
     <div class="strip" aria-hidden="true">
       {#each chapters as c (c.id)}<span class="seg" style={`--stage: var(--stage-${c.data.status})`} title={`${c.data.title}: ${CHAPTER_LABEL[c.data.status] ?? c.data.status}`}></span>{/each}
     </div>
-    <p class="muted small total">{chapters.length} chapter{chapters.length === 1 ? '' : 's'}{#if chapterTotal !== null} · {fmt(chapterTotal)} words in chapters{/if}</p>
+    <p class="muted small total">{chapters.length} chapter{chapters.length === 1 ? '' : 's'}{#if chapterTotal !== null}{' · '}{fmt(chapterTotal)} words in chapters{/if}</p>
     <div class="chips" role="group" aria-label="Show chapters at a stage">
       <button class="chip" aria-pressed={stageFilter === 'all'} onclick={() => (stageFilter = 'all')}>All <span class="n">{chapters.length}</span></button>
       {#each CHAPTER_STATUS as s (s)}
@@ -237,7 +244,8 @@
         {#each shown as c, i (c.id)}
           <li class="line" style={`--stage: var(--stage-${c.data.status})`}>
             <button class="chtitle" onclick={() => openChapter(c.id)}><StageDisc stage={c.data.status} />{c.data.title}</button>
-            <span class="muted small wc">{typeof c.data.words === 'number' ? `${fmt(c.data.words)} words` : ''}</span>
+            <label class="sr" for={`wd-${c.id}`}>Words in {c.data.title}</label>
+            <input id={`wd-${c.id}`} class="wc" type="text" inputmode="numeric" placeholder="words" value={showWords(c)} onchange={(e) => saveRowWords(c, e.currentTarget)} onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             <label class="sr" for={`st-${c.id}`}>Stage of {c.data.title}</label>
             <select id={`st-${c.id}`} value={c.data.status} onchange={(e) => setStatus(c, e.currentTarget.value)}>
               {#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}
@@ -374,11 +382,11 @@
   .add { flex-wrap: wrap; align-items: center; max-width: 44rem; }
   .add input { width: auto; flex: 1 1 14rem; min-width: 0; }
   .book { list-style: none; margin: 0; padding: 0; max-width: 52rem; border-top: 1px solid var(--line); }
-  .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 8.5rem auto; align-items: center; gap: 0.2rem 0.7rem; border-bottom: 1px solid var(--line); border-left: 5px solid var(--stage); padding: 0.15rem 0 0.15rem 0.7rem; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem 8.5rem auto; align-items: center; gap: 0.2rem 0.7rem; border-bottom: 1px solid var(--line); border-left: 5px solid var(--stage); padding: 0.15rem 0 0.15rem 0.7rem; }
   .line .chtitle { padding: 0.2rem 0; }
   .line select { min-height: 44px; padding: 0 0.5rem; font-size: 0.9rem; border-color: var(--stage); background: var(--page); background: color-mix(in srgb, var(--stage) 16%, var(--page)); }
   .arrows { display: flex; gap: 0.3rem; }
-  .wc { white-space: nowrap; min-width: 5rem; text-align: right; }
+  .line .wc { width: 100%; min-height: 44px; text-align: right; padding: 0 0.6rem; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   .chtitle { background: none; border: 0; padding: 0.4rem 0; min-height: 44px; text-align: left; font-family: var(--display); font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.6rem; }
   .icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--muted); background: transparent; display: inline-grid; place-items: center; color: var(--ink); }
   .icon[disabled] { opacity: 0.4; cursor: not-allowed; }
@@ -406,9 +414,9 @@
   .dlg { display: grid; gap: 1rem; padding: 1.4rem; }
   .dhead { display: flex; justify-content: space-between; align-items: center; }
   @media (max-width: 640px) {
-    .line { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't w' 's a'; padding: 0.3rem 0; }
+    .line { grid-template-columns: 6.2rem minmax(0, 1fr) auto; grid-template-areas: 't t t' 'w s a'; padding: 0.3rem 0 0.3rem 0.7rem; }
     .line .chtitle { grid-area: t; }
-    .line .wc { grid-area: w; text-align: right; min-width: 0; }
+    .line .wc { grid-area: w; }
     .line select { grid-area: s; }
     .line .arrows { grid-area: a; }
     .log li { grid-template-columns: 1fr auto; grid-template-areas: 'd c' 'w x'; }

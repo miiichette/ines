@@ -174,7 +174,7 @@ test('writing: create a project and a chapter, move it along, edit it, and it al
   await expect(page.getByRole('heading', { level: 1, name: 'Test Project' })).toBeVisible();
   await expect(page.getByLabel('Stage of The first chapter')).toHaveValue('drafting');
   await expect(page.getByRole('button', { name: /^Drafting\s*1$/ })).toBeVisible();
-  await expect(page.getByText('1,250 words', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Words in The first chapter')).toHaveValue('1,250');
   await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Remember the red scarf.');
 });
@@ -290,4 +290,26 @@ test('writing: stages show as filters, keep book order, and pause reordering whi
   const colour = (n: string) => page.locator('.line', { has: page.getByLabel(`Stage of ${n}`) }).evaluate((el) => getComputedStyle(el).borderLeftColor);
   expect(await colour('Two')).not.toBe(await colour('One'));
   expect(await colour('Two')).toBe(await colour('Four'));
+});
+
+test('writing: a chapter\'s word count can be typed straight onto its row', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('One chapter title per line').fill('One\nTwo');
+  await page.getByRole('button', { name: 'Add them' }).click();
+  await page.getByLabel('Words in One').fill('3 400');
+  await page.getByLabel('Words in One').press('Enter');
+  await page.getByLabel('Words in Two').fill('2,100');
+  await page.getByLabel('Words in Two').blur();
+  await expect(page.getByLabel('Words in One')).toHaveValue('3,400');
+  await expect(page.getByText('5,500 words in chapters')).toBeVisible();
+  await page.getByLabel('Words in Two').fill('lots');
+  await page.getByLabel('Words in Two').blur();
+  await expect(page.getByLabel('Words in Two')).toHaveValue('2,100'); // refused, and put back
+  await page.reload();
+  await expect(page.getByLabel('Words in One')).toHaveValue('3,400');
+  await page.getByLabel('Words in One').fill('');
+  await page.getByLabel('Words in One').blur();
+  await expect(page.getByText('2,100 words in chapters')).toBeVisible();
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- **A word count on every chapter row.** Type the number straight onto the row; it saves when you leave the field or press Enter. Spaces and commas are fine ("4 210" or "4,210"). Something that is not a whole number is refused with a message, and the old value comes back. Empty clears it.
+- The total of all chapters is shown above the list. The Words tab can still use that total as a new manuscript count.
+- Fixed a missing space in the summary line ("4 chapters · 10,025 words").
+- Checked by eye at 1280 px and on an iPhone-sized screen in Forest Library only.
+
 ## 0.2.2
 
 - **Stage colours.** Each chapter stage has its own colour, shown as a stripe and a tinted dropdown on every chapter row, so you can see the stage of each chapter in book order. Colours are chosen separately for dark and light atmospheres so they stay clearly visible.
