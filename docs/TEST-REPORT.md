@@ -28,7 +28,7 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 
 - Google sign-in, session refresh, and the 7-day sign-out behaviour of Google's "Testing" mode.
 - Anything on Safari, iPhone, Windows or Firefox. Install to Home Screen. Offline use through the service worker (tests ran with the service worker blocked).
-- The GitHub Actions publish workflow (written, never run).
+- The **deploy** half of the GitHub Actions workflow. Its first run (on GitHub's servers) passed the type check, 34 unit tests and the build, then failed to publish because GitHub Pages was not yet switched on for the repository. That is expected until SETUP stage 1, step 2 is done. A successful publish has not been seen.
 - Keyboard-only navigation and focus visibility across the whole app, screen readers, and a full contrast audit of the rendered pages. Contrast **ratios of the four colour palettes** are tested numerically (all text pairings at or above 4.5:1), but that is not a substitute for an audit of the real screens.
 - Large datasets in the browser (only the sync engine was tested with 620 records).
 - Cross-device conflicts with two real devices.

@@ -20,7 +20,7 @@ Allow about an hour. Each stage works on its own, so you can stop after any of t
 
 1. Open your repository: `https://github.com/miiichette/ines`.
 2. Go to **Settings → Pages**. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. Go to the **Actions** tab. If you see a run called "Build and publish", wait for it to finish (a few minutes). If not, open it from the list on the left and press **Run workflow**.
+3. Go to the **Actions** tab. A run called "Build and publish" may already show a red cross: it ran before Pages was switched on. That is expected. Open the latest run and press **Re-run all jobs**, or choose "Build and publish" on the left and press **Run workflow**. It takes a few minutes.
 4. When it shows a green tick, your app is at **https://miiichette.github.io/ines/**.
 
 If the run shows a red cross, open it and send me the error text. Nothing is published unless the tests pass.
