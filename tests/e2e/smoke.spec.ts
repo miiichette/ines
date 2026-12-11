@@ -172,8 +172,9 @@ test('writing: create a project and a chapter, move it along, edit it, and it al
   await page.getByRole('button', { name: 'Done' }).click();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Test Project' })).toBeVisible();
+  await page.getByRole('button', { name: 'By stage' }).click();
   await expect(page.getByRole('region', { name: 'Drafting' }).getByRole('button', { name: 'The first chapter', exact: true })).toBeVisible();
-  await expect(page.getByText('1,250 words')).toBeVisible();
+  await expect(page.getByText('1,250 words', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Remember the red scarf.');
 });
@@ -185,7 +186,7 @@ test('writing: chapters can be reordered with buttons, no dragging needed', asyn
     await page.getByLabel('New chapter title').fill(t);
     await page.getByRole('button', { name: 'Add', exact: true }).click();
   }
-  const titles = () => page.locator('.ch .chtitle').allTextContents();
+  const titles = () => page.locator('.line .chtitle').allTextContents();
   expect(await titles()).toEqual(['Alpha', 'Beta']);
   await page.getByRole('button', { name: 'Move Beta up' }).click();
   expect(await titles()).toEqual(['Beta', 'Alpha']);
@@ -250,6 +251,9 @@ for (const w of [390, 820, 1440]) {
       await page.getByLabel('New chapter title').fill(t);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
     }
+    await page.getByRole('button', { name: 'By stage' }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `board at ${w}px`).toBeLessThanOrEqual(0);
+    await page.getByRole('button', { name: 'In book order' }).click();
     for (const tab of ['Chapters', 'Reference shelf', 'Words']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -257,3 +261,18 @@ for (const w of [390, 820, 1440]) {
     }
   });
 }
+
+test('writing: several chapters can be added at once, in book order', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('One chapter title per line').fill('Prologue\n\n  Chapter 1  \nChapter 2\n');
+  await page.getByRole('button', { name: 'Add them' }).click();
+  expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
+  await page.reload();
+  expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
+  await page.getByRole('button', { name: 'By stage' }).click();
+  await expect(page.getByRole('region', { name: 'Ideas' }).getByRole('button', { name: 'Chapter 2', exact: true })).toBeVisible();
+  await page.reload(); // the chosen view is remembered on this device
+  await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible();
+});

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- **Chapters now open in book order** (a compact list, one row per chapter), with "By stage" as a second view. Your choice is remembered on this device. In the stage view, columns no longer drop onto a second row.
+- **Add several chapters at once:** one title per line, in order.
+- Arrow buttons are drawn as plain line icons, so they no longer turn green and blue on some computers.
+- Chapter order is changed in the book-order view only.
+
 ## 0.2.0: Writing Room, first part
 
 - **Projects:** fanfiction, original work or other, with a summary, a status and an optional words-per-day goal.
