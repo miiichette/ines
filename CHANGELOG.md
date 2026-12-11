@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0: Writing Room, first part
+
+- **Projects:** fanfiction, original work or other, with a summary, a status and an optional words-per-day goal.
+- **Chapters** on a board by stage (Ideas, Drafting, Drafted, Revising, Done). Move them with a dropdown and up/down buttons; no dragging needed. Each chapter has a summary, notes and an optional word count, and saves as you type.
+- **Reference shelf:** links to the documents you already keep elsewhere (Google Docs, Drive folders, web pages) plus name-only entries for files that live on your computer, such as Apple Pages. Only `http`/`https` links are accepted. The app never opens, reads, copies or changes the documents.
+- **Words:** you type the manuscript's total whenever you like; the change since your previous count becomes that day's words. The first count is a starting point, never a day's work. Back-dating or deleting a count keeps every change correct. No streaks, and skipped days stay blank.
+- Writing is in the top navigation, in search (projects, chapters, shelf items) and in the Writing Room door on Today.
+- No new Google permissions are used.
+
 ## 0.1.2
 
 - **Phone layout:** Today's list now comes first on a phone, the rooms are a compact grid below it, the energy buttons sit in one row, and the top bar is shorter. Opening a room scrolls its panel into view.

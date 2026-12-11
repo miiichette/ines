@@ -14,6 +14,7 @@
     const list: Item[] = [
       { id: 'c-today', label: 'Go to Today', hint: 'Page', run: go('today') },
       { id: 'c-inbox', label: 'Go to Inbox', hint: 'Page', run: go('inbox') },
+      { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-settings', label: 'Go to Settings', hint: 'Page', run: go('settings') },
       { id: 'c-capture', label: 'Capture something', hint: 'Action', run: () => (app.captureOpen = true) },
       ...(['recovery', 'normal', 'high', 'adaptive'] as Mode[]).map((m) => ({ id: `m-${m}`, label: `Set today to ${m === 'high' ? 'High energy' : m[0]!.toUpperCase() + m.slice(1)}`, hint: 'Mode', run: () => { app.setMode(m); location.hash = 'today'; } })),
@@ -41,7 +42,20 @@
         }
       }
     }
-    return [...recs, ...cmds];
+    // Writing records open the project (and the chapter) itself, not just the page.
+    const projs = app.store.list<{ title: string }>('project');
+    for (const p of projs) {
+      if (p.data.title.toLowerCase().includes(s)) recs.push({ id: p.id, label: p.data.title, hint: 'Project', run: () => { location.hash = `writing/${p.id}`; } });
+    }
+    for (const c of app.store.list<{ title: string; project: string; summary?: string; notes?: string }>('chapter')) {
+      if (!projs.some((p) => p.id === c.data.project)) continue;
+      if ((c.data.title + ' ' + (c.data.summary ?? '') + ' ' + (c.data.notes ?? '')).toLowerCase().includes(s)) recs.push({ id: c.id, label: c.data.title, hint: 'Chapter', run: () => { location.hash = `writing/${c.data.project}/${c.id}`; } });
+    }
+    for (const sh of app.store.list<{ title: string; project: string; note?: string }>('shelf')) {
+      if (!projs.some((p) => p.id === sh.data.project)) continue;
+      if ((sh.data.title + ' ' + (sh.data.note ?? '')).toLowerCase().includes(s)) recs.push({ id: sh.id, label: sh.data.title, hint: 'Shelf', run: () => { location.hash = `writing/${sh.data.project}`; } });
+    }
+    return [...recs.slice(0, 16), ...cmds];
   });
 
   $effect(() => {

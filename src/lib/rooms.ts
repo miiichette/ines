@@ -15,7 +15,7 @@ export interface Room {
 }
 
 export const ROOM_LIST: Room[] = [
-  { id: 'writing', name: 'Writing Room', sub: 'Stories and story bible', icon: 'M4 20l4-1 11-11-3-3L5 16z M14 6l3 3', tint: 0, planned: 'Version 0.2', blurb: 'Projects, chapters, scenes, characters, plot threads and foreshadowing, with a reference shelf for your Google Docs.' },
+  { id: 'writing', name: 'Writing Room', sub: 'Stories and story bible', icon: 'M4 20l4-1 11-11-3-3L5 16z M14 6l3 3', tint: 0, planned: 'Open now', blurb: 'Projects, chapters on a board, a reference shelf of links to your documents, and word counts. Characters, scenes, plot threads and foreshadowing come next.' },
   { id: 'study', name: 'Study', sub: 'Admin and money', icon: 'M6 3h9l3 3v15H6z M9 11h6 M9 15h6', tint: 1, planned: 'Version 0.5 and later', blurb: 'Administrative cases with a "waiting on others" list, then budgets and bills.' },
   { id: 'stars', name: 'Celestial Room', sub: 'Tarot and charts', icon: 'M12 3l2.2 6.3L21 12l-6.8 2.7L12 21l-2.2-6.3L3 12l6.8-2.7z', tint: 2, planned: 'Later', blurb: 'Tarot draws and readings, birth charts, dreams. Symbolic and reflective, never predictive.' },
   { id: 'friends', name: 'My People', sub: 'Friendship journal', icon: 'M3 6h18v12H3z M3 6l9 7 9-7', tint: 3, planned: 'Version 0.5', blurb: 'A profile and timeline for each friend: birthdays, what is going on in their life, gift ideas, follow-ups.' },

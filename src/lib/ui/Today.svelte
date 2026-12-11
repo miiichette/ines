@@ -236,6 +236,7 @@
           <h2 class="rtitle">{cur.name}</h2>
           <p class="muted">{cur.sub}</p>
           <p class="planned"><strong>{cur.planned}.</strong> {cur.blurb}</p>
+          {#if cur.id === 'writing'}<p><a class="btn primary go" href="#writing">Open the Writing Room</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}
@@ -339,6 +340,7 @@
   .card.soft { background: var(--soft); }
   .stuckh { font-size: 1.6rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+  .go { display: inline-flex; align-items: center; text-decoration: none; }
   .timer { font-family: var(--display); font-size: 3rem; }
 
   /* Phone layout: today's list first, rooms as a compact row of small arches. */

@@ -149,3 +149,111 @@ test('on a phone, today\'s list comes before the rooms, and opening a room bring
   await page.getByRole('button', { name: /Writing Room/ }).click();
   await expect(page.getByRole('heading', { name: 'Writing Room' })).toBeInViewport({ timeout: 3000 });
 });
+
+async function newProject(page: Page, title = 'Test Project') {
+  await page.goto('/#writing');
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+}
+
+test('writing: create a project and a chapter, move it along, edit it, and it all survives a reload', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByLabel('New chapter title').fill('The first chapter');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'The first chapter', exact: true })).toBeVisible();
+  await page.getByLabel('Stage of The first chapter').selectOption('drafting');
+  await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
+  await page.getByLabel('Notes', { exact: true }).fill('Remember the red scarf.');
+  await page.getByLabel('Words in this chapter (optional)').fill('1,250');
+  await page.getByLabel('Words in this chapter (optional)').blur();
+  await page.waitForTimeout(700);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Test Project' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Drafting' }).getByRole('button', { name: 'The first chapter', exact: true })).toBeVisible();
+  await expect(page.getByText('1,250 words')).toBeVisible();
+  await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
+  await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Remember the red scarf.');
+});
+
+test('writing: chapters can be reordered with buttons, no dragging needed', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  for (const t of ['Alpha', 'Beta']) {
+    await page.getByLabel('New chapter title').fill(t);
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+  }
+  const titles = () => page.locator('.ch .chtitle').allTextContents();
+  expect(await titles()).toEqual(['Alpha', 'Beta']);
+  await page.getByRole('button', { name: 'Move Beta up' }).click();
+  expect(await titles()).toEqual(['Beta', 'Alpha']);
+});
+
+test('writing: the shelf keeps links only, and refuses unsafe addresses', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Reference shelf' }).click();
+  await page.getByLabel('Name').fill('Story bible');
+  await page.getByLabel(/^Link/).fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Add to shelf' }).click();
+  await expect(page.getByRole('alert')).toContainText('web address');
+  await page.getByLabel(/^Link/).fill('docs.google.com/document/d/abc123/edit');
+  await page.getByRole('button', { name: 'Add to shelf' }).click();
+  const open_ = page.getByRole('link', { name: 'Open in a new tab' });
+  await expect(open_).toHaveAttribute('href', 'https://docs.google.com/document/d/abc123/edit');
+  await expect(open_).toHaveAttribute('rel', /noopener/);
+  await expect(open_).toHaveAttribute('target', '_blank');
+  // a name-only entry for a file that lives on the computer needs no link
+  await page.getByLabel('Name').fill('Draft in Pages');
+  await page.getByLabel('What it is').selectOption('pages');
+  await page.getByRole('button', { name: 'Add to shelf' }).click();
+  await expect(page.getByRole('heading', { name: 'Draft in Pages' })).toBeVisible();
+});
+
+test('writing: the first word count is a starting point, later ones show the change', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Words', exact: true }).click();
+  await page.getByLabel('Words in the whole manuscript now').fill('50 000');
+  await page.getByLabel('Date').fill('2026-12-01');
+  await page.getByRole('button', { name: 'Save count' }).click();
+  await expect(page.getByText('Starting point')).toBeVisible();
+  await page.getByLabel('Words in the whole manuscript now').fill('50800');
+  await page.getByLabel('Date').fill('2026-12-02');
+  await page.getByRole('button', { name: 'Save count' }).click();
+  await expect(page.getByRole('list', { name: 'Recent counts' }).getByText('+800')).toBeVisible();
+  await page.getByLabel('Words in the whole manuscript now').fill('abc');
+  await page.getByRole('button', { name: 'Save count' }).click();
+  await expect(page.getByRole('alert')).toContainText('whole-number');
+});
+
+test('writing: search finds a chapter and opens it', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByLabel('New chapter title').fill('The garden scene');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('garden scene').catch(async () => page.locator('dialog input').fill('garden scene'));
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('The garden scene');
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`writing: no horizontal overflow at ${w}px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    await newProject(page, 'A project with a rather long title that keeps going to test wrapping behaviour properly');
+    for (const t of ['A chapter title that is also quite long indeed so that it has to wrap onto lines', 'Short']) {
+      await page.getByLabel('New chapter title').fill(t);
+      await page.getByRole('button', { name: 'Add', exact: true }).click();
+    }
+    for (const tab of ['Chapters', 'Reference shelf', 'Words']) {
+      await page.getByRole('button', { name: tab, exact: true }).click();
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, `${tab} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+  });
+}

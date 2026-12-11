@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.1.2
+# Test report: versions 0.1.0 to 0.2.0
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 5 files | 34 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 6 files | 50 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 14 passed (13 in 0.1.0, plus a phone-layout test) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 22 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.0: 8 for the Writing Room) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -23,6 +23,14 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 | Sync engine against an in-memory fake server | Passed (conflicts, offline, edits during an in-flight save, 620-record paging) | Not Supabase. Real network behaviour, latency and auth expiry are untested |
 | Database setup file run on a local PostgreSQL 16 with a hand-written stand-in for Supabase's `auth` tables | Passed: first sign-up claims ownership, second refused, one user cannot see another's records, conflicts reported, purge only touches deleted rows, anonymous access denied, safe to run twice | Not a real Supabase project. The stand-in could differ from the real thing in ways I cannot see |
 | Data upgrades (migrations) | Passed on **synthetic** old data written by me | No real legacy data exists yet, so I cannot call upgrades proven safe |
+
+## Writing Room (0.2.0)
+
+Covered by automated tests: creating a project and chapter and editing them across a reload; reordering with buttons; the shelf refusing `javascript:`, `data:` and similar links and opening good ones in a new tab with `noopener`; the first word count being a starting point and later ones showing the change; search opening a chapter; no horizontal overflow on any of the three tabs at 390, 820 and 1440 px; week boundaries (Monday start, year boundary, the March clock change); back-dating and deleting counts.
+
+**Not tested:** two devices editing the same chapter at once (the general conflict-copy mechanism is tested with the simulated server, not with chapters specifically); very long manuscripts or hundreds of chapters; a project's records after restoring it from the recycle bin on another device.
+
+**Known gaps:** no drag-and-drop for chapters (dropdown and buttons instead); no cover images yet; a shelf item found by search opens its project on the Chapters tab, not the Shelf tab; the word count is typed by hand because Pages and Google Docs offer no way to read it.
 
 ## Phone layout (0.1.2)
 
