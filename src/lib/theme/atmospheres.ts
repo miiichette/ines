@@ -1,4 +1,5 @@
 import { checkTokens } from './contrast';
+import { applyStageColors } from './stages';
 
 export interface Tokens {
   pageBg: string;
@@ -79,6 +80,7 @@ export function applyAtmosphere(a: Atmosphere, root: HTMLElement = document.docu
   set('--page', t.pageBg); set('--surface', t.surface); set('--ink', t.ink); set('--muted', t.muted); set('--line', t.line);
   set('--accent', t.accent); set('--accent-ink', t.accentInk); set('--soft', t.soft); set('--shut', t.shutBg); set('--link', t.link); set('--room-ink', t.roomInk);
   t.tints.forEach((c, i) => set(`--tint-${i}`, c));
+  applyStageColors(a.dark, root);
   root.style.colorScheme = a.dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.pageBg);
 }

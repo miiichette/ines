@@ -28,3 +28,30 @@ describe('contrast', () => {
     expect(parseAtmosphere(null)).toMatchObject({ ok: false });
   });
 });
+
+import { STAGES, stageColors } from '../src/lib/theme/stages';
+
+/** The same blend the stylesheet uses for a tinted control: `amount` of the stage colour over a background. */
+function mix(fg: string, bg: string, amount: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [a, b] = [p(fg), p(bg)];
+  return '#' + a.map((v, i) => Math.round(v * amount + b[i]! * (1 - amount)).toString(16).padStart(2, '0')).join('');
+}
+
+describe('chapter stage colours', () => {
+  for (const a of BUILTIN) {
+    it(`${a.name}: every stage colour is clearly visible (3:1) on the page and on cards`, () => {
+      const c = stageColors(a.dark);
+      const bad = STAGES.flatMap((s) => [['page', a.tokens.pageBg], ['card', a.tokens.surface]].map(([n, bg]) => ({ s, n, r: ratio(c[s], bg!) }))).filter((x) => x.r < 3);
+      expect(bad).toEqual([]);
+    });
+    it(`${a.name}: text stays readable (4.5:1) on a control tinted with each stage colour`, () => {
+      const c = stageColors(a.dark);
+      const bad = STAGES.map((s) => ({ s, r: ratio(a.tokens.ink, mix(c[s], a.tokens.pageBg, 0.16)) })).filter((x) => x.r < 4.5);
+      expect(bad).toEqual([]);
+    });
+  }
+  it('the five stage colours are distinct from each other', () => {
+    for (const dark of [true, false]) expect(new Set(Object.values(stageColors(dark))).size).toBe(STAGES.length);
+  });
+});

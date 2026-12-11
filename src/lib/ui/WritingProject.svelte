@@ -1,5 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
+  import StageDisc from './StageDisc.svelte';
+  import type { Stage } from '../theme/stages';
   import { CHAPTER_STATUS, PROJECT_KINDS, PROJECT_STATUS, SHELF_KINDS } from '../core/schemas';
   import { CHAPTER_LABEL, KIND_LABEL, SHELF_LABEL, STATUS_LABEL, guessKind, hostOf, latestLog, nextOrder, safeUrl, swapOrder, withDeltas, wordsInWeek, wordsOn } from '../core/writing';
 
@@ -34,9 +36,10 @@
   }
 
   // ---- chapters ----
-  // Manuscript list (book order) is the default; the board groups by stage. Remembered on this device only.
-  let view = $state<'list' | 'board'>((typeof localStorage !== 'undefined' && localStorage.getItem('ines.writingView') === 'board') ? 'board' : 'list');
-  function setView(v: 'list' | 'board') { view = v; try { localStorage.setItem('ines.writingView', v); } catch { /* private mode: not remembered */ } }
+  // Show every chapter (always in book order), or only those at one stage.
+  let stageFilter = $state<Stage | 'all'>('all');
+  const counts = $derived(Object.fromEntries(CHAPTER_STATUS.map((s) => [s, chapters.filter((c) => c.data.status === s).length])) as Record<Stage, number>);
+  const shown = $derived(stageFilter === 'all' ? chapters : chapters.filter((c) => c.data.status === stageFilter));
   let bulk = $state(false);
   let bulkText = $state('');
   function addMany(e: SubmitEvent) {
@@ -61,7 +64,6 @@
     newChapter = ''; chapterError = null;
   }
   const chapterTotal = $derived.by(() => { const w = chapters.filter((c) => typeof c.data.words === 'number'); return w.length ? w.reduce((n, c) => n + (c.data.words as number), 0) : null; });
-  const inColumn = (st: string) => chapters.filter((c) => c.data.status === st);
   function setStatus(c: Row, status: string) { app.store.update(c.id, { status }, 'Move chapter'); }
   const openChapter = (id: string) => { location.hash = `writing/${pid}/${id}`; };
 
@@ -215,54 +217,42 @@
   {#if !chapters.length}
     <p class="card">No chapters yet. Add one above. Ideas, half-chapters and chapters you may never write all belong here; you can move them along whenever you like.</p>
   {:else}
-    <div class="viewbar">
-      <p class="muted small">{chapters.length} chapter{chapters.length === 1 ? '' : 's'}{#if chapterTotal !== null} · {fmt(chapterTotal)} words in chapters{/if}</p>
-      <div class="row" role="group" aria-label="How to view chapters">
-        <button class="pill small" aria-pressed={view === 'list'} onclick={() => setView('list')}>In book order</button>
-        <button class="pill small" aria-pressed={view === 'board'} onclick={() => setView('board')}>By stage</button>
-      </div>
+    <div class="strip" aria-hidden="true">
+      {#each chapters as c (c.id)}<span class="seg" style={`--stage: var(--stage-${c.data.status})`} title={`${c.data.title}: ${CHAPTER_LABEL[c.data.status] ?? c.data.status}`}></span>{/each}
     </div>
-    {#if view === 'list'}
+    <p class="muted small total">{chapters.length} chapter{chapters.length === 1 ? '' : 's'}{#if chapterTotal !== null} · {fmt(chapterTotal)} words in chapters{/if}</p>
+    <div class="chips" role="group" aria-label="Show chapters at a stage">
+      <button class="chip" aria-pressed={stageFilter === 'all'} onclick={() => (stageFilter = 'all')}>All <span class="n">{chapters.length}</span></button>
+      {#each CHAPTER_STATUS as s (s)}
+        <button class="chip" class:zero={!counts[s]} aria-pressed={stageFilter === s} onclick={() => (stageFilter = stageFilter === s ? 'all' : s)}>
+          <StageDisc stage={s} size={18} />{CHAPTER_LABEL[s]} <span class="n">{counts[s]}</span>
+        </button>
+      {/each}
+    </div>
+    {#if stageFilter !== 'all'}<p class="muted small">Showing {CHAPTER_LABEL[stageFilter]?.toLowerCase()} only, still in book order. Show all chapters to change their order.</p>{/if}
+    {#if !shown.length}
+      <p class="card">No chapters at this stage right now.</p>
+    {:else}
       <ol class="book" aria-label="Chapters in book order">
-        {#each chapters as c, i (c.id)}
-          <li class="line">
-            <button class="chtitle" onclick={() => openChapter(c.id)}>{c.data.title}</button>
+        {#each shown as c, i (c.id)}
+          <li class="line" style={`--stage: var(--stage-${c.data.status})`}>
+            <button class="chtitle" onclick={() => openChapter(c.id)}><StageDisc stage={c.data.status} />{c.data.title}</button>
             <span class="muted small wc">{typeof c.data.words === 'number' ? `${fmt(c.data.words)} words` : ''}</span>
             <label class="sr" for={`st-${c.id}`}>Stage of {c.data.title}</label>
             <select id={`st-${c.id}`} value={c.data.status} onchange={(e) => setStatus(c, e.currentTarget.value)}>
               {#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}
             </select>
             <span class="arrows">
-              <button class="icon" aria-label={`Move ${c.data.title} up`} disabled={i === 0} onclick={() => moveInBook(c, -1)}>
+              <button class="icon" aria-label={`Move ${c.data.title} up`} disabled={stageFilter !== 'all' || i === 0} onclick={() => moveInBook(c, -1)}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
               </button>
-              <button class="icon" aria-label={`Move ${c.data.title} down`} disabled={i === chapters.length - 1} onclick={() => moveInBook(c, 1)}>
+              <button class="icon" aria-label={`Move ${c.data.title} down`} disabled={stageFilter !== 'all' || i === shown.length - 1} onclick={() => moveInBook(c, 1)}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
               </button>
             </span>
           </li>
         {/each}
       </ol>
-    {:else}
-      <div class="board">
-        {#each CHAPTER_STATUS as st (st)}
-          {@const col = inColumn(st)}
-          <section class="col" class:empty={!col.length} aria-label={CHAPTER_LABEL[st]}>
-            <h2 class="eyebrow">{CHAPTER_LABEL[st]} <span class="count">{col.length}</span></h2>
-            {#each col as c (c.id)}
-              <article class="ch">
-                <button class="chtitle" onclick={() => openChapter(c.id)}>{c.data.title}</button>
-                {#if typeof c.data.words === 'number'}<span class="muted small">{fmt(c.data.words)} words</span>{/if}
-                <label class="sr" for={`bst-${c.id}`}>Stage of {c.data.title}</label>
-                <select id={`bst-${c.id}`} value={c.data.status} onchange={(e) => setStatus(c, e.currentTarget.value)}>
-                  {#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}
-                </select>
-              </article>
-            {/each}
-          </section>
-        {/each}
-      </div>
-      <p class="muted small note">To change the order of chapters, use "In book order".</p>
     {/if}
   {/if}
 {:else if tab === 'shelf'}
@@ -349,7 +339,7 @@
 <dialog bind:this={dlg} aria-labelledby="chd-h" onclose={() => { if (chapterId) closeChapter(); }}>
   {#if chapter}
     <div class="dlg">
-      <div class="dhead"><h2 id="chd-h">Chapter</h2><button class="btn" onclick={closeChapter}>Done</button></div>
+      <div class="dhead"><h2 id="chd-h">Chapter</h2><button class="btn" onclick={closeChapter}>Close</button></div>
       <div><label for="chd-title">Title</label><input id="chd-title" type="text" value={chapter.data.title} maxlength="300" oninput={(e) => edit({ title: e.currentTarget.value })} /></div>
       <div class="grid">
         <div><label for="chd-status">Stage</label>
@@ -380,26 +370,27 @@
   label { display: block; margin-bottom: 0.3rem; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0; }
   .add { display: flex; gap: 0.6rem; margin-bottom: 1rem; max-width: 36rem; }
-  .viewbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.8rem; }
-  .pill.small { font-size: 0.9rem; }
   .bulkform { display: grid; gap: 0.7rem; max-width: 36rem; margin-bottom: 1rem; }
   .add { flex-wrap: wrap; align-items: center; max-width: 44rem; }
   .add input { width: auto; flex: 1 1 14rem; min-width: 0; }
   .book { list-style: none; margin: 0; padding: 0; max-width: 52rem; border-top: 1px solid var(--line); }
-  .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 8.5rem auto; align-items: center; gap: 0.2rem 0.7rem; border-bottom: 1px solid var(--line); padding: 0.15rem 0; }
+  .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 8.5rem auto; align-items: center; gap: 0.2rem 0.7rem; border-bottom: 1px solid var(--line); border-left: 5px solid var(--stage); padding: 0.15rem 0 0.15rem 0.7rem; }
   .line .chtitle { padding: 0.2rem 0; }
-  .line select { min-height: 44px; padding: 0 0.5rem; font-size: 0.9rem; }
+  .line select { min-height: 44px; padding: 0 0.5rem; font-size: 0.9rem; border-color: var(--stage); background: var(--page); background: color-mix(in srgb, var(--stage) 16%, var(--page)); }
   .arrows { display: flex; gap: 0.3rem; }
   .wc { white-space: nowrap; min-width: 5rem; text-align: right; }
-  .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.7rem; align-items: start; }
-  .col { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 0.8rem; display: grid; gap: 0.6rem; min-height: 5rem; }
-  .col h2 { font-family: var(--body); font-size: 0.78rem; }
-  .count { color: var(--muted); font-weight: 400; margin-left: 0.3rem; }
-  .ch { display: grid; gap: 0.3rem; padding: 0.5rem 0.7rem 0.7rem; border-left: 3px solid var(--accent); background: var(--page); border-radius: 12px; }
-  .chtitle { background: none; border: 0; padding: 0.4rem 0; min-height: 44px; text-align: left; font-family: var(--display); font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; }
-  .ch select { min-height: 44px; padding: 0 0.5rem; font-size: 0.9rem; }
+  .chtitle { background: none; border: 0; padding: 0.4rem 0; min-height: 44px; text-align: left; font-family: var(--display); font-size: 1.25rem; line-height: 1.15; overflow-wrap: anywhere; display: flex; align-items: center; gap: 0.6rem; }
   .icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--muted); background: transparent; display: inline-grid; place-items: center; color: var(--ink); }
   .icon[disabled] { opacity: 0.4; cursor: not-allowed; }
+  .strip { display: flex; gap: 3px; margin: 0.2rem 0 0.5rem; max-width: 52rem; }
+  .seg { flex: 1 1 0; min-width: 3px; height: 12px; border-radius: 4px; background: var(--stage); }
+  .total { margin-bottom: 0.7rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+  .chip { min-height: 44px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.85rem; border-radius: var(--r-ctl); border: 1px solid var(--muted); background: transparent; font-size: 0.95rem; }
+  .chip .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .chip.zero { color: var(--muted); }
+  .chip[aria-pressed='true'] { background: var(--soft); border-color: var(--ink); outline: 1px solid var(--ink); }
+  .chip[aria-pressed='true'] .n { color: var(--ink); }
   .note { max-width: 44rem; margin-bottom: 1rem; }
   .shelfform { display: grid; gap: 0.9rem; max-width: 44rem; margin-bottom: 1.2rem; }
   .shelflist { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; max-width: 44rem; }
@@ -414,16 +405,12 @@
   .log .d { grid-area: d; } .log .w { grid-area: w; overflow-wrap: anywhere; } .log .c { grid-area: c; text-align: right; } .log .x { grid-area: x; }
   .dlg { display: grid; gap: 1rem; padding: 1.4rem; }
   .dhead { display: flex; justify-content: space-between; align-items: center; }
-  @media (max-width: 1100px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 760px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 640px) {
-    .board { grid-template-columns: minmax(0, 1fr); }
     .line { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't w' 's a'; padding: 0.3rem 0; }
     .line .chtitle { grid-area: t; }
     .line .wc { grid-area: w; text-align: right; min-width: 0; }
     .line select { grid-area: s; }
     .line .arrows { grid-area: a; }
-    .col.empty { display: none; }
     .log li { grid-template-columns: 1fr auto; grid-template-areas: 'd c' 'w x'; }
     .tabs .pill { padding: 0 0.8rem; }
     .stats { gap: 0.4rem; padding: 1rem 0.6rem; }

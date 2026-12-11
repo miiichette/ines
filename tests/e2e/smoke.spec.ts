@@ -169,11 +169,11 @@ test('writing: create a project and a chapter, move it along, edit it, and it al
   await page.getByLabel('Words in this chapter (optional)').fill('1,250');
   await page.getByLabel('Words in this chapter (optional)').blur();
   await page.waitForTimeout(700);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Test Project' })).toBeVisible();
-  await page.getByRole('button', { name: 'By stage' }).click();
-  await expect(page.getByRole('region', { name: 'Drafting' }).getByRole('button', { name: 'The first chapter', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Stage of The first chapter')).toHaveValue('drafting');
+  await expect(page.getByRole('button', { name: /^Drafting\s*1$/ })).toBeVisible();
   await expect(page.getByText('1,250 words', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
   await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('Remember the red scarf.');
@@ -251,9 +251,6 @@ for (const w of [390, 820, 1440]) {
       await page.getByLabel('New chapter title').fill(t);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
     }
-    await page.getByRole('button', { name: 'By stage' }).click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `board at ${w}px`).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'In book order' }).click();
     for (const tab of ['Chapters', 'Reference shelf', 'Words']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -271,8 +268,26 @@ test('writing: several chapters can be added at once, in book order', async ({ p
   expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
   await page.reload();
   expect(await page.locator('.line .chtitle').allTextContents()).toEqual(['Prologue', 'Chapter 1', 'Chapter 2']);
-  await page.getByRole('button', { name: 'By stage' }).click();
-  await expect(page.getByRole('region', { name: 'Ideas' }).getByRole('button', { name: 'Chapter 2', exact: true })).toBeVisible();
-  await page.reload(); // the chosen view is remembered on this device
-  await expect(page.getByRole('region', { name: 'Ideas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Ideas\s*3$/ })).toBeVisible(); // all three start as ideas
+});
+
+test('writing: stages show as filters, keep book order, and pause reordering while filtered', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('One chapter title per line').fill('One\nTwo\nThree\nFour');
+  await page.getByRole('button', { name: 'Add them' }).click();
+  await page.getByLabel('Stage of Two').selectOption('drafted');
+  await page.getByLabel('Stage of Four').selectOption('drafted');
+  const titles = () => page.locator('.line .chtitle').allTextContents();
+  await page.getByRole('button', { name: /^Drafted\s*2$/ }).click();
+  expect(await titles()).toEqual(['Two', 'Four']); // still in book order
+  await expect(page.getByRole('button', { name: 'Move Four up' })).toBeDisabled();
+  await page.getByRole('button', { name: /^Drafted\s*2$/ }).click(); // tapping again shows everything
+  expect(await titles()).toEqual(['One', 'Two', 'Three', 'Four']);
+  await expect(page.getByRole('button', { name: 'Move Four up' })).toBeEnabled();
+  // the stripe colour follows the stage
+  const colour = (n: string) => page.locator('.line', { has: page.getByLabel(`Stage of ${n}`) }).evaluate((el) => getComputedStyle(el).borderLeftColor);
+  expect(await colour('Two')).not.toBe(await colour('One'));
+  expect(await colour('Two')).toBe(await colour('Four'));
 });

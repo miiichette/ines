@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+- **Stage colours.** Each chapter stage has its own colour, shown as a stripe and a tinted dropdown on every chapter row, so you can see the stage of each chapter in book order. Colours are chosen separately for dark and light atmospheres so they stay clearly visible.
+- **Progress circles.** A small circle fills up with the stage (empty for an idea, a quarter when drafting, half when drafted, three-quarters when revising, full when done), so the stage never depends on colour alone.
+- **Book strip.** A thin strip above the list shows one block per chapter, in order, coloured by stage, so the whole book's progress is visible at a glance.
+- **Stage filters replace the board.** The stage names above the list are filters with counts (for example "Drafted 20"). Chapters always stay in book order. While filtered, reordering is paused, with a note saying why. The "By stage" board is gone, because it does not scale to a long book.
+- The chapter window's "Done" button is now "Close", so it is not confused with the Done stage.
+
 ## 0.2.1
 
 - **Chapters now open in book order** (a compact list, one row per chapter), with "By stage" as a second view. Your choice is remembered on this device. In the stage view, columns no longer drop onto a second row.
