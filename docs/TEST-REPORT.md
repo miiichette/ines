@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.12
+# Test report: versions 0.1.0 to 0.2.13
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 8 files | 116 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 9 files | 135 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 63 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 74 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -68,6 +68,18 @@ Covered by automated tests: creating a project and chapter and editing them acro
 
 **Licence note:** the wiki states its text is CC BY-SA; the app shows that licence, the fetch date and a link on each profile. Other wikis may use different licences, which the app reads from the wiki and shows, but does not judge.
 
+## The Study, part 1: administrative cases (0.2.13)
+
+**Unit tests (19)** cover: whole-day date arithmetic and the neutral wording ("in 5 days", "3 days ago"); the three groups and their order (my move by nearest date, waiting by the date to ask again, done by most recent); what is due on Today (an ask-again date that has come, a next step whose date has come, a hard deadline within 14 days, or 7 in Recovery; a past deadline gets a neutral "date has passed" line; done cases never; Recovery keeps only deadlines); pasted document lists (bullets, numbers and ticks stripped, blanks and repeats dropped, caps); the sent / have / total count; history order and last contact; and the case and history records (an organisation or a few words is enough; bad dates refused; unknown fields kept).
+
+**Browser tests (11, real Chromium, no network):** starting a case with an empty form refused kindly, the organisation pills only filling the organisation, a pasted list becoming a checklist with the repeat dropped and every item "Not yet" and no deadline invented, the status cycling Not yet → Have it → Sent → Not yet with the count surviving a reload, adding and bulk-adding documents without repeats; whose turn it is moving a case between the three groups, with the "ask again" date and a reload; history entries with kind, date and link (newest first), an unsafe `javascript:` link refused, links opening with `noopener`, removal with undo; reference numbers added, copied (clipboard permission granted to the test browser, and the clipboard checked), edited and surviving a reload; the next step becoming one real task on Today and never a second one, and the official-page field accepting only web addresses; the Today card showing only what is due (deadline first), Recovery keeping only the hard deadline and changing nothing, and a finished case never appearing; no card at all when nothing is due, and the Study door; global search finding a case by its reference number, deleting to the recycle bin and undoing; and no sideways overflow at 390, 820 and 1440 px with very long text.
+
+**By eye:** I looked at the Study home, a case page and Today with sample cases at desktop and phone width, in Forest Library only. That found three things, now fixed: the top menu wrapped onto two lines on a phone once there were five items, each document took four stacked rows on a phone, and the long organisation name in the page heading made the whole page scroll sideways at 390 px (this last one was caught by the overflow test).
+
+**What this is not:** the app ships no document lists, deadlines, amounts, eligibility rules or official addresses. Everything in a case is typed or pasted by the owner; the sample text in the tests ("Sample office") is invented. I did not check any official website, because none is built in.
+
+**Not tested:** two devices editing the same case at once; restoring a deleted case from the recycle bin and seeing its history reconnect (the history entries stay in the bin's data, but I only tested undo straight after deleting, not a later restore); hundreds of cases; the other atmospheres; Windows, Safari and a real iPhone; the clipboard on a real iPhone or in Safari (the helper falls back to the old selection method, which I wrote but did not exercise on a device). If the app is left open past midnight, "today" on the Study and Today only changes when you reload.
+
 ## Phone layout (0.1.2)
 
 Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-target sizes (all at least 44 px) and screenshots. This is an emulation, **not Safari on a real iPhone**, so safe-area spacing, the on-screen keyboard and Home Screen behaviour are still unverified.
@@ -111,3 +123,5 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 6. Download a backup, then restore it on another device. Confirm the counts shown before restoring are plausible.
 7. Sign out on one device and confirm the warning if there are unsynced changes.
 8. Try Tab and Enter only (no mouse) through Today, and tell me where focus is hard to see.
+9. Study: start a real case, paste a document list from a letter or an official page, set your own dates, and check that the Today card shows it on the day. Tell me if the wording of any line feels cold or pushy.
+10. Study on your iPhone: type in a case page with the keyboard open, use the date pickers, and press Copy on a reference number to see whether it copies.

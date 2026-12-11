@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
+  import { dueItems } from '../core/study';
   import { ROOM_LIST, SHELF_ORDER, SHELF_TITLES, roomById, type RoomId } from '../rooms';
 
   const now = new Date();
@@ -12,6 +13,11 @@
   const lines = $derived.by(() => { app.tick; return app.store.list('affirmation'); });
   const eff = $derived(app.effective);
   const day = $derived(planDay(tasks, eff, app.todayIso));
+  /** From the Study, only what is due today: nothing is shown just because a case exists, and nothing is moved or postponed. */
+  const studyDue = $derived.by(() => {
+    app.tick;
+    return dueItems(app.store.list('case') as any, app.todayIso, eff);
+  });
   const openVisible = $derived(day.visible.filter((t) => !t.data.done_at));
 
   const line = $derived.by(() => {
@@ -220,6 +226,18 @@
           <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day. Nothing was changed.</p>
         {/if}
       </div>
+      {#if studyDue.length}
+        <div class="card studycard" aria-labelledby="study-due-h">
+          <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
+          <ul class="sdue">
+            {#each studyDue.slice(0, 5) as s (s.key)}
+              <li><a href={`#study/${s.caseId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
+            {/each}
+          </ul>
+          {#if studyDue.length > 5}<p class="muted small">and {studyDue.length - 5} more in the Study</p>{/if}
+          {#if eff === 'recovery'}<p class="muted small">Only hard deadlines show while you are in Recovery. Everything else is resting in the Study, not removed.</p>{/if}
+        </div>
+      {/if}
     {:else if cur}
       {#if cur.shut && !peek}
         <div class="card">
@@ -237,6 +255,7 @@
           <p class="muted">{cur.sub}</p>
           <p class="planned"><strong>{cur.planned}.</strong> {cur.blurb}</p>
           {#if cur.id === 'writing'}<p><a class="btn primary go" href="#writing">Open the Writing Room</a></p>{/if}
+          {#if cur.id === 'study'}<p><a class="btn primary go" href="#study">Open the Study</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}
@@ -336,6 +355,10 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   .rtitle { font-size: 2.6rem; margin-top: 1rem; }
   .planned { margin: 0.8rem 0 1rem; }
+  .studycard { margin-top: 1rem; }
+  .sdue { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+  .sdue a { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; border-radius: var(--r-card); border: 1px solid var(--line); border-left: 4px solid var(--accent); color: var(--ink); text-decoration: none; min-height: 44px; overflow-wrap: anywhere; }
+  .sdue .stitle { font-weight: 600; }
   .rline { border-bottom: 1px solid var(--line); }
   .card.soft { background: var(--soft); }
   .stuckh { font-size: 1.6rem; }

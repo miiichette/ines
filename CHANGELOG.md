@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.13
+
+- **The Study, part 1: administrative cases.** A new **Study** page (in the top menu, and behind the Study door on Today). One case is one procedure with an organisation, such as the CAF, the MDPH, France Travail, the taxes or a bank. A case needs only an organisation or a few words to start.
+- **Whose turn is it?** Every case is **My move**, **Waiting on them** or **Done**. The Study home shows those three groups, so what needs you and what you are only waiting for are never mixed. A case that is Done goes to "Resting" and is never deleted.
+- **A case page** keeps, in one place: where things stand in your words, the next step with a date ("Do it by", or "Ask again on" while you are waiting), an optional hard deadline, a documents checklist, a history, reference numbers, contact details, notes and an official-page link. Everything saves as you leave a box.
+- **Documents:** paste a list (from the official page or a letter) and it becomes a checklist, one per line, with repeats dropped. Each document has a status you press to change (Not yet, Have it, Sent) and a "where it is" note.
+- **History:** one line each time something is received, sent or said, with its date and an optional link to the email or file. Newest first, so you never need to reread every email.
+- **Reference numbers** with a Copy button, and a plain warning not to save passwords or full card or bank numbers: your data is encrypted in storage but not end-to-end, and backup files are readable text.
+- **Put this step on Today** creates one real task linked to the case (never a second copy of the same step).
+- **On Today**, a small "From the Study" card appears only when something is due: an "ask again" date that has come, a next step whose date has come, or a hard deadline within 14 days. **In Recovery only hard deadlines (within 7 days) show.** Nothing is moved, postponed or changed; the rest is simply resting in the Study. With nothing due, there is no card.
+- Search (Ctrl/Cmd+K) finds cases by organisation, subject, summary, next step, notes, contact and reference numbers, and opens the case. Deleting a case sends it to the recycle bin and can be undone.
+- **What is deliberately not here:** no document lists, deadlines, amounts, eligibility rules or official addresses are built in, because a wrong one could make you miss something. You paste the real ones. Not included yet: uploading scans, importing emails, push reminders, and money (budgets and bills, which is part 2).
+- Small fixes found while building it: the top menu now fits on one row on a phone with five items, and the Study door on Today no longer says "Admin and money" before money exists.
+
 ## 0.2.12
 
 - **Ask Claude, a new tab in each writing project.** It builds a question for Claude out of your own notes. **Nothing is sent from Inès:** you read the prompt, press "Copy this prompt", and paste it into Claude yourself. There is also an "Open Claude in a new tab" link, which is only a link.

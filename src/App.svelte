@@ -10,8 +10,9 @@
   import Palette from './lib/ui/Palette.svelte';
   import RecordDialog from './lib/ui/RecordDialog.svelte';
   import Writing from './lib/ui/Writing.svelte';
+  import Study from './lib/ui/Study.svelte';
 
-  const ROUTES = ['today', 'inbox', 'writing', 'settings'] as const;
+  const ROUTES = ['today', 'inbox', 'writing', 'study', 'settings'] as const;
   const parse = () => {
     const h = location.hash.slice(1);
     const [base = '', ...rest] = h.split('/');
@@ -27,7 +28,7 @@
   function keys(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); app.paletteOpen = true; }
   }
-  const NAV: [string, string][] = [['today', 'Today'], ['writing', 'Writing'], ['inbox', 'Inbox'], ['settings', 'Settings']];
+  const NAV: [string, string][] = [['today', 'Today'], ['writing', 'Writing'], ['study', 'Study'], ['inbox', 'Inbox'], ['settings', 'Settings']];
   const unsaved = $derived(app.dirtyCount > 0 || app.saving);
   function leaving(e: BeforeUnloadEvent) { if (app.store && app.store.saving) e.preventDefault(); }
 </script>
@@ -57,7 +58,7 @@
     </div>
   </header>
   <main id="main-content" class="shell" tabindex="-1">
-    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else}<Today />{/if}
+    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else}<Today />{/if}
   </main>
   <button class="fab btn primary" onclick={() => (app.captureOpen = true)}>Capture</button>
   <Capture />
@@ -81,7 +82,7 @@
     .bar { gap: 0.2rem 0.6rem; padding: 0.4rem 1rem; }
     kbd { display: none; }
     .find { padding: 0 0.8rem; }
-    nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+    nav { order: 3; width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
     nav a { padding: 0 0.3rem; }
     nav a { justify-content: center; }
     .shell { padding-top: 1rem; }

@@ -15,6 +15,7 @@
       { id: 'c-today', label: 'Go to Today', hint: 'Page', run: go('today') },
       { id: 'c-inbox', label: 'Go to Inbox', hint: 'Page', run: go('inbox') },
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
+      { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
       { id: 'c-settings', label: 'Go to Settings', hint: 'Page', run: go('settings') },
       { id: 'c-capture', label: 'Capture something', hint: 'Action', run: () => (app.captureOpen = true) },
       ...(['recovery', 'normal', 'high', 'adaptive'] as Mode[]).map((m) => ({ id: `m-${m}`, label: `Set today to ${m === 'high' ? 'High energy' : m[0]!.toUpperCase() + m.slice(1)}`, hint: 'Mode', run: () => { app.setMode(m); location.hash = 'today'; } })),
@@ -66,6 +67,11 @@
     for (const sh of app.store.list<{ title: string; project: string; note?: string }>('shelf')) {
       if (!projs.some((p) => p.id === sh.data.project)) continue;
       if ((sh.data.title + ' ' + (sh.data.note ?? '')).toLowerCase().includes(s)) recs.push({ id: sh.id, label: sh.data.title, hint: 'Shelf', run: () => { location.hash = `writing/${sh.data.project}`; } });
+    }
+    for (const cs of app.store.list<Record<string, any>>('case')) {
+      const d = cs.data;
+      const hay = [d.org, d.subject, d.summary, d.next, d.notes, d.contact, d.stage, ...((d.refs as { v: string }[] | undefined) ?? []).map((r) => r.v)].filter(Boolean).join(' ').toLowerCase();
+      if (hay.includes(s)) recs.push({ id: cs.id, label: [d.org, d.subject].filter(Boolean).join(' · ') || 'A case', hint: 'Study case', run: () => { location.hash = `study/${cs.id}`; } });
     }
     return [...recs.slice(0, 16), ...cmds];
   });

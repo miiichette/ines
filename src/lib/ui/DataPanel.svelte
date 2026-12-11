@@ -12,7 +12,8 @@
   let purgeError = $state<string | null>(null);
 
   const trash = $derived.by(() => { app.tick; return app.store.trash().filter((r) => r.type !== 'link' && r.type !== 'pref'); });
-  const label = (r: { type: string; data: Record<string, unknown> }) => String(r.data.title ?? r.data.text ?? r.type).split('\n')[0]!.slice(0, 80);
+  const label = (r: { type: string; data: Record<string, unknown> }) =>
+    String(r.type === 'case' ? [r.data.org, r.data.subject].filter(Boolean).join(' · ') : r.data.title ?? r.data.name ?? r.data.text ?? r.type).split('\n')[0]!.slice(0, 80);
 
   async function pick(e: Event) {
     readError = null; preview = null;

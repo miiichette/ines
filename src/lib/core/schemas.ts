@@ -179,6 +179,49 @@ export const characterSchema = z
   })
   .loose();
 
+// ---- Study: administrative cases ----
+export const CASE_TURNS = ['me', 'them', 'done'] as const;
+export const DOC_STATES = ['not', 'have', 'sent'] as const;
+export const CASE_NOTE_KINDS = ['in', 'out', 'call'] as const;
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** One administrative procedure. "turn" says whose move it is, so what the owner must do and what she is waiting for never mix.
+ *  Dates are calendar dates typed by the owner from a letter or an official page: the app never works out a deadline itself. */
+export const caseSchema = z
+  .object({
+    org: z.string().trim().max(200).default(''),
+    subject: z.string().trim().max(300).default(''),
+    turn: z.enum(CASE_TURNS).default('me'),
+    /** A word or two, free text: "Preparing", "Sent". */
+    stage: z.string().max(100).optional(),
+    /** Where things stand, in the owner's words. */
+    summary: z.string().max(5000).optional(),
+    next: z.string().max(500).optional(),
+    next_due: isoDate.nullable().optional(),
+    /** When to ask again, while waiting on someone. */
+    ask_again: isoDate.nullable().optional(),
+    deadline: isoDate.nullable().optional(),
+    refs: z.array(z.object({ k: z.string().max(100), v: z.string().max(300) }).loose()).max(40).optional(),
+    docs: z.array(z.object({ t: z.string().trim().min(1).max(300), s: z.enum(DOC_STATES).default('not'), where: z.string().max(300).optional() }).loose()).max(200).optional(),
+    contact: z.string().max(3000).optional(),
+    site: z.string().max(2000).nullable().optional(),
+    notes: z.string().max(100000).optional()
+  })
+  .loose()
+  .refine((d) => !!(d.org.trim() || d.subject.trim()), { message: 'A case needs an organisation or a few words about it', path: ['subject'] });
+
+/** One line in a case's history: something sent, received, or said. */
+export const casenoteSchema = z
+  .object({
+    case: z.string(),
+    kind: z.enum(CASE_NOTE_KINDS).default('in'),
+    date: isoDate,
+    text: z.string().trim().min(1).max(5000),
+    /** A link the owner pasted (for example to the email in Gmail). Nothing is read from it. */
+    link: z.string().max(2000).nullable().optional()
+  })
+  .loose();
+
 /** One manual count of the whole manuscript. Daily changes are worked out from the counts, never stored. */
 export const wordlogSchema = z
   .object({
@@ -206,6 +249,8 @@ const registry: Record<string, z.ZodType> = {
   thread: threadSchema,
   storyarc: storyarcSchema,
   storyevent: storyeventSchema,
+  case: caseSchema,
+  casenote: casenoteSchema,
   link: linkSchema,
   pref: prefSchema
 };

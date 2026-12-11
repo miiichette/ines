@@ -9,11 +9,13 @@ Health tracking was deliberately removed from the plan.
 | **Writing Room, part 1** (released as 0.2.x) | Projects, chapters in book order with stage colours, reference shelf of links, word counts | Nothing new |
 | **Writing Room, part 2a** (released as 0.2.6) | Characters: canon characters filled in from a wiki you choose (basics, appearance, personality as a snapshot), physical description, likes, dislikes, "Avoid", voice, how your story changes them | Nothing new. The wiki is contacted from your browser only when you press search |
 | **Writing Room, part 2b** (threads released as 0.2.9, timeline as 0.2.10, multi-chapter plantings and the chapter timeline as 0.2.11, Ask Claude as 0.2.12) | Threads (foreshadowing, plot threads, open questions with planted and paid-off chapters, released), a per-arc timeline with canon and your own events side by side (released), "Ask Claude" as a copy-and-paste prompt built from your notes (released; nothing is sent anywhere). Locations and character relationships come next. Project cover images | Image storage design first for covers |
+| **Study, part 1: administrative cases** (released as 0.2.13) | Cases with whose turn it is (my move, waiting on them, done), next step with dates, hard deadline, documents checklist from a list you paste, history, reference numbers, contacts, an official-page link you paste, search, and a quiet "from the Study" card on Today showing only what is due. Nothing is pre-filled: no document lists, deadlines or rules come from me | Nothing new |
+| **Study, part 2: money** | Budgets, bills, subscriptions, forecast, savings goals. Case templates you save from your own finished cases. Uploading scans needs a storage design first | Image and file storage design |
 | **Writing Room, part 3** | Scenes, plot threads, foreshadowing with payoffs, unresolved questions, alternative scene ideas | Nothing new |
 | **Optional Drive picker** | Pick Google Docs through Google's own file picker, with a preview. **Needs a new Google permission, which I will explain and ask you about first.** | Your approval |
 | **0.3 Planner and Calendar** | Tasks, events, time-blocking. Two-way Google Calendar sync, with an option to keep events inside the app only | Google Calendar permission, explained before it is requested |
 | **0.4 Reminders and Gmail** | Reminders via Google Calendar first, then app notifications. A small Gmail attention widget (sender, subject, date only) | Gmail metadata permission. Notifications on iPhone need the Home Screen install |
-| **0.5 onward** | Admin cases and a "waiting on" list, Friends, Library, Journal, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **0.5 onward** | Friends, Library, Journal, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions
 

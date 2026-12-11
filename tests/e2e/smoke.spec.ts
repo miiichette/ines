@@ -1192,3 +1192,254 @@ for (const w of [390, 820, 1440]) {
     expect(over, 'the page overflows').toBeLessThanOrEqual(0);
   });
 }
+
+// ---------------- the Study (administrative cases) ----------------
+const parisToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+const shiftDay = (iso: string, n: number) => { const [y, m, d] = iso.split('-').map(Number) as [number, number, number]; return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+
+async function startCase(page: Page, org: string, subject: string, docs = '') {
+  await page.goto('/#study');
+  const opener = page.getByRole('button', { name: 'Start a case', exact: true });
+  if (await opener.count()) await opener.click(); // already open when a test left the form open
+  const form = page.getByRole('form', { name: 'Start a case' });
+  await form.getByLabel('Organisation', { exact: true }).fill(org);
+  await form.getByLabel('What is it about?').fill(subject);
+  if (docs) await form.getByLabel(/Documents to gather/).fill(docs);
+  await form.getByRole('button', { name: 'Start the case' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(subject || org);
+}
+
+test('study: starting a case needs only a few words; a pasted list becomes a checklist; nothing is invented', async ({ page }) => {
+  await open(page);
+  await page.goto('/#study');
+  await expect(page.getByRole('heading', { name: 'No cases yet' })).toBeVisible();
+  await expect(page.getByText('It is also fine to leave this empty')).toBeVisible();
+  // an empty form is refused kindly, nothing is created
+  await page.getByRole('button', { name: 'Start a case' }).click();
+  await page.getByRole('button', { name: 'Start the case' }).click();
+  await expect(page.getByRole('alert')).toContainText('Write the organisation, or a few words');
+  // organisation pills only fill the organisation field
+  await page.getByRole('button', { name: 'CAF', exact: true }).click();
+  await expect(page.getByLabel('Organisation', { exact: true })).toHaveValue('CAF');
+  await page.getByLabel('Organisation', { exact: true }).fill('');
+  await startCase(page, 'Sample office', 'Sample request', '- First paper\n2) Second paper\n☐ Third paper\nfirst paper\n\n');
+  // 3 documents (the repeat and the blank line are dropped), all "Not yet", and no deadline or date was invented
+  const docs = page.getByRole('list').filter({ has: page.getByRole('button', { name: /First paper: Not yet/ }) });
+  await expect(docs.getByRole('button', { name: /: Not yet/ })).toHaveCount(3);
+  await expect(page.getByLabel('Hard deadline, if there is one')).toHaveValue('');
+  // the status button cycles Not yet -> Have it -> Sent -> Not yet, and the count follows
+  await page.getByRole('button', { name: /First paper: Not yet/ }).click();
+  await expect(page.getByRole('button', { name: /First paper: Have it/ })).toBeVisible();
+  await page.getByRole('button', { name: /First paper: Have it/ }).click();
+  await expect(page.getByText('1 of 3 sent')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('1 of 3 sent')).toBeVisible();
+  await page.getByRole('button', { name: /First paper: Sent/ }).click();
+  await expect(page.getByText('0 of 3 sent')).toBeVisible();
+  // add one, and paste more with a repeat that is not added twice
+  await page.getByLabel('Add a document').fill('Fourth paper');
+  await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Paste a list' }).click();
+  await page.getByLabel('One document per line').fill('Fourth paper\nFifth paper');
+  await page.getByRole('button', { name: 'Add these' }).click();
+  await expect(page.getByRole('button', { name: /: Not yet/ })).toHaveCount(5);
+});
+
+test('study: whose turn it is moves the case between groups, with a date to ask again', async ({ page }) => {
+  await open(page);
+  await startCase(page, 'Sample office', 'Sample request');
+  await page.goto('/#study');
+  const mine = page.getByRole('region', { name: /My move/ });
+  await expect(mine.getByRole('link', { name: /Sample request/ })).toBeVisible();
+  await mine.getByRole('link', { name: /Sample request/ }).click();
+  await page.getByRole('button', { name: 'Waiting on them', exact: true }).click();
+  await page.getByLabel('Ask again on').fill(shiftDay(parisToday(), 5));
+  await expect(page.getByText('in 5 days').first()).toBeVisible();
+  await page.getByLabel('The next step').fill('Call them');
+  await page.getByLabel('The next step').blur();
+  await page.getByRole('link', { name: '← The Study' }).click();
+  const waiting = page.getByRole('region', { name: /Waiting on them/ });
+  await expect(waiting.getByRole('link', { name: /Sample request/ })).toBeVisible();
+  await expect(waiting.getByText(/Ask again .* · in 5 days/)).toBeVisible();
+  await expect(page.getByRole('region', { name: /My move/ }).getByRole('link', { name: /Sample request/ })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('region', { name: /Waiting on them/ }).getByRole('link', { name: /Sample request/ })).toBeVisible();
+  // done goes to Resting, and is not deleted
+  await page.getByRole('link', { name: /Sample request/ }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('link', { name: '← The Study' }).click();
+  await expect(page.getByRole('region', { name: /Resting/ }).getByRole('link', { name: /Sample request/ })).toBeVisible();
+});
+
+test('study: history keeps dates and links, refuses an unsafe link, and removal can be undone', async ({ page }) => {
+  await open(page);
+  await startCase(page, 'Sample office', 'Sample request');
+  await page.getByLabel('What happened').fill('Sent the form by post');
+  await page.getByRole('button', { name: 'Sent', exact: true }).click();
+  await page.getByLabel('Link to the message or file (optional)').fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Add to history' }).click();
+  await expect(page.getByRole('alert')).toContainText('isn’t a normal web address');
+  await expect(page.getByLabel('What happened')).toHaveValue('Sent the form by post'); // the draft is kept, nothing was added
+  await page.getByLabel('Link to the message or file (optional)').fill('example.fr/mail/1');
+  await page.getByLabel('Date').fill(shiftDay(parisToday(), -3));
+  await page.getByRole('button', { name: 'Add to history' }).click();
+  await page.getByLabel('What happened').fill('They answered by phone');
+  await page.getByRole('button', { name: 'Call or visit' }).click();
+  await page.getByRole('button', { name: 'Add to history' }).click();
+  const items = page.getByRole('listitem').filter({ hasText: /Sent the form|They answered/ });
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText('They answered by phone'); // newest first (today beats 3 days ago)
+  await expect(items.nth(1).getByRole('link', { name: 'Open the link' })).toHaveAttribute('href', 'https://example.fr/mail/1');
+  await expect(items.nth(1).getByRole('link', { name: 'Open the link' })).toHaveAttribute('rel', /noopener/);
+  await page.reload();
+  await expect(items).toHaveCount(2);
+  await page.getByRole('button', { name: /Edit entry from/ }).first().click();
+  await page.getByRole('button', { name: 'Remove entry' }).click();
+  await expect(items).toHaveCount(1);
+  await page.getByRole('button', { name: /Undo/ }).click();
+  await expect(items).toHaveCount(2);
+});
+
+test('study: reference numbers can be copied and edited, with a plain warning about secrets', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await startCase(page, 'Sample office', 'Sample request');
+  await expect(page.getByText('Don’t save passwords or full card or bank numbers here')).toBeVisible();
+  await page.getByLabel('Reference label', { exact: true }).fill('File number');
+  await page.getByLabel('Reference value', { exact: true }).fill('AB-12345');
+  await page.getByRole('button', { name: 'Add', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Copy File number' }).click();
+  await expect(page.getByText('Copied')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('AB-12345');
+  await page.reload();
+  await expect(page.getByLabel('Reference 1 value')).toHaveValue('AB-12345');
+  await page.getByLabel('Reference 1 value').fill('AB-99999');
+  await page.getByLabel('Reference 1 value').blur();
+  await page.reload();
+  await expect(page.getByLabel('Reference 1 value')).toHaveValue('AB-99999');
+});
+
+test('study: the next step goes to Today as one real task, never twice; the official page link only takes web addresses', async ({ page }) => {
+  await open(page);
+  await startCase(page, 'Sample office', 'Sample request');
+  await expect(page.getByRole('button', { name: 'Put this step on Today' })).toBeDisabled();
+  await page.getByLabel('The next step').fill('Send the signed form');
+  await page.getByLabel('The next step').blur();
+  await page.getByRole('button', { name: 'Put this step on Today' }).click();
+  await expect(page.getByText('Added to Today')).toBeVisible();
+  await page.getByRole('button', { name: 'Put this step on Today' }).click();
+  await expect(page.getByText('That step is already on Today')).toBeVisible();
+  await expect(page.getByLabel('Steps already on Today').getByRole('listitem')).toHaveCount(1);
+  await page.goto('/#today');
+  await expect(page.getByRole('button', { name: 'Send the signed form', exact: true })).toHaveCount(1);
+  // the official-page field
+  await page.goto('/#study');
+  await page.getByRole('link', { name: /Sample request/ }).click();
+  await page.getByLabel(/Official page for this procedure/).fill('javascript:alert(1)');
+  await page.getByLabel(/Official page for this procedure/).blur();
+  await expect(page.getByRole('alert')).toContainText('doesn’t look like a web address');
+  await expect(page.getByRole('link', { name: 'Open the official page' })).toHaveCount(0);
+  await page.getByLabel(/Official page for this procedure/).fill('example.fr/page');
+  await page.getByLabel(/Official page for this procedure/).blur();
+  await expect(page.getByRole('link', { name: 'Open the official page' })).toHaveAttribute('href', 'https://example.fr/page');
+});
+
+test('study on Today: only what is due shows; Recovery keeps only hard deadlines; nothing is changed', async ({ page }) => {
+  await open(page);
+  const t = parisToday();
+  // A: waiting, ask-again date has come.  B: my move, next-step date has come.  C: hard deadline in 3 days.  D: not due.
+  await startCase(page, 'Office A', 'Waiting case');
+  await page.getByRole('button', { name: 'Waiting on them', exact: true }).click();
+  await page.getByLabel('Ask again on').fill(shiftDay(t, -1));
+  await startCase(page, 'Office B', 'Step case');
+  await page.getByLabel('The next step').fill('Do the step');
+  await page.getByLabel('The next step').blur();
+  await page.getByLabel('Do it by').fill(t);
+  await startCase(page, 'Office C', 'Deadline case');
+  await page.getByLabel('Hard deadline, if there is one').fill(shiftDay(t, 3));
+  await startCase(page, 'Office D', 'Quiet case');
+  await page.getByLabel('Do it by').fill(shiftDay(t, 40));
+
+  await page.goto('/#today');
+  const strip = page.getByRole('region', { name: 'From the Study' }).or(page.locator('.studycard'));
+  await expect(strip.getByRole('link', { name: /Deadline case/ })).toContainText('Deadline in 3 days');
+  await expect(strip.getByRole('link', { name: /Step case/ })).toContainText('Next step: Do the step');
+  await expect(strip.getByRole('link', { name: /Waiting case/ })).toContainText('wanted to ask again');
+  await expect(strip.getByRole('link', { name: /Quiet case/ })).toHaveCount(0);
+  // the deadline comes first
+  await expect(strip.locator('.sdue a').first()).toContainText('Deadline case');
+
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(strip.getByRole('link', { name: /Deadline case/ })).toBeVisible();
+  await expect(strip.getByRole('link', { name: /Step case/ })).toHaveCount(0);
+  await expect(strip.getByRole('link', { name: /Waiting case/ })).toHaveCount(0);
+  await expect(strip.getByText('resting in the Study, not removed')).toBeVisible();
+  // nothing was changed by Recovery
+  await page.goto('/#study');
+  await expect(page.getByRole('link', { name: /Step case/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Waiting case/ })).toBeVisible();
+  await page.getByRole('link', { name: /Step case/ }).click();
+  await expect(page.getByLabel('The next step')).toHaveValue('Do the step');
+  await expect(page.getByLabel('Do it by')).toHaveValue(t);
+
+  // a case that is done never shows on Today
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'High energy', exact: true }).click();
+  await expect(strip.getByRole('link', { name: /Step case/ })).toHaveCount(0);
+});
+
+test('study on Today: with nothing due there is no card at all, and the Study door opens the Study', async ({ page }) => {
+  await open(page);
+  await startCase(page, 'Office D', 'Quiet case');
+  await page.goto('/#today');
+  await expect(page.locator('.studycard')).toHaveCount(0);
+  await page.getByRole('button', { name: /Study/ }).first().click();
+  await page.getByRole('link', { name: 'Open the Study' }).click();
+  await expect(page).toHaveURL(/#study$/);
+  await expect(page.getByRole('heading', { name: 'The Study' })).toBeVisible();
+});
+
+test('study: search finds a case by its reference number; deleting goes to the recycle bin and can be restored', async ({ page }) => {
+  await open(page);
+  await startCase(page, 'Sample office', 'Sample request');
+  await page.getByLabel('Reference label', { exact: true }).fill('File number');
+  await page.getByLabel('Reference value', { exact: true }).fill('ZX-777');
+  await page.getByRole('button', { name: 'Add', exact: true }).last().click();
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('ZX-777');
+  await page.getByRole('option', { name: /Sample office · Sample request/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample request');
+  await page.getByRole('button', { name: 'Delete this case…' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(page).toHaveURL(/#study$/);
+  await expect(page.getByRole('heading', { name: 'No cases yet' })).toBeVisible();
+  await page.getByRole('button', { name: /Undo/ }).click();
+  await expect(page.getByRole('link', { name: /Sample request/ })).toBeVisible();
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`study: no horizontal overflow at ${w}px with long text`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    const long = 'Averyveryveryverylongwordwithoutanyspacesatalltotestwrapping'.repeat(2);
+    await startCase(page, long, long, Array.from({ length: 12 }, (_, i) => `Document ${i} ${long}`).join('\n'));
+    await page.getByLabel('Where things stand, in my words').fill(long);
+    await page.getByLabel('Where things stand, in my words').blur();
+    await page.getByLabel('The next step').fill(long);
+    await page.getByLabel('The next step').blur();
+    await page.getByLabel('What happened').fill(long);
+    await page.getByRole('button', { name: 'Add to history' }).click();
+    await page.getByLabel('Reference label', { exact: true }).fill(long);
+    await page.getByLabel('Reference value', { exact: true }).fill(long);
+    await page.getByRole('button', { name: 'Add', exact: true }).last().click();
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await over()).toBeLessThanOrEqual(0);
+    await page.goto('/#study');
+    await expect(page.getByRole('link', { name: new RegExp(long.slice(0, 20)) }).first()).toBeVisible();
+    expect(await over()).toBeLessThanOrEqual(0);
+    await page.goto('/#today');
+    expect(await over()).toBeLessThanOrEqual(0);
+  });
+}
