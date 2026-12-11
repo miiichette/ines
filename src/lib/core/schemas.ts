@@ -52,7 +52,9 @@ export const projectSchema = z
     summary: z.string().max(20000).optional(),
     status: z.enum(PROJECT_STATUS).default('drafting'),
     /** Optional, gentle targets. Never required. */
-    daily_goal: z.number().int().positive().max(100000).nullable().optional()
+    daily_goal: z.number().int().positive().max(100000).nullable().optional(),
+    /** Address of the wiki used to look up canon characters, e.g. "example.fandom.com". Typed by the owner; never built in. */
+    wiki_host: z.string().max(200).nullable().optional()
   })
   .loose();
 
@@ -82,6 +84,49 @@ export const shelfSchema = z
   })
   .loose();
 
+export const CHARACTER_KINDS = ['canon', 'original'] as const;
+
+/** One short line in a list (a like, a habit, a thing to avoid). `src` says whether it came from a wiki snapshot or was written by the owner. */
+const itemSchema = z.object({ t: z.string().trim().min(1).max(500), src: z.enum(['wiki', 'mine']).default('mine') }).loose();
+
+/** A frozen copy of what a wiki said when it was looked up. Kept apart from the owner's own notes, so a refresh never overwrites them. */
+const wikiSnapshotSchema = z
+  .object({
+    host: z.string().max(200),
+    title: z.string().max(300),
+    url: z.string().max(2000),
+    revid: z.number().nullable().optional(),
+    fetched: z.string().max(40),
+    license: z.string().max(200).default(''),
+    license_url: z.string().max(2000).nullable().optional(),
+    appearance: z.string().max(40000).default(''),
+    personality: z.string().max(40000).default('')
+  })
+  .loose();
+
+export const characterSchema = z
+  .object({
+    project: z.string(),
+    name: z.string().trim().min(1).max(200),
+    kind: z.enum(CHARACTER_KINDS).default('original'),
+    /** One line, e.g. "Rival, second year". */
+    role: z.string().max(500).optional(),
+    /** Infobox facts from the wiki snapshot (height, hair, birthday...). */
+    basics: z.array(z.object({ k: z.string().max(100), v: z.string().max(600) }).loose()).max(60).optional(),
+    /** The owner's own appearance notes. */
+    appearance: z.string().max(20000).optional(),
+    likes: z.array(itemSchema).max(200).optional(),
+    dislikes: z.array(itemSchema).max(200).optional(),
+    voice: z.string().max(20000).optional(),
+    always: z.array(itemSchema).max(200).optional(),
+    avoid: z.array(itemSchema).max(200).optional(),
+    /** How the owner's story changes this character. */
+    differs: z.string().max(20000).optional(),
+    notes: z.string().max(100000).optional(),
+    wiki: wikiSnapshotSchema.nullable().optional()
+  })
+  .loose();
+
 /** One manual count of the whole manuscript. Daily changes are worked out from the counts, never stored. */
 export const wordlogSchema = z
   .object({
@@ -105,6 +150,7 @@ const registry: Record<string, z.ZodType> = {
   chapter: chapterSchema,
   shelf: shelfSchema,
   wordlog: wordlogSchema,
+  character: characterSchema,
   link: linkSchema,
   pref: prefSchema
 };

@@ -12,7 +12,10 @@
   const chapters = $derived.by(() => { app.tick; return app.store.list<{ project: string }>('chapter'); });
 
   const projectId = $derived(sub.split('/')[0] ?? '');
-  const chapterId = $derived(sub.split('/')[1] ?? '');
+  // #writing/<project>/<chapter>  or  #writing/<project>/character/<character>
+  const isCharacter = $derived(sub.split('/')[1] === 'character');
+  const chapterId = $derived(isCharacter ? '' : sub.split('/')[1] ?? '');
+  const characterId = $derived(isCharacter ? sub.split('/')[2] ?? '' : '');
   const current = $derived(projectId ? projects.find((p) => p.id === projectId) ?? null : null);
 
   let title = $state('');
@@ -35,7 +38,7 @@
 </script>
 
 {#if projectId && current}
-  <WritingProject project={current} {chapterId} />
+  <WritingProject project={current} {chapterId} {characterId} />
 {:else}
   <header class="head">
     <p class="eyebrow">Writing Room</p>

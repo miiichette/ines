@@ -7,7 +7,8 @@ Health tracking was deliberately removed from the plan.
 |---|---|---|
 | **0.1 Foundation** (released) | Records engine, sync, backup and restore, recycle bin, undo, energy modes, four atmospheres with a custom editor, Inbox, quick capture, search | GitHub Pages, Supabase, Google sign-in |
 | **Writing Room, part 1** (released as 0.2.x) | Projects, chapters in book order with stage colours, reference shelf of links, word counts | Nothing new |
-| **Writing Room, part 2** | Characters, locations and the links between them. Open a character and see their scenes and plot threads. Project cover images | Image storage design first |
+| **Writing Room, part 2a** (released as 0.2.6) | Characters: canon characters filled in from a wiki you choose (basics, appearance, personality as a snapshot), physical description, likes, dislikes, "Avoid", voice, how your story changes them | Nothing new. The wiki is contacted from your browser only when you press search |
+| **Writing Room, part 2b** | Threads (foreshadowing, plot threads, open questions with planted and paid-off chapters), then a per-arc timeline with canon and your own events side by side, then "Ask Claude" as a copy-and-paste prompt built from your notes (nothing is sent anywhere). Locations and relationships come after. Project cover images | Image storage design first for covers |
 | **Writing Room, part 3** | Scenes, plot threads, foreshadowing with payoffs, unresolved questions, alternative scene ideas | Nothing new |
 | **Optional Drive picker** | Pick Google Docs through Google's own file picker, with a preview. **Needs a new Google permission, which I will explain and ask you about first.** | Your approval |
 | **0.3 Planner and Calendar** | Tasks, events, time-blocking. Two-way Google Calendar sync, with an option to keep events inside the app only | Google Calendar permission, explained before it is requested |

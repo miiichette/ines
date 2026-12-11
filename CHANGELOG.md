@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.6
+
+- **Characters, a new tab in each writing project.** Add characters from the source work (canon) or your own (original). Each profile has: name and one line about them, a physical description, likes, dislikes, "Always, true to them", "Avoid: out of character", voice and manner, and, for canon characters, "How my story changes them", plus free notes.
+- **Add a canon character from a wiki.** Type a name and the address of a Fandom or other MediaWiki wiki (you type it once; it is remembered in your own data and the app contains no built-in wiki). Inès searches the wiki, you pick the page, and you see everything it found **before anything is saved**. Basics (the page's infobox), the Appearance section and the Personality section are saved as a read-only snapshot, kept apart from your own notes.
+- **Likes and dislikes are suggested, not guessed.** Wikis have no such field. Inès offers the sentences that use words like "likes", "hates" or "favourite", and you choose Like, Dislike or Skip for each. It is a keyword match, so it can miss things or include wrong ones.
+- **Several names at once.** Paste a list, review each result, skip any, or add one by hand if the wiki has no page.
+- **Privacy.** Only the name you typed (and then the page you chose) is sent, from your browser straight to the wiki. Nothing goes through Inès's servers, nothing is sent until you press "Find on the wiki", and the wiki can see your IP address as any website you visit can. Wiki text is stored only in your own database, with a link back to the page, the date fetched and the licence the wiki states. Wiki text is shown as plain text and images are not copied. Only https addresses of real hostnames are accepted.
+- **Refresh the wiki snapshot** replaces only the snapshot and basics; your notes are never touched. A page you already have cannot be added twice by accident.
+- Every list is edited line by line; long lines wrap instead of being cut off. Rewording a wiki line makes it your own line (the "wiki" tag goes).
+- Characters are found by the global search (Ctrl/Cmd+K) and open directly.
+- Deleting a character moves it to the recycle bin.
+- Not yet: locations, relationships between characters, "what they know and when", threads, the timeline and Ask Claude. They come next, in that order.
+
 ## 0.2.5
 
 - **Word counts are typed in the chapter's window again.** The row shows the number but is not an editing field any more (this undoes the typing-on-the-row change of 0.2.3 and 0.2.4).

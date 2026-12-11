@@ -51,6 +51,10 @@
       if (!projs.some((p) => p.id === c.data.project)) continue;
       if ((c.data.title + ' ' + (c.data.summary ?? '') + ' ' + (c.data.notes ?? '')).toLowerCase().includes(s)) recs.push({ id: c.id, label: c.data.title, hint: 'Chapter', run: () => { location.hash = `writing/${c.data.project}/${c.id}`; } });
     }
+    for (const ch of app.store.list<{ name: string; project: string; role?: string; notes?: string }>('character')) {
+      if (!projs.some((p) => p.id === ch.data.project)) continue;
+      if ((ch.data.name + ' ' + (ch.data.role ?? '') + ' ' + (ch.data.notes ?? '')).toLowerCase().includes(s)) recs.push({ id: ch.id, label: ch.data.name, hint: 'Character', run: () => { location.hash = `writing/${ch.data.project}/character/${ch.id}`; } });
+    }
     for (const sh of app.store.list<{ title: string; project: string; note?: string }>('shelf')) {
       if (!projs.some((p) => p.id === sh.data.project)) continue;
       if ((sh.data.title + ' ' + (sh.data.note ?? '')).toLowerCase().includes(s)) recs.push({ id: sh.id, label: sh.data.title, hint: 'Shelf', run: () => { location.hash = `writing/${sh.data.project}`; } });

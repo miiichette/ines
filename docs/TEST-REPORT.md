@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.5
+# Test report: versions 0.1.0 to 0.2.6
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 6 files | 59 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 7 files | 77 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 25 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 36 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6: 11 for Characters) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -37,6 +37,18 @@ Covered by automated tests: creating a project and chapter and editing them acro
 **Chapter word counts (0.2.5):** the count is typed in the chapter's window; the row only shows it. One browser test types digit by digit in that window without leaving the box and checks: the field is not reformatted while typing; a stray letter shows a message; the total above the list follows the typing while the window is still open; the number is saved after a short pause and survives a reload. Checked by eye at 1280 px and on an iPhone-sized screen in Forest Library only. In 0.2.3 and 0.2.4 the count was typed directly on each row; the owner did not like that and it was removed. Not tested: closing the tab in the middle of the short pause before a save (the app tries to save on the way out, but I could not test a real tab close); Windows and a real iPhone.
 
 **Known gaps:** no drag-and-drop for chapters (dropdown and buttons instead); no cover images yet; a shelf item found by search opens its project on the Chapters tab, not the Shelf tab; the word count is typed by hand because Pages and Google Docs offer no way to read it.
+
+## Characters and the wiki lookup (0.2.6)
+
+**Automated, with a made-up wiki (simulated):** the browser tests answer the wiki's requests themselves from a fake address (`wiki.example.org`), so they never touch the internet. They cover: looking up a canon character, reviewing before saving, choosing likes and dislikes, the snapshot and the licence line surviving a reload, my own notes staying separate; every request going only to the wiki address, with only the typed name and chosen page in it; the wiki being unreachable (plain error, add by hand still works); bad wiki addresses refused before anything is sent (empty, http, an IP address, localhost, a port); several names at once with a name the wiki lacks and a skip; adding the same page twice being refused; editing, rewording and removing list lines; refreshing the snapshot without touching my notes; one of my own characters, filters, global search opening the character, deleting to the recycle bin; and no horizontal overflow at 390, 820 and 1440 px. The parsing code has 18 unit tests on small samples of wiki markup I wrote.
+
+**Checked against the real thing (one-off, not part of the suite):**
+- The parser was run on the real pages of four characters on one Fandom wiki, with real data fetched through a script. It produced sensible basics, appearance and personality text and a few like/dislike candidates per page. This found a bug (the wiki's own "Cite error" text leaking into the personality text), which is fixed and has a test.
+- A real Chromium page loaded from a different address fetched that wiki's API directly and got a normal answer, so the browser is allowed to read it (CORS works for this wiki).
+
+**Not tested:** any wiki other than that one (another wiki may be laid out differently or may refuse browser requests; the app then says so and you can add by hand); pages with unusual infoboxes; very long pages beyond the 30,000-character cap; Windows, Safari and a real iPhone; two devices editing the same character at once. Likes and dislikes come from a keyword match and will sometimes miss things or be wrong, which is why you choose each one. I looked at the real screens in Forest Library at desktop and phone width only, and found and fixed two problems that way (the wiki sections did not look openable, and long lines were cut off).
+
+**Licence note:** the wiki states its text is CC BY-SA; the app shows that licence, the fetch date and a link on each profile. Other wikis may use different licences, which the app reads from the wiki and shows, but does not judge.
 
 ## Phone layout (0.1.2)
 

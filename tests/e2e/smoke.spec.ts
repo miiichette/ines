@@ -251,7 +251,7 @@ for (const w of [390, 820, 1440]) {
       await page.getByLabel('New chapter title').fill(t);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
     }
-    for (const tab of ['Chapters', 'Reference shelf', 'Words']) {
+    for (const tab of ['Chapters', 'Characters', 'Reference shelf', 'Words']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${tab} at ${w}px`).toBeLessThanOrEqual(0);
@@ -320,3 +320,245 @@ test('writing: the chapters total follows the number typed in a chapter\'s windo
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('1,500 words in chapters')).toBeVisible();
 });
+
+// ---------- Characters (a made-up wiki: nothing here touches the real internet) ----------
+const WIKI = 'wiki.example.org';
+const INFOBOX = `<aside><div class="pi-item pi-data" data-source="height"><h3 class="pi-data-label">Height</h3><div class="pi-data-value">175 cm<sup class="reference">[3]</sup></div></div><div class="pi-item pi-data" data-source="hair"><h3 class="pi-data-label">Hair</h3><div class="pi-data-value">White</div></div></aside>`;
+async function mockWiki(page: Page, opts: { offline?: boolean; appearance?: string } = {}) {
+  const seen: URL[] = [];
+  await page.route(`https://${WIKI}/api.php*`, async (route) => {
+    const url = new URL(route.request().url());
+    seen.push(url);
+    if (opts.offline) return route.abort('failed');
+    const q = url.searchParams;
+    let body: unknown;
+    if (q.get('list') === 'search') {
+      const s = q.get('srsearch') ?? '';
+      body = { query: { search: /nothing/i.test(s) ? [] : [{ title: s === 'Other' ? 'Other Person' : 'Sample Person', wordcount: 900 }, { title: 'Sample Person/Synopsis', wordcount: 5000 }] } };
+    } else if (q.get('meta') === 'siteinfo') body = { query: { rightsinfo: { text: 'CC-BY-SA', url: 'https://www.example.org/licensing' } } };
+    else if (q.get('prop') === 'sections|revid') body = { parse: { revid: 5, sections: [{ index: '1', toclevel: 1, line: 'Appearance' }, { index: '2', toclevel: 1, line: 'Personality' }] } };
+    else body = { parse: { text: { '0': INFOBOX, '1': `<h2>Appearance</h2><p>${opts.appearance ?? 'Sample is tall and wears a blindfold.'}</p>`, '2': '<h2>Personality</h2><p>Sample likes sweet things. They hate being told what to do. They are loyal to friends.</p>' }[q.get('section')!] ?? '' } };
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  });
+  return seen;
+}
+async function charactersTab(page: Page, title = 'Test Project') {
+  await newProject(page, title);
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+}
+async function addFromWiki(page: Page, name = 'Sample', pickTitle = /Sample Person/) {
+  await page.getByRole('button', { name: 'Add a canon character' }).click();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Wiki address').fill(WIKI);
+  await page.getByRole('button', { name: 'Find on the wiki' }).click();
+  await page.locator('.hits').getByRole('button', { name: pickTitle }).click();
+}
+
+test('characters: a canon character is looked up, reviewed, and saved as a snapshot beside my own notes', async ({ page }) => {
+  const seen = await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await expect(page.getByText('No characters yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a canon character' }).click();
+  await expect(page.getByText('only the name you type', { exact: false })).toBeVisible(); // says what leaves the app, before anything is sent
+  expect(seen.length).toBe(0);
+  await page.getByLabel('Name', { exact: true }).fill('Sample');
+  await page.getByLabel('Wiki address').fill(`https://${WIKI}/wiki/Main_Page`);
+  await page.getByRole('button', { name: 'Find on the wiki' }).click();
+  await expect(page.getByRole('button', { name: /Sample Person/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Synopsis/ })).toHaveCount(0); // sub-pages are not offered
+  await page.getByRole('button', { name: /Sample Person/ }).click();
+  await expect(page.getByText('Nothing is saved until you press Add')).toBeVisible();
+  await expect(page.getByText('175 cm')).toBeVisible();
+  await expect(page.getByText('[3]')).toHaveCount(0);
+  const cands = page.locator('.cands li');
+  await expect(cands).toHaveCount(2);
+  await cands.nth(0).getByRole('button', { name: 'Like', exact: true }).click();
+  await cands.nth(1).getByRole('button', { name: 'Dislike', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Sample Person');
+  await expect(page.getByText('175 cm')).toBeVisible();
+  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue(/sweet things/);
+  await expect(page.getByLabel('Dislikes, line 1')).toHaveValue(/hate being told/);
+  await expect(page.getByText('wiki', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/licence: CC-BY-SA/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sample Person' })).toHaveAttribute('href', `https://${WIKI}/wiki/Sample_Person`);
+  await page.getByText("The wiki's Appearance section").click();
+  await expect(page.getByText('wears a blindfold')).toBeVisible();
+
+  // my own notes sit apart, and survive a reload
+  await page.getByLabel('My notes on how they look').fill('Always has the blindfold on in my story.');
+  await page.getByLabel('Always: add a line').fill('Hums when thinking');
+  await page.getByLabel('Always: add a line').press('Enter');
+  await expect(page.getByLabel('Always, line 1')).toHaveValue('Hums when thinking');
+  await page.waitForTimeout(700);
+  await page.reload();
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await expect(page.getByLabel('My notes on how they look')).toHaveValue(/blindfold on in my story/);
+  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue(/sweet things/);
+  await expect(page.getByText(/licence: CC-BY-SA/)).toBeVisible();
+
+  // privacy: only the wiki host was contacted, and only with the typed name and the chosen page title
+  for (const u of seen) {
+    expect(u.host).toBe(WIKI);
+    expect([...u.searchParams.keys()].every((k) => ['format', 'formatversion', 'origin', 'action', 'list', 'srsearch', 'srnamespace', 'srlimit', 'srprop', 'page', 'prop', 'redirects', 'section', 'disablelimitreport', 'meta', 'siprop'].includes(k)), u.toString()).toBe(true);
+  }
+  expect(seen.find((u) => u.searchParams.get('list') === 'search')!.searchParams.get('srsearch')).toBe('Sample');
+});
+
+test('characters: if the wiki cannot be reached, you are told plainly and can add by hand', async ({ page }) => {
+  await mockWiki(page, { offline: true });
+  await open(page);
+  await charactersTab(page);
+  await page.getByRole('button', { name: 'Add a canon character' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Someone');
+  await page.getByLabel('Wiki address').fill(WIKI);
+  await page.getByRole('button', { name: 'Find on the wiki' }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not reach the wiki');
+  // the browser itself logs the request this test deliberately aborts; that line is expected here
+  errors.splice(0, errors.length, ...errors.filter((e) => !/net::ERR_FAILED/.test(e)));
+  await page.getByRole('button', { name: /Add “Someone” by hand/ }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Someone');
+  await expect(page.getByText('Canon', { exact: true }).first()).toBeVisible();
+});
+
+test('characters: a bad wiki address is refused before anything is sent', async ({ page }) => {
+  const seen = await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await page.getByRole('button', { name: 'Add a canon character' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Someone');
+  for (const bad of ['', 'http://wiki.example.org', '127.0.0.1', 'localhost', 'wiki.example.org:8080']) {
+    await page.getByLabel('Wiki address').fill(bad);
+    await page.getByRole('button', { name: 'Find on the wiki' }).click();
+    await expect(page.getByRole('alert')).toContainText('does not look like a wiki address');
+  }
+  expect(seen.length).toBe(0);
+});
+
+test('characters: several names at once, with a name the wiki does not know and a skip', async ({ page }) => {
+  await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await page.getByRole('button', { name: 'Add a canon character' }).click();
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('Names, one per line').fill('Sample\nNothing here\nSkipme\nOther');
+  await page.getByLabel('Wiki address').fill(WIKI);
+  await page.getByRole('button', { name: 'Find on the wiki' }).click();
+  await expect(page.getByText('Name 1 of 4')).toBeVisible();
+  await page.getByRole('button', { name: /Sample Person/ }).click();
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await expect(page.getByText('Name 2 of 4')).toBeVisible();
+  await expect(page.getByText('The wiki has no page for “Nothing here”')).toBeVisible();
+  await page.getByRole('button', { name: /Add “Nothing here” by hand/ }).click();
+  await expect(page.getByText('Name 3 of 4')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip this one' }).click();
+  await expect(page.getByText('Name 4 of 4')).toBeVisible();
+  await page.getByRole('button', { name: /Other Person/ }).click();
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  const list = page.getByRole('list', { name: 'Characters' });
+  await expect(list.getByRole('button')).toHaveCount(3);
+  for (const n of [/Sample Person/, /Nothing here/, /Other Person/]) await expect(list.getByRole('button', { name: n })).toBeVisible();
+  await expect(list.getByRole('button', { name: /Skipme/ })).toHaveCount(0);
+});
+
+test('characters: the same wiki page cannot be added twice by accident', async ({ page }) => {
+  await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await addFromWiki(page);
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await addFromWiki(page);
+  await expect(page.getByText('You already have this page as')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to my characters' })).toBeDisabled();
+});
+
+test('characters: lists can be edited line by line; rewording a wiki line makes it mine', async ({ page }) => {
+  await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await addFromWiki(page);
+  await page.locator('.cands li').nth(0).getByRole('button', { name: 'Like', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  const likes = page.getByRole('list', { name: 'Likes' });
+  await expect(likes.getByText('wiki', { exact: true })).toBeVisible();
+  await page.getByLabel('Likes, line 1', { exact: true }).fill('Sweet things, always');
+  await page.getByLabel('Likes, line 1', { exact: true }).blur();
+  await expect(likes.getByText('wiki', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Avoid: add a line').fill('Never apologises first');
+  await page.getByLabel('Avoid: add a line').press('Enter');
+  await expect(page.getByLabel('Avoid, line 1')).toHaveValue('Never apologises first');
+  await page.reload();
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await expect(page.getByLabel('Likes, line 1', { exact: true })).toHaveValue('Sweet things, always');
+  await expect(page.getByLabel('Avoid, line 1')).toHaveValue('Never apologises first');
+  await page.getByRole('button', { name: /^Remove: Never apologises first/ }).click();
+  await expect(page.getByLabel('Avoid, line 1')).toHaveCount(0);
+});
+
+test('characters: one of my own, filters, search, and the recycle bin', async ({ page }) => {
+  await mockWiki(page);
+  await open(page);
+  await charactersTab(page);
+  await page.getByRole('button', { name: 'Add one of my own' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Rowan Vale');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Rowan Vale');
+  await expect(page.getByLabel('One line about them')).toBeVisible();
+  await expect(page.getByLabel('How my story changes them')).toHaveCount(0); // canon only
+  await addFromWiki(page);
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  const list = page.getByRole('list', { name: 'Characters' });
+  await expect(list.getByRole('button')).toHaveCount(2);
+  await page.getByRole('button', { name: /^Original/ }).click();
+  await expect(list.getByRole('button')).toHaveCount(1);
+  await page.getByRole('button', { name: /^Canon/ }).click();
+  await expect(list.getByRole('button', { name: /Sample Person/ })).toBeVisible();
+  await expect(list.getByRole('button', { name: /Rowan/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^All/ }).click();
+
+  // global search opens the character itself
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('rowan');
+  await page.getByRole('option', { name: /Rowan Vale/ }).click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Rowan Vale');
+
+  await page.getByRole('button', { name: 'Delete character…' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(page.getByRole('list', { name: 'Characters' }).getByRole('button', { name: /Rowan/ })).toHaveCount(0);
+});
+
+test('characters: refreshing the snapshot updates the wiki text and leaves my notes alone', async ({ page }) => {
+  await mockWiki(page, { appearance: 'First version of the text.' });
+  await open(page);
+  await charactersTab(page);
+  await addFromWiki(page);
+  await page.getByRole('button', { name: 'Add to my characters' }).click();
+  await page.getByLabel('My notes on how they look').fill('My own words.');
+  await page.getByLabel('My notes on how they look').blur();
+  await page.unroute(`https://${WIKI}/api.php*`);
+  await mockWiki(page, { appearance: 'Second version of the text.' });
+  await page.getByRole('button', { name: 'Refresh the wiki snapshot' }).click();
+  await expect(page.getByText('Snapshot updated')).toBeVisible();
+  await page.getByText("The wiki's Appearance section").click();
+  await expect(page.getByText('Second version of the text.')).toBeVisible();
+  await expect(page.getByLabel('My notes on how they look')).toHaveValue('My own words.');
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`characters: no horizontal overflow at ${w}px, with a full canon profile`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await mockWiki(page);
+    await open(page);
+    await charactersTab(page, 'A project with a rather long title that keeps going to test wrapping');
+    await addFromWiki(page);
+    await page.locator('.cands li').nth(0).getByRole('button', { name: 'Like', exact: true }).click();
+    await page.getByRole('button', { name: 'Add to my characters' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('A character with a really quite long name that must wrap rather than push the page sideways');
+    await page.waitForTimeout(700);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, `overflows by ${over}px`).toBeLessThanOrEqual(0);
+  });
+}
