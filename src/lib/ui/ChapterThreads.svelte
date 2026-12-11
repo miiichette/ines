@@ -1,7 +1,7 @@
 <script lang="ts">
   // Inside a chapter's window: what this chapter plants and pays off, with quick ways to add one.
   import { app } from '../app.svelte';
-  import { THREAD_KIND_LABEL, threadsInChapter } from '../core/writing';
+  import { THREAD_KIND_LABEL, plantedOf, threadsInChapter } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
   let { projectId, chapter }: { projectId: string; chapter: Row } = $props();
@@ -10,12 +10,16 @@
     app.tick;
     return (app.store.list('thread') as Row[]).filter((t) => t.data.project === projectId);
   });
-  const flat = $derived(threads.map((t) => ({ id: t.id, planted: t.data.planted as string | null | undefined, payoff: t.data.payoff as string | null | undefined, status: (t.data.status ?? 'open') as string })));
+  const flat = $derived(threads.map((t) => ({ id: t.id, plants: plantedOf(t.data), payoff: t.data.payoff as string | null | undefined, status: (t.data.status ?? 'open') as string })));
   const here = $derived(threadsInChapter(flat, chapter.id));
   const byId = (id: string) => threads.find((t) => t.id === id)!;
-  const payable = $derived(threads.filter((t) => (t.data.status ?? 'open') === 'open' && t.data.planted !== chapter.id));
+  const payable = $derived(threads.filter((t) => (t.data.status ?? 'open') === 'open' && !plantedOf(t.data).includes(chapter.id)));
+  /** Threads this chapter could also plant: every thread that is not planted here yet, except ones already set aside. */
+  const hintable = $derived(threads.filter((t) => (t.data.status ?? 'open') !== 'dropped' && !plantedOf(t.data).includes(chapter.id)));
+  const chapterIds = $derived.by(() => { app.tick; return (app.store.list('chapter') as Row[]).filter((c) => c.data.project === projectId).sort((a, b) => a.data.order - b.data.order).map((c) => c.id); });
 
-  let mode = $state<'' | 'plant' | 'pay'>('');
+  let mode = $state<'' | 'plant' | 'hint' | 'pay'>('');
+  let hintId = $state('');
   let title = $state('');
   let payId = $state('');
   let err = $state<string | null>(null);
@@ -24,8 +28,15 @@
     e.preventDefault();
     const t = title.trim();
     if (!t) { err = 'Write what it is first, even a few words.'; return; }
-    app.store.create('thread', { project: projectId, title: t.slice(0, 300), kind: 'foreshadow', planted: chapter.id }, { label: 'Add thread' });
+    app.store.create('thread', { project: projectId, title: t.slice(0, 300), kind: 'foreshadow', plants: [chapter.id], planted: chapter.id }, { label: 'Add thread' });
     title = ''; err = null; mode = '';
+  }
+  function hint(e: SubmitEvent) {
+    e.preventDefault();
+    if (!hintId) { err = 'Choose which thread this chapter plants more of.'; return; }
+    const ids = [...new Set([...plantedOf(byId(hintId).data), chapter.id])].sort((a, b) => { const i = chapterIds.indexOf(a), j = chapterIds.indexOf(b); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); });
+    app.store.update(hintId, { plants: ids, planted: ids[0] ?? null }, 'Plant thread in chapter');
+    hintId = ''; err = null; mode = '';
   }
   function pay(e: SubmitEvent) {
     e.preventDefault();
@@ -57,6 +68,16 @@
       {#if err}<p class="err" role="alert">{err}</p>{/if}
       <div class="row"><button class="btn primary" type="submit">Add</button><button class="btn" type="button" onclick={() => { mode = ''; err = null; }}>Cancel</button></div>
     </form>
+  {:else if mode === 'hint'}
+    <form class="f" onsubmit={hint} aria-label="This chapter hints at an existing thread">
+      <label for={`ct-h-sel-${chapter.id}`}>Which thread does it hint at?</label>
+      <select id={`ct-h-sel-${chapter.id}`} bind:value={hintId}>
+        <option value="">Choose one</option>
+        {#each hintable as t (t.id)}<option value={t.id}>{t.data.title}</option>{/each}
+      </select>
+      {#if err}<p class="err" role="alert">{err}</p>{/if}
+      <div class="row"><button class="btn primary" type="submit">Plant it here too</button><button class="btn" type="button" onclick={() => { mode = ''; err = null; }}>Cancel</button></div>
+    </form>
   {:else if mode === 'pay'}
     <form class="f" onsubmit={pay} aria-label="This chapter pays something off">
       <label for={`ct-p-${chapter.id}`}>Which open thread does it pay off?</label>
@@ -70,6 +91,7 @@
   {:else}
     <div class="row">
       <button class="btn" type="button" onclick={() => { mode = 'plant'; err = null; }}>This chapter plants something</button>
+      {#if hintable.length}<button class="btn" type="button" onclick={() => { mode = 'hint'; err = null; }}>This chapter hints at an existing thread</button>{/if}
       {#if payable.length}<button class="btn" type="button" onclick={() => { mode = 'pay'; err = null; }}>This chapter pays something off</button>{/if}
     </div>
   {/if}

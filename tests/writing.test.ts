@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventsIn, guessKind, laterArcs, nextOrder, orderThreads, safeUrl, swapOrder, threadTrack, threadsInChapter, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
+import { eventsIn, guessKind, inPlay, laterArcs, nextOrder, orderThreads, plantedOf, safeUrl, swapOrder, threadTrack, threadsInChapter, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
 import { validate } from '../src/lib/core/schemas';
 
 const log = (project: string, date: string, total: number, created = date) =>
@@ -98,29 +98,49 @@ describe('threads', () => {
     expect(() => validate('thread', { project: 'p', title: 'x', kind: 'nonsense' })).toThrow();
     expect(validate('thread', { project: 'p', title: 'x', later: 1 })).toMatchObject({ later: 1 });
   });
-  it('draws where a thread is planted, where it pays off, and the chapters between', () => {
+  it('draws where a thread is planted, where it pays off, and what runs in between', () => {
     const kinds = (t: object) => threadTrack(chs, t).map((d) => d.kind);
     expect(kinds({ planted: 'c1', payoff: 'c3', status: 'paid' })).toEqual(['plain', 'planted', 'span', 'payoff', 'plain']);
-    expect(kinds({ planted: 'c1', payoff: 'c3', status: 'open' })).toEqual(['plain', 'planted', 'plain', 'plain', 'plain']); // not paid yet: no payoff shown
+    expect(kinds({ planted: 'c1', payoff: 'c3', status: 'open' })).toEqual(['plain', 'planted', 'trail', 'trail', 'trail']); // not paid yet: still unresolved to the end
+    expect(kinds({ planted: 'c1', status: 'dropped' })).toEqual(['plain', 'planted', 'plain', 'plain', 'plain']); // set aside: no trail
     expect(kinds({ status: 'open' })).toEqual(['plain', 'plain', 'plain', 'plain', 'plain']);
     expect(kinds({ planted: 'gone', payoff: 'c2', status: 'paid' })).toEqual(['plain', 'plain', 'payoff', 'plain', 'plain']); // a removed chapter just does not show
     expect(kinds({ planted: 'c3', payoff: 'c1', status: 'paid' })).toEqual(['plain', 'payoff', 'plain', 'planted', 'plain']); // paid before planted: shown, no span
   });
+  it('can be planted in several chapters', () => {
+    const kinds = (t: object) => threadTrack(chs, t).map((d) => d.kind);
+    expect(kinds({ plants: ['c0', 'c2'], payoff: 'c4', status: 'paid' })).toEqual(['planted', 'span', 'planted', 'span', 'payoff']);
+    expect(kinds({ plants: ['c0', 'c2'], status: 'open' })).toEqual(['planted', 'span', 'planted', 'trail', 'trail']); // span between plants, trail after the last
+    expect(kinds({ plants: ['c1', 'gone', 'c3'], status: 'dropped' })).toEqual(['plain', 'planted', 'span', 'planted', 'plain']);
+    expect(plantedOf({ plants: ['c1', 'c1', 'c2'] })).toEqual(['c1', 'c2']); // no doubles
+    expect(plantedOf({ planted: 'c1' })).toEqual(['c1']); // a thread made before several chapters were possible
+    expect(plantedOf({ planted: 'c1', plants: [] })).toEqual([]); // an empty list wins: it was cleared on purpose
+    expect(plantedOf({})).toEqual([]);
+  });
+  it('counts what is in play in each chapter', () => {
+    const tracks = [
+      threadTrack(chs, { plants: ['c0'], payoff: 'c2', status: 'paid' }), // c0 planted, c1 span, c2 pays off
+      threadTrack(chs, { plants: ['c1'], status: 'open' }) // c1 planted, then trail to the end
+    ];
+    expect(inPlay(tracks, chs.length)).toEqual([1, 2, 1, 1, 1]);
+  });
   it('lists what a chapter plants and pays off, ignoring threads that were set aside', () => {
     const ts = [
       { id: 'a', planted: 'c1', payoff: 'c3', status: 'paid' },
-      { id: 'b', planted: 'c1', payoff: null, status: 'open' },
+      { id: 'b', plants: ['c0', 'c1'], payoff: null, status: 'open' },
       { id: 'c', planted: 'c0', payoff: 'c3', status: 'dropped' },
       { id: 'd', planted: 'c0', payoff: 'c3', status: 'open' }
     ];
     expect(threadsInChapter(ts, 'c1').plants.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(threadsInChapter(ts, 'c0').plants.map((t) => t.id)).toEqual(['b', 'c', 'd']); // a thread planted in several chapters shows in each
     expect(threadsInChapter(ts, 'c3').pays.map((t) => t.id)).toEqual(['a']);
     expect(threadsInChapter(ts, 'c2')).toEqual({ plants: [], pays: [] });
   });
   it('orders by where they are planted, unplanted last and newest first', () => {
-    const mk = (id: string, planted: string | null, created_at: string) => ({ id, planted, created_at });
+    const mk = (id: string, planted: string | null, created_at: string, plants?: string[]) => ({ id, planted, plants, created_at });
     const out = orderThreads([mk('x', null, '2026-01-01'), mk('y', 'c3', '2026-01-02'), mk('z', 'c1', '2026-01-03'), mk('w', null, '2026-02-01'), mk('v', 'gone', '2026-01-05')], chs);
     expect(out.map((t) => t.id)).toEqual(['z', 'y', 'w', 'v', 'x']); // w (Feb), v (5 Jan, chapter removed), x (1 Jan)
+    expect(orderThreads([mk('p', null, '2026-01-01', ['c3', 'c0']), mk('q', 'c1', '2026-01-02')], chs).map((t) => t.id)).toEqual(['p', 'q']); // ordered by the earliest chapter it is planted in
   });
 });
 

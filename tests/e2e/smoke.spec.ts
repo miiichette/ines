@@ -639,7 +639,7 @@ test('threads: a title is enough; planting, paying off, filters and a reload', a
   await expect(page.getByRole('button', { name: 'All 1', exact: true })).toBeVisible();
 
   await card.getByRole('button', { name: /^Edit:/ }).click();
-  await card.getByLabel('Planted in', { exact: true }).selectOption({ label: 'Chapter 1' });
+  await card.getByLabel('Add a chapter where it is planted').selectOption({ label: 'Chapter 1' });
   await card.getByLabel('Note').fill('Mention it again before the festival.');
   await card.getByLabel('Note').blur();
   await card.getByRole('button', { name: 'Done' }).click();
@@ -781,6 +781,135 @@ for (const w of [390, 820, 1440]) {
     expect(await over(), 'overflows').toBeLessThanOrEqual(0);
     await card.getByRole('button', { name: /^Edit:/ }).click();
     expect(await over(), 'overflows while editing').toBeLessThanOrEqual(0);
+  });
+}
+
+test('threads: planted in several chapters, kept in book order, and removable one by one', async ({ page }) => {
+  await open(page);
+  await threadsTab(page, ['Prologue', 'Chapter 1', 'Chapter 2', 'Chapter 3', 'Chapter 4']);
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('The red thread on her wrist');
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  const card = threadCard(page, 'The red thread on her wrist');
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  const add = card.getByLabel('Add a chapter where it is planted');
+  await add.selectOption({ label: 'Chapter 3' }); // chosen out of order on purpose
+  await add.selectOption({ label: 'Chapter 1' });
+  await expect(card).toContainText('Planted in Chapter 1 and Chapter 3'); // shown in book order
+  await expect(card.locator('.dot.planted')).toHaveCount(2);
+  await expect(card.locator('.dot.span')).toHaveCount(1); // Chapter 2, between the two
+  await expect(card.locator('.dot.trail')).toHaveCount(1); // Chapter 4: still open after the last planting
+  await expect(add.locator('option', { hasText: 'Chapter 1' })).toHaveCount(0); // already chosen, not offered again
+  await add.selectOption({ label: 'Chapter 4' });
+  await expect(card).toContainText('Planted in Chapter 1, Chapter 3 and Chapter 4');
+  await card.getByRole('button', { name: 'Remove Chapter 3 from planted in' }).click();
+  await expect(card).toContainText('Planted in Chapter 1 and Chapter 4');
+  await card.getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await expect(threadCard(page, 'The red thread on her wrist')).toContainText('Planted in Chapter 1 and Chapter 4');
+});
+
+test('threads: the chapter timeline shows plantings, the payoff and what is in play, and the choice is remembered', async ({ page }) => {
+  await open(page);
+  await threadsTab(page, ['Prologue', 'Chapter 1', 'Chapter 2', 'Chapter 3', 'Chapter 4']);
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('The red thread on her wrist');
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  const card = threadCard(page, 'The red thread on her wrist');
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  await card.getByLabel('Add a chapter where it is planted').selectOption({ label: 'Chapter 1' });
+  await card.getByLabel('Add a chapter where it is planted').selectOption({ label: 'Chapter 3' });
+  await card.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByRole('button', { name: 'Chapter timeline', exact: true }).click();
+  const row = page.getByRole('row', { name: /The red thread on her wrist/ });
+  await expect(row.locator('td')).toHaveCount(5); // one cell per chapter
+  await expect(row.locator('td.planted')).toHaveCount(2);
+  await expect(row.locator('td.span')).toHaveCount(1);
+  await expect(row.locator('td.trail')).toHaveCount(1);
+  await expect(row.locator('td.plain')).toHaveCount(1); // the prologue, before it starts
+  await expect(row.locator('td.planted').first()).toContainText('Planted here'); // said in words too, not only by colour or shape
+  const counts = () => page.locator('tfoot td.count').allTextContents();
+  expect(await counts()).toEqual(['0', '1', '1', '1', '1']);
+
+  // pay it off in Chapter 4: it stops counting there, and the trail becomes a payoff
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await card.getByRole('button', { name: 'Mark as paid off…' }).click();
+  await card.getByLabel('Which chapter pays it off?').selectOption({ label: 'Chapter 4' });
+  await card.getByRole('button', { name: 'Mark as paid off', exact: true }).click();
+  await page.getByRole('button', { name: 'Chapter timeline', exact: true }).click();
+  await expect(row.locator('td.payoff')).toHaveCount(1);
+  await expect(row.locator('td.trail')).toHaveCount(0);
+  expect(await counts()).toEqual(['0', '1', '1', '1', '0']);
+
+  // the filter applies to the timeline too
+  await page.getByRole('button', { name: /^Still open/ }).click();
+  await expect(page.getByRole('row', { name: /The red thread on her wrist/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^All/ }).click();
+
+  // the choice is remembered on this device
+  await page.reload();
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Chapter timeline', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // the title opens the thread in the list
+  await page.getByRole('button', { name: 'The red thread on her wrist' }).click();
+  await expect(page.getByRole('button', { name: 'List', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(threadCard(page, 'The red thread on her wrist')).toBeInViewport();
+});
+
+test('threads: the timeline view of an empty or chapterless book says so instead of drawing nothing', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('A question with no chapters yet');
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  await page.getByRole('button', { name: 'Chapter timeline', exact: true }).click();
+  await expect(page.getByText('Add some chapters first')).toBeVisible();
+});
+
+test("threads: a chapter's window can plant more of an existing thread", async ({ page }) => {
+  await open(page);
+  await threadsTab(page);
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('The old house');
+  await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 1' });
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await openChapter(page, 'Chapter 1');
+  const dlg = page.getByRole('dialog');
+  await expect(dlg.getByRole('button', { name: 'This chapter hints at an existing thread' })).toHaveCount(0); // nothing else to hint at
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await openChapter(page, 'Chapter 2');
+  await dlg.getByRole('button', { name: 'This chapter hints at an existing thread' }).click();
+  await dlg.getByRole('button', { name: 'Plant it here too' }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Choose which thread');
+  await dlg.getByLabel('Which thread does it hint at?').selectOption({ label: 'The old house' });
+  await dlg.getByRole('button', { name: 'Plant it here too' }).click();
+  await expect(dlg.getByRole('link', { name: 'The old house' })).toBeVisible();
+  await dlg.getByRole('link', { name: 'The old house' }).click();
+  await expect(threadCard(page, 'The old house')).toContainText('Planted in Chapter 1 and Chapter 2');
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`threads: the timeline view keeps the page itself from overflowing at ${w}px (60 chapters, long titles)`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    await threadsTab(page, Array.from({ length: 60 }, (_, i) => `Chapter ${i + 1} with a longer title`));
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole('button', { name: 'New thread' }).click();
+      await page.getByLabel('Thread title').fill(`A thread ${i} with a title that goes on and on and on and on without ever really stopping so it must wrap`);
+      await page.getByRole('button', { name: 'Add thread' }).click();
+    }
+    await page.getByRole('button', { name: 'Chapter timeline', exact: true }).click();
+    const region = page.getByRole('region', { name: /Threads across the chapters/ });
+    await expect(region).toBeVisible();
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await over(), 'the page overflows').toBeLessThanOrEqual(0);
+    expect(await region.evaluate((el) => el.scrollWidth > el.clientWidth), 'the region should scroll by itself').toBe(true);
+    await region.focus(); // reachable by keyboard
+    await expect(region).toBeFocused();
   });
 }
 

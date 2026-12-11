@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.11
+
+- **A thread can be planted in several chapters.** In a thread's Edit form, "Planted in" is now a set of chapter chips: add a chapter from the menu, remove one with its × button. They are always shown in book order ("Planted in Chapter 1, Chapter 3 and Chapter 4"). Threads made before this version keep their one chapter.
+- **A chapter's window can plant more of an existing thread:** "This chapter hints at an existing thread" adds that chapter to the thread's plantings.
+- **A chapter timeline for threads.** In the Threads tab, "Chapter timeline" (next to "List") lays your chapters out across the page, in book order, with one row per thread: a dot where it is planted, a solid bar while it runs between plantings and up to the payoff, a diamond where it pays off, and a dashed line from the last planting to the end of the book while it is still open. A bottom row, "In play", counts how many threads are active in each chapter; the chapter that pays a thread off no longer counts it. The status filters apply to the timeline too.
+- Marks are also written for screen readers ("Planted here", "Still open"), the table scrolls sideways by itself (reachable by keyboard) without widening the page, and the thread titles stay in view while it scrolls. A thread's title opens it in the list.
+- The List or timeline choice is remembered on that device only.
+- A set-aside thread stops at its last planting, so it does not look unresolved.
+
 ## 0.2.10
 
 - **Timeline, a new tab in each writing project.** One row per arc of the source work, with what happens in canon on the left and what happens in your own version on the right. Because your story is an AU from the start, there is no divergence marker.

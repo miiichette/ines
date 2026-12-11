@@ -84,7 +84,9 @@ export const threadSchema = z
     title: z.string().trim().min(1).max(300),
     kind: z.enum(THREAD_KINDS).default('foreshadow'),
     status: z.enum(THREAD_STATUS).default('open'),
-    /** Chapter record id where it is planted. May point at a chapter that is in the recycle bin; it comes back if the chapter is restored. */
+    /** Chapter record ids where it is planted, in book order. May point at a chapter in the recycle bin; it comes back if the chapter is restored. */
+    plants: z.array(z.string()).max(300).optional(),
+    /** The first chapter in `plants`, kept so older copies of the app can still read it. Threads made before `plants` existed have only this. */
     planted: z.string().nullable().optional(),
     /** Chapter record id where it pays off. */
     payoff: z.string().nullable().optional(),

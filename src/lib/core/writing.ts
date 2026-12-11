@@ -95,31 +95,53 @@ export const SHELF_LABEL: Record<string, string> = { doc: 'Google Doc or file', 
 export const THREAD_KIND_LABEL: Record<string, string> = { foreshadow: 'Foreshadowing', plot: 'Plot thread', question: 'Open question' };
 export const THREAD_STATUS_LABEL: Record<string, string> = { open: 'Still open', paid: 'Paid off', dropped: 'Set aside' };
 
-export interface ThreadLike { planted?: string | null; payoff?: string | null; status?: string }
-export type Dot = { id: string; kind: 'planted' | 'payoff' | 'span' | 'plain' };
+export interface ThreadLike { plants?: string[] | null; planted?: string | null; payoff?: string | null; status?: string }
+export type Dot = { id: string; kind: 'planted' | 'payoff' | 'span' | 'trail' | 'plain' };
 
-/** One dot per chapter in book order: where a thread is planted, where it pays off (only once it has), and the chapters between.
- *  A chapter id that is no longer in the book simply does not appear. */
+/** Every chapter a thread is planted in. Threads made before several chapters were possible only have the single `planted` field. */
+export function plantedOf(t: { plants?: string[] | null; planted?: string | null }): string[] {
+  if (Array.isArray(t.plants)) return [...new Set(t.plants)];
+  return t.planted ? [t.planted] : [];
+}
+
+/** One dot per chapter in book order. 'planted' where it is planted (as many times as it is), 'payoff' where it pays off (only once it has),
+ *  'span' for the chapters in between, and 'trail' for the chapters after the last plant while it is still open, so what is unresolved is
+ *  visible all the way to the end of the book. A chapter id that is no longer in the book does not appear. */
 export function threadTrack(chapterIds: string[], t: ThreadLike): Dot[] {
-  const from = t.planted ? chapterIds.indexOf(t.planted) : -1;
-  const to = t.status === 'paid' && t.payoff ? chapterIds.indexOf(t.payoff) : -1;
-  return chapterIds.map((id, i) => ({
-    id,
-    kind: i === from ? 'planted' : i === to ? 'payoff' : from >= 0 && to > from && i > from && i < to ? 'span' : 'plain'
-  }));
+  const planted = plantedOf(t).map((id) => chapterIds.indexOf(id)).filter((i) => i >= 0);
+  const first = planted.length ? Math.min(...planted) : -1;
+  const last = planted.length ? Math.max(...planted) : -1;
+  const paid = t.status === 'paid' && t.payoff ? chapterIds.indexOf(t.payoff) : -1;
+  const open = (t.status ?? 'open') === 'open';
+  return chapterIds.map((id, i) => {
+    if (planted.includes(i)) return { id, kind: 'planted' as const };
+    if (i === paid) return { id, kind: 'payoff' as const };
+    if (first >= 0 && i > first) {
+      if (paid > first) return { id, kind: i < paid ? ('span' as const) : ('plain' as const) };
+      if (i < last) return { id, kind: 'span' as const };
+      if (open) return { id, kind: 'trail' as const };
+    }
+    return { id, kind: 'plain' as const };
+  });
+}
+
+/** For each chapter, how many threads are in play there: planted, running between plants and payoff, or still open and unresolved.
+ *  The chapter that pays a thread off no longer counts it. */
+export function inPlay(tracks: Dot[][], chapterCount: number): number[] {
+  return Array.from({ length: chapterCount }, (_, i) => tracks.filter((tr) => { const k = tr[i]?.kind; return k === 'planted' || k === 'span' || k === 'trail'; }).length);
 }
 
 /** What a chapter plants and what it pays off. A thread that was set aside no longer counts as paid off. */
 export function threadsInChapter<T extends ThreadLike & { id: string }>(threads: T[], chapterId: string): { plants: T[]; pays: T[] } {
   return {
-    plants: threads.filter((t) => t.planted === chapterId),
+    plants: threads.filter((t) => plantedOf(t).includes(chapterId)),
     pays: threads.filter((t) => t.status === 'paid' && t.payoff === chapterId)
   };
 }
 
-/** Book order: threads planted earliest first, those not planted in any chapter last (newest first among them). */
+/** Book order: threads planted earliest first (by the first chapter they are planted in), those not planted anywhere last, newest first among them. */
 export function orderThreads<T extends ThreadLike & { created_at: string }>(threads: T[], chapterIds: string[]): T[] {
-  const pos = (t: T) => { const i = t.planted ? chapterIds.indexOf(t.planted) : -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+  const pos = (t: T) => { const idx = plantedOf(t).map((id) => chapterIds.indexOf(id)).filter((i) => i >= 0); return idx.length ? Math.min(...idx) : Number.MAX_SAFE_INTEGER; };
   return threads.slice().sort((a, b) => pos(a) - pos(b) || (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
 }
 
