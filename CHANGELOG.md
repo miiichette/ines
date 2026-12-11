@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- **Fix:** added `supabase/migrations/0002_grants.sql`. On a real Supabase project the app was refused with "permission denied for table records", because part 1 never granted the signed-in role access to the table. Permanent deletion now goes only through a checked function.
+- The database tests now start from a stricter stand-in that does not hand out table permissions automatically, and a regression test proves the problem reproduces without part 2.
+
 ## 0.1.0
 
 First installable version: the foundation.

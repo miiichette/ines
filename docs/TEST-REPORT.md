@@ -33,6 +33,10 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 - Large datasets in the browser (only the sync engine was tested with 620 records).
 - Cross-device conflicts with two real devices.
 
+## Bug found only on the real database (version 0.1.0)
+
+- **"permission denied for table records".** The database setup file never granted the signed-in role access to the table. My local test stand-in granted it automatically, so all my database tests passed while the real Supabase project refused the app. Found by the owner on first real sign-in. Fixed in 0.1.1 with `0002_grants.sql`; the stand-in is now stricter and a regression test reproduces the original failure. Lesson: a passing simulated test does not prove the real service behaves the same, which is why the stand-in results above are labelled as simulated.
+
 ## Bugs found by the tests and fixed
 
 - Choosing a backup or appearance file could silently do nothing (a file-picker handler cleared its input after waiting).

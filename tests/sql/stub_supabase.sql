@@ -8,5 +8,5 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
 end $$;
 grant usage on schema public, auth to authenticated, anon;
-alter default privileges in schema public grant all on tables to authenticated;
-alter default privileges in schema public grant all on sequences to authenticated;
+-- Deliberately NO default grants on new tables: a hand-made table in a real Supabase project is not usable by
+-- signed-in users until it is granted explicitly (this is what 0002_grants.sql does).

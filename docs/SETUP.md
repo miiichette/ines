@@ -34,6 +34,7 @@ If the run shows a red cross, open it and send me the error text. Nothing is pub
 1. Create a free account at supabase.com and choose **New project**. Pick a region in Europe and write down the database password somewhere safe (a password manager is best).
 2. When the project is ready, open **SQL Editor → New query**.
 3. On GitHub, open `supabase/migrations/0001_init.sql`, press **Raw**, copy everything, paste it into the SQL Editor and press **Run**. It is safe to run twice.
+   Then do the same with `supabase/migrations/0002_grants.sql` (a **New query**, paste, **Run**). This second file gives your signed-in account permission to use the table. Without it the app shows "permission denied for table records".
 4. This file also makes the database **single-owner**: the first Google account that signs in becomes the owner, and every later sign-up is refused by the database itself.
 
 > **Sign in yourself first, before sharing the address with anyone.** Whoever signs in first owns the app.

@@ -57,6 +57,17 @@ exception when insufficient_privilege or check_violation then raise notice 'ok -
 end $$;
 select pg_temp.expect('other user cannot purge my rows', public.purge_records(array['bbbbbbbb-0000-4000-8000-000000000001']::uuid[]) = 0);
 
+-- The owner cannot delete rows directly (only purge recycle-bin items through purge_records).
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+do $$ begin
+  begin
+    delete from public.records where id = 'bbbbbbbb-0000-4000-8000-000000000001';
+    raise exception 'FAILED: direct delete was allowed';
+  exception when insufficient_privilege then raise notice 'ok - direct delete refused';
+  end;
+end $$;
+select pg_temp.expect('purge refuses a live record', public.purge_records(array['bbbbbbbb-0000-4000-8000-000000000001']::uuid[]) = 0);
+
 -- Anonymous (no login) gets nothing.
 reset role;
 set role anon;
@@ -71,5 +82,6 @@ reset role;
 
 -- The migration is safe to run twice.
 \i supabase/migrations/0001_init.sql
+\i supabase/migrations/0002_grants.sql
 select pg_temp.expect('migration re-run keeps data', (select count(*) from public.records) = 1);
 \echo ALL SQL CHECKS PASSED

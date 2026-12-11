@@ -2,7 +2,7 @@
 
 A private, personal sanctuary for life, writing and rest. One person, one account, your data in your own database.
 
-**Version 0.1.0: the foundation.** Today, Inbox, search, appearance, energy modes, backup and restore work.
+**Version 0.1.1: the foundation.** Today, Inbox, search, appearance, energy modes, backup and restore work.
 The rooms (Writing, Study, Celestial, and so on) are not built yet.
 
 This repository holds only the app's code. It contains no personal data: your records live in your own private database

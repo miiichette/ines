@@ -18,4 +18,6 @@ run "createdb -h $WORK -p 54399 -U postgres t" 2>/dev/null || run "$PGBIN/create
 cd "$ROOT"
 run "cd $ROOT && $PSQL -d t -f tests/sql/stub_supabase.sql"
 run "cd $ROOT && $PSQL -d t -f supabase/migrations/0001_init.sql"
+run "cd $ROOT && $PSQL -d t -f tests/sql/before_grants.test.sql"
+run "cd $ROOT && $PSQL -d t -f supabase/migrations/0002_grants.sql"
 run "cd $ROOT && $PSQL -d t -f tests/sql/rls.test.sql" 2>&1
