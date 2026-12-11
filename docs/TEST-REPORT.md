@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.8
+# Test report: versions 0.1.0 to 0.2.9
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 7 files | 80 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 7 files | 84 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 37 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 and 0.2.7: 12 for Characters) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 44 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -52,6 +52,10 @@ Covered by automated tests: creating a project and chapter and editing them acro
 
 **Facts split by section (0.2.8):** found by the owner on the real screen: the whole infobox was shown as "physical description" and multi-value cells were glued together. I checked the real markup of one character page before fixing it. Unit tests cover multi-line values (line breaks, paragraphs, list items, references dropped) and the sorting, including an unknown label and "nothing lost". A browser test checks that height and hair appear under Physical description, that an occupation with two entries appears as two values under Profile, and that debut information is folded away. I looked at the result with that real page's infobox markup at desktop width in Forest Library. The sorting is by English label wording; a wiki in another language would put everything under Profile. Not tested on any other wiki.
 
+**Threads (0.2.9):** unit tests cover the thread record (a title alone is valid; unknown fields are kept), the track of dots (planted, payoff only once paid, the span between, a removed chapter simply not shown, paid-before-planted), what a chapter plants and pays off (set-aside threads don't count), and the ordering. Browser tests cover: adding with only a title and the empty-title message; editing and planting; marking paid off with a chapter; the filters and their counts; reopening; a reload; the chapter window planting and paying off, and its link opening the thread; a thread about a character appearing on that character's page while open and disappearing once paid off; setting aside; a removed chapter being named plainly; global search opening the thread; the recycle bin; and no sideways overflow at 390, 820 and 1440 px with 60 chapters and a very long title. I looked at the real screens, filled with sample threads, at desktop and phone width in Forest Library only.
+
+**Not tested for threads:** a very large number of threads; two devices editing the same thread at once; restoring a deleted chapter from the recycle bin and seeing its threads reconnect (the design relies on the link being kept, but I did not run that path); other atmospheres; Windows, Safari and a real iPhone.
+
 **Licence note:** the wiki states its text is CC BY-SA; the app shows that licence, the fetch date and a link on each profile. Other wikis may use different licences, which the app reads from the wiki and shows, but does not judge.
 
 ## Phone layout (0.1.2)
@@ -80,7 +84,7 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 
 ## Known limitations and open issues
 
-- **A change made within a few milliseconds before closing or reloading the page can be lost.** The app queues the save at once and warns before closing while a save is in flight, but I could reproduce a lost preference when a test reloaded instantly. The test now waits half a second. I did not change the app for this.
+- **A change made within a few milliseconds before closing or reloading the page may still be lost.** The app writes to this device's storage at once (there is no delay in the code) and warns before closing while a save is in flight. Earlier I blamed a lost write for an occasional failure of the "atmosphere survives a reload" test. In 0.2.9 I found that the test itself was the problem: it read the page colour the moment the reload finished, before the app had applied the saved atmosphere. After fixing the test it passed 30 runs in a row (it had failed about 1 to 2 runs in 15 before, including on the previous version). That is evidence the cause was the test, not proof that no save can ever be lost if a tab is killed within a few milliseconds; I could not test that.
 - `npm audit` reports 4 moderate issues, all in build tools (the service-worker generator's file-matching libraries). They are not shipped to your browser. The suggested fix is a downgrade of the PWA plugin, which I did not apply.
 - The first Google account to sign in owns the app. There is no ownership transfer yet.
 - No automatic backup exists yet, and the free Supabase database has none either.

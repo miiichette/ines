@@ -72,6 +72,26 @@ export const chapterSchema = z
   })
   .loose();
 
+export const THREAD_KINDS = ['foreshadow', 'plot', 'question'] as const;
+export const THREAD_STATUS = ['open', 'paid', 'dropped'] as const;
+
+/** Something promised to the reader: a hint to pay off later, a plot thread, or an open question. One list holds all three. */
+export const threadSchema = z
+  .object({
+    project: z.string(),
+    title: z.string().trim().min(1).max(300),
+    kind: z.enum(THREAD_KINDS).default('foreshadow'),
+    status: z.enum(THREAD_STATUS).default('open'),
+    /** Chapter record id where it is planted. May point at a chapter that is in the recycle bin; it comes back if the chapter is restored. */
+    planted: z.string().nullable().optional(),
+    /** Chapter record id where it pays off. */
+    payoff: z.string().nullable().optional(),
+    note: z.string().max(20000).optional(),
+    /** Character record ids this thread is about. */
+    characters: z.array(z.string()).max(200).default([])
+  })
+  .loose();
+
 /** A pointer to a document that lives elsewhere. The app never reads, copies or changes the document itself. */
 export const shelfSchema = z
   .object({
@@ -151,6 +171,7 @@ const registry: Record<string, z.ZodType> = {
   shelf: shelfSchema,
   wordlog: wordlogSchema,
   character: characterSchema,
+  thread: threadSchema,
   link: linkSchema,
   pref: prefSchema
 };

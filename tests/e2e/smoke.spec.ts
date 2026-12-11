@@ -96,7 +96,7 @@ test('switching atmosphere changes the page colour and survives reload', async (
   const after = await bg();
   await page.waitForTimeout(500); // let the device storage write finish (see note in report)
   await page.reload();
-  expect(await bg()).toBe(after);
+  await expect.poll(bg, { message: 'the saved atmosphere comes back after a reload' }).toBe(after); // the app applies it a moment after the page loads
 });
 
 test('backup downloads, and restoring it back after wiping works', async ({ page }) => {
@@ -251,7 +251,7 @@ for (const w of [390, 820, 1440]) {
       await page.getByLabel('New chapter title').fill(t);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
     }
-    for (const tab of ['Chapters', 'Characters', 'Reference shelf', 'Words']) {
+    for (const tab of ['Chapters', 'Characters', 'Threads', 'Reference shelf', 'Words']) {
       await page.getByRole('button', { name: tab, exact: true }).click();
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(over, `${tab} at ${w}px`).toBeLessThanOrEqual(0);
@@ -608,3 +608,178 @@ test('characters: the filter count has a space after "All", and Edit/Done switch
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('textbox')).toHaveCount(0);
 });
+
+// ---------- Threads (foreshadowing, plot threads, open questions) ----------
+async function addChapters(page: Page, titles: string[]) {
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('One chapter title per line').fill(titles.join('\n'));
+  await page.getByRole('button', { name: 'Add them' }).click();
+  await expect(page.locator('.line .chtitle')).toHaveCount(titles.length);
+}
+const openChapter = (page: Page, title: string) => page.locator('.line .chtitle', { hasText: new RegExp(`^${title}$`) }).click();
+const threadCard = (page: Page, title: string) => page.getByRole('list', { name: 'Threads' }).getByRole('listitem').filter({ hasText: title });
+async function threadsTab(page: Page, chapters = ['Prologue', 'Chapter 1', 'Chapter 2']) {
+  await newProject(page);
+  await addChapters(page, chapters);
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+}
+
+test('threads: a title is enough; planting, paying off, filters and a reload', async ({ page }) => {
+  await open(page);
+  await threadsTab(page);
+  await expect(page.getByText('Nothing promised yet')).toBeVisible();
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  await expect(page.getByRole('alert')).toContainText('Write what it is first'); // an empty title is refused, politely
+  await page.getByLabel('Thread title').fill('The red thread on her wrist');
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  const card = threadCard(page, 'The red thread on her wrist');
+  await expect(card).toContainText('Foreshadowing');
+  await expect(card).toContainText('Not planted in a chapter yet');
+  await expect(page.getByRole('button', { name: 'All 1', exact: true })).toBeVisible();
+
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  await card.getByLabel('Planted in', { exact: true }).selectOption({ label: 'Chapter 1' });
+  await card.getByLabel('Note').fill('Mention it again before the festival.');
+  await card.getByLabel('Note').blur();
+  await card.getByRole('button', { name: 'Done' }).click();
+  await expect(card).toContainText('Planted in Chapter 1');
+  await expect(card).toContainText('Mention it again before the festival.');
+
+  await card.getByRole('button', { name: 'Mark as paid off…' }).click();
+  await card.getByLabel('Which chapter pays it off?').selectOption({ label: 'Chapter 2' });
+  await card.getByRole('button', { name: 'Mark as paid off', exact: true }).click();
+  await expect(card).toContainText('Planted in Chapter 1 · Paid off in Chapter 2');
+  await expect(card.getByText('Paid off', { exact: true })).toBeVisible();
+  await expect(card.locator('.dot.planted')).toHaveCount(1);
+  await expect(card.locator('.dot.payoff')).toHaveCount(1);
+
+  await page.getByRole('button', { name: /^Still open/ }).click();
+  await expect(page.getByText('Nothing here: no thread is marked')).toBeVisible();
+  await page.getByRole('button', { name: /^Paid off/ }).click();
+  await expect(card).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await expect(card).toContainText('Planted in Chapter 1 · Paid off in Chapter 2');
+  await card.getByRole('button', { name: 'Reopen' }).click();
+  await expect(card.locator('.dot.payoff')).toHaveCount(0); // open again: no payoff is drawn
+  await expect(card).toContainText('Meant to pay off in Chapter 2');
+});
+
+test("threads: a chapter's window shows what it plants and pays off, and can add both", async ({ page }) => {
+  await open(page);
+  await threadsTab(page);
+  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await openChapter(page, 'Chapter 1');
+  const dlg = page.getByRole('dialog');
+  await expect(dlg).toContainText("doesn't plant or pay off anything yet");
+  await expect(dlg.getByRole('button', { name: 'This chapter pays something off' })).toHaveCount(0); // nothing open to pay off
+  await dlg.getByRole('button', { name: 'This chapter plants something' }).click();
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Write what it is first');
+  await dlg.getByLabel('What does it plant?').fill('A remark about the old house');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('link', { name: 'A remark about the old house' })).toBeVisible();
+  await dlg.getByRole('button', { name: 'Close' }).click();
+
+  await openChapter(page, 'Chapter 2');
+  await dlg.getByRole('button', { name: 'This chapter pays something off' }).click();
+  await dlg.getByRole('button', { name: 'Pay it off here' }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Choose which thread');
+  await dlg.getByLabel('Which open thread does it pay off?').selectOption({ label: 'A remark about the old house' });
+  await dlg.getByRole('button', { name: 'Pay it off here' }).click();
+  await expect(dlg.getByText('Pays off')).toBeVisible();
+  await dlg.getByRole('link', { name: 'A remark about the old house' }).click(); // opens the thread itself
+  await expect(page.getByRole('button', { name: 'Threads', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const card = threadCard(page, 'A remark about the old house');
+  await expect(card).toContainText('Planted in Chapter 1 · Paid off in Chapter 2');
+});
+
+test('threads: about a character, shown on their page while open', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await page.getByRole('button', { name: 'Add one of my own' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Rowan Vale');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('Who sent the letter?');
+  await page.getByLabel('What kind').selectOption({ label: 'Open question' });
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  const card = threadCard(page, 'Who sent the letter?');
+  await expect(card).toContainText('Open question');
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  await card.getByRole('button', { name: 'Rowan Vale' }).click();
+  await card.getByRole('button', { name: 'Done' }).click();
+  await expect(card).toContainText('About: Rowan Vale');
+
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  const openThreads = page.getByRole('region', { name: 'Open threads about them' });
+  await expect(openThreads.getByRole('link', { name: 'Who sent the letter?' })).toBeVisible();
+  await openThreads.getByRole('link', { name: 'Who sent the letter?' }).click();
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Mark as paid off…' }).click();
+  await card.getByRole('button', { name: 'Mark as paid off', exact: true }).click(); // no chapter needed
+  await expect(card).toContainText('Paid off');
+  await page.getByRole('button', { name: 'Characters', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Open threads about them' })).toHaveCount(0); // once paid off it is no longer "open"
+});
+
+test('threads: set aside, deleting to the recycle bin, a removed chapter, and global search', async ({ page }) => {
+  await open(page);
+  await threadsTab(page);
+  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.getByLabel('Thread title').fill('Hum of the old radio');
+  await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 2' });
+  await page.getByRole('button', { name: 'Add thread' }).click();
+  const card = threadCard(page, 'Hum of the old radio');
+  await expect(card).toContainText('Planted in Chapter 2');
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  await card.getByLabel('Where it stands').selectOption({ label: 'Set aside' });
+  await card.getByRole('button', { name: 'Done' }).click();
+  await expect(card).toContainText('Set aside');
+  await page.getByRole('button', { name: /^Set aside/ }).click();
+  await expect(card).toBeVisible();
+
+  // removing the chapter keeps the thread and says so plainly
+  await page.getByRole('button', { name: 'Chapters', exact: true }).click();
+  await openChapter(page, 'Chapter 2');
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete chapter' }).click();
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
+  await expect(card).toContainText('Planted in a chapter that was removed');
+
+  // global search opens the thread
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('old radio');
+  await page.getByRole('option', { name: /Hum of the old radio/ }).click();
+  await expect(page.getByRole('button', { name: 'Threads', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /^Set aside/ }).click();
+  await card.getByRole('button', { name: /^Edit:/ }).click();
+  await card.getByRole('button', { name: 'Delete thread…' }).click();
+  await card.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(threadCard(page, 'Hum of the old radio')).toHaveCount(0);
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`threads: no horizontal overflow at ${w}px with many chapters and a very long title`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await open(page);
+    await threadsTab(page, Array.from({ length: 60 }, (_, i) => `Chapter ${i + 1} with a longer title`));
+    await page.getByRole('button', { name: 'New thread' }).click();
+    await page.getByLabel('Thread title').fill('A thread with a title that goes on and on and on and on without ever really stopping so it must wrap');
+    await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 3 with a longer title' });
+    await page.getByRole('button', { name: 'Add thread' }).click();
+    const card = page.getByRole('list', { name: 'Threads' }).getByRole('listitem').first();
+    await card.getByRole('button', { name: 'Mark as paid off…' }).click();
+    await card.getByLabel('Which chapter pays it off?').selectOption({ label: 'Chapter 58 with a longer title' });
+    await card.getByRole('button', { name: 'Mark as paid off', exact: true }).click();
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await over(), 'overflows').toBeLessThanOrEqual(0);
+    await card.getByRole('button', { name: /^Edit:/ }).click();
+    expect(await over(), 'overflows while editing').toBeLessThanOrEqual(0);
+  });
+}

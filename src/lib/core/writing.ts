@@ -91,3 +91,35 @@ export const KIND_LABEL: Record<string, string> = { fanfiction: 'Fanfiction', or
 export const STATUS_LABEL: Record<string, string> = { planning: 'Planning', drafting: 'Drafting', revising: 'Revising', resting: 'Resting', finished: 'Finished' };
 export const CHAPTER_LABEL: Record<string, string> = { idea: 'Ideas', drafting: 'Drafting', drafted: 'Drafted', revising: 'Revising', done: 'Done' };
 export const SHELF_LABEL: Record<string, string> = { doc: 'Google Doc or file', folder: 'Drive folder', pages: 'Apple Pages file (name only)', web: 'Web page', other: 'Other' };
+
+export const THREAD_KIND_LABEL: Record<string, string> = { foreshadow: 'Foreshadowing', plot: 'Plot thread', question: 'Open question' };
+export const THREAD_STATUS_LABEL: Record<string, string> = { open: 'Still open', paid: 'Paid off', dropped: 'Set aside' };
+
+export interface ThreadLike { planted?: string | null; payoff?: string | null; status?: string }
+export type Dot = { id: string; kind: 'planted' | 'payoff' | 'span' | 'plain' };
+
+/** One dot per chapter in book order: where a thread is planted, where it pays off (only once it has), and the chapters between.
+ *  A chapter id that is no longer in the book simply does not appear. */
+export function threadTrack(chapterIds: string[], t: ThreadLike): Dot[] {
+  const from = t.planted ? chapterIds.indexOf(t.planted) : -1;
+  const to = t.status === 'paid' && t.payoff ? chapterIds.indexOf(t.payoff) : -1;
+  return chapterIds.map((id, i) => ({
+    id,
+    kind: i === from ? 'planted' : i === to ? 'payoff' : from >= 0 && to > from && i > from && i < to ? 'span' : 'plain'
+  }));
+}
+
+/** What a chapter plants and what it pays off. A thread that was set aside no longer counts as paid off. */
+export function threadsInChapter<T extends ThreadLike & { id: string }>(threads: T[], chapterId: string): { plants: T[]; pays: T[] } {
+  return {
+    plants: threads.filter((t) => t.planted === chapterId),
+    pays: threads.filter((t) => t.status === 'paid' && t.payoff === chapterId)
+  };
+}
+
+/** Book order: threads planted earliest first, those not planted in any chapter last (newest first among them). */
+export function orderThreads<T extends ThreadLike & { created_at: string }>(threads: T[], chapterIds: string[]): T[] {
+  const pos = (t: T) => { const i = t.planted ? chapterIds.indexOf(t.planted) : -1; return i < 0 ? Number.MAX_SAFE_INTEGER : i; };
+  return threads.slice().sort((a, b) => pos(a) - pos(b) || (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+}
+

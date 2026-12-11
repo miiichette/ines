@@ -3,15 +3,18 @@
   import { app } from '../app.svelte';
   import StageDisc from './StageDisc.svelte';
   import Characters from './Characters.svelte';
+  import Threads from './Threads.svelte';
+  import ChapterThreads from './ChapterThreads.svelte';
   import type { Stage } from '../theme/stages';
   import { CHAPTER_STATUS, PROJECT_KINDS, PROJECT_STATUS, SHELF_KINDS } from '../core/schemas';
   import { CHAPTER_LABEL, KIND_LABEL, SHELF_LABEL, STATUS_LABEL, guessKind, hostOf, latestLog, nextOrder, safeUrl, swapOrder, withDeltas, wordsInWeek, wordsOn } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
-  let { project, chapterId = '', characterId = '' }: { project: Row; chapterId?: string; characterId?: string } = $props();
+  let { project, chapterId = '', characterId = '', threadId = '' }: { project: Row; chapterId?: string; characterId?: string; threadId?: string } = $props();
 
-  let tab = $state<'chapters' | 'characters' | 'shelf' | 'words'>('chapters');
+  let tab = $state<'chapters' | 'characters' | 'threads' | 'shelf' | 'words'>('chapters');
   $effect(() => { if (characterId) tab = 'characters'; });
+  $effect(() => { if (threadId) tab = 'threads'; });
   let details = $state(false);
   let confirmDelete = $state(false);
   let projectError = $state<string | null>(null);
@@ -209,6 +212,7 @@
 <div class="tabs" role="group" aria-label="Project sections">
   <button class="pill" aria-pressed={tab === 'chapters'} onclick={() => (tab = 'chapters')}>Chapters</button>
   <button class="pill" aria-pressed={tab === 'characters'} onclick={() => (tab = 'characters')}>Characters</button>
+  <button class="pill" aria-pressed={tab === 'threads'} onclick={() => (tab = 'threads')}>Threads</button>
   <button class="pill" aria-pressed={tab === 'shelf'} onclick={() => (tab = 'shelf')}>Reference shelf</button>
   <button class="pill" aria-pressed={tab === 'words'} onclick={() => (tab = 'words')}>Words</button>
 </div>
@@ -272,6 +276,8 @@
   {/if}
 {:else if tab === 'characters'}
   <Characters {project} selectId={characterId} />
+{:else if tab === 'threads'}
+  <Threads {project} selectId={threadId} />
 {:else if tab === 'shelf'}
   <p class="muted note">These are links. Inès never opens, copies, edits or shares the documents themselves, so your story bible stays exactly where it is.</p>
   <form class="card shelfform" onsubmit={addShelf}>
@@ -368,6 +374,7 @@
       </div>
       <div><label for="chd-sum">What happens</label><textarea id="chd-sum" rows="4" value={chapter.data.summary ?? ''} oninput={(e) => edit({ summary: e.currentTarget.value })}></textarea></div>
       <div><label for="chd-notes">Notes</label><textarea id="chd-notes" rows="5" value={chapter.data.notes ?? ''} oninput={(e) => edit({ notes: e.currentTarget.value })}></textarea></div>
+      <ChapterThreads projectId={pid} {chapter} />
       {#if chErr}<p class="err" role="alert">{chErr}</p>{/if}
       <p class="muted small">Changes save by themselves.</p>
       <div class="row"><button class="btn danger" onclick={deleteChapter}>Delete chapter</button></div>

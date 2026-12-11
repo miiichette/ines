@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessKind, nextOrder, safeUrl, swapOrder, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
+import { guessKind, nextOrder, orderThreads, safeUrl, swapOrder, threadTrack, threadsInChapter, weekStart, withDeltas, wordsInWeek, wordsOn, latestLog } from '../src/lib/core/writing';
 import { validate } from '../src/lib/core/schemas';
 
 const log = (project: string, date: string, total: number, created = date) =>
@@ -89,3 +89,38 @@ describe('writing records validate', () => {
     expect(validate('shelf', { title: 'Draft in Pages', kind: 'pages' })).toMatchObject({ kind: 'pages' });
   });
 });
+
+describe('threads', () => {
+  const chs = ['c0', 'c1', 'c2', 'c3', 'c4'];
+  it('needs only a title to be valid, and keeps unknown fields', () => {
+    expect(validate('thread', { project: 'p', title: 'A red thread' })).toMatchObject({ kind: 'foreshadow', status: 'open', characters: [] });
+    expect(() => validate('thread', { project: 'p', title: '   ' })).toThrow();
+    expect(() => validate('thread', { project: 'p', title: 'x', kind: 'nonsense' })).toThrow();
+    expect(validate('thread', { project: 'p', title: 'x', later: 1 })).toMatchObject({ later: 1 });
+  });
+  it('draws where a thread is planted, where it pays off, and the chapters between', () => {
+    const kinds = (t: object) => threadTrack(chs, t).map((d) => d.kind);
+    expect(kinds({ planted: 'c1', payoff: 'c3', status: 'paid' })).toEqual(['plain', 'planted', 'span', 'payoff', 'plain']);
+    expect(kinds({ planted: 'c1', payoff: 'c3', status: 'open' })).toEqual(['plain', 'planted', 'plain', 'plain', 'plain']); // not paid yet: no payoff shown
+    expect(kinds({ status: 'open' })).toEqual(['plain', 'plain', 'plain', 'plain', 'plain']);
+    expect(kinds({ planted: 'gone', payoff: 'c2', status: 'paid' })).toEqual(['plain', 'plain', 'payoff', 'plain', 'plain']); // a removed chapter just does not show
+    expect(kinds({ planted: 'c3', payoff: 'c1', status: 'paid' })).toEqual(['plain', 'payoff', 'plain', 'planted', 'plain']); // paid before planted: shown, no span
+  });
+  it('lists what a chapter plants and pays off, ignoring threads that were set aside', () => {
+    const ts = [
+      { id: 'a', planted: 'c1', payoff: 'c3', status: 'paid' },
+      { id: 'b', planted: 'c1', payoff: null, status: 'open' },
+      { id: 'c', planted: 'c0', payoff: 'c3', status: 'dropped' },
+      { id: 'd', planted: 'c0', payoff: 'c3', status: 'open' }
+    ];
+    expect(threadsInChapter(ts, 'c1').plants.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(threadsInChapter(ts, 'c3').pays.map((t) => t.id)).toEqual(['a']);
+    expect(threadsInChapter(ts, 'c2')).toEqual({ plants: [], pays: [] });
+  });
+  it('orders by where they are planted, unplanted last and newest first', () => {
+    const mk = (id: string, planted: string | null, created_at: string) => ({ id, planted, created_at });
+    const out = orderThreads([mk('x', null, '2026-01-01'), mk('y', 'c3', '2026-01-02'), mk('z', 'c1', '2026-01-03'), mk('w', null, '2026-02-01'), mk('v', 'gone', '2026-01-05')], chs);
+    expect(out.map((t) => t.id)).toEqual(['z', 'y', 'w', 'v', 'x']); // w (Feb), v (5 Jan, chapter removed), x (1 Jan)
+  });
+});
+

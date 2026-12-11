@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.9
+
+- **Threads, a new tab in each writing project.** One list for everything you have promised the reader: foreshadowing, plot threads and open questions. A title is enough to start; you can say later where it was planted and where it landed.
+- **Each thread shows a small track of your chapters in book order:** a filled dot where it is planted, a diamond where it pays off, and small dots for the rest, with the same facts in words underneath ("Planted in Chapter 1 · Paid off in Chapter 5"). The list is ordered by where each thread is planted; threads not planted yet come last.
+- **Where it stands:** Still open, Paid off, or Set aside (for threads you decide to let go). Filters show how many are in each. "Mark as paid off…" asks which chapter pays it off (or lets you say you're not sure); "Reopen" undoes it.
+- **Inside a chapter's window** there is now a Threads section: what this chapter plants and what it pays off (each a link to the thread), plus "This chapter plants something" and "This chapter pays something off".
+- **Threads can be about characters.** Mark which characters in the thread's Edit form; a character's page then lists "Open threads about them" (only the ones still open).
+- If a chapter is deleted, its threads stay and say "a chapter that was removed"; restoring the chapter from the recycle bin reconnects them.
+- Threads are found by the global search, and deleting one sends it to the recycle bin.
+- Fixed a test that sometimes read the page colour before the app had applied the saved atmosphere after a reload (see the test report).
+- Not yet: the timeline by arcs and the copy-and-paste Ask Claude.
+
 ## 0.2.8
 
 - **"Physical description" now holds only what they look like** (height, weight, hair, eyes, skin, build). The rest of the wiki's facts (kanji, alias, birthday, age, status, relatives, occupation, affiliation and so on) are in a separate **Profile** section. Debut chapters and voice cast are folded under "Debut and voice cast" inside it. The sorting is done by the wording of each label, so it works on any wiki; a label it does not recognise goes under Profile, and nothing is lost.

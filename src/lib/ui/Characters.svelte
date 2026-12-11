@@ -3,7 +3,7 @@
   import { app } from '../app.svelte';
   import ItemList from './ItemList.svelte';
   import { fetchCharacter, groupBasics, normaliseHost, searchWiki, WikiError, type SearchHit, type WikiCharacter } from '../core/wiki';
-  import { safeUrl } from '../core/writing';
+  import { THREAD_KIND_LABEL, safeUrl } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
   type Item = { t: string; src: 'wiki' | 'mine' };
@@ -20,6 +20,13 @@
   $effect(() => { if (selectId) sel = selectId; });
   const current = $derived(all.find((c) => c.id === sel) ?? shown[0] ?? null);
   const w = $derived(current?.data.wiki as Record<string, any> | null | undefined);
+  /** Open threads (foreshadowing, plot threads, questions) that were marked as being about this character. */
+  const openThreads = $derived.by(() => {
+    app.tick;
+    const id = current?.id;
+    if (!id) return [] as Row[];
+    return (app.store.list('thread') as Row[]).filter((t) => t.data.project === pid && (t.data.status ?? 'open') === 'open' && ((t.data.characters as string[] | undefined) ?? []).includes(id));
+  });
   const groups = $derived(groupBasics((current?.data.basics as { k: string; v: string }[] | undefined) ?? []));
   const items = (key: string): Item[] => ((current?.data[key] as Item[] | undefined) ?? []);
 
@@ -214,7 +221,7 @@
   {#if current}
     {@const c = current.data}
     {@const lists = [['Likes', 'likes'], ['Dislikes', 'dislikes'], ['Always, true to them', 'always']] as const}
-    {@const hasAny = !!(c.role || c.basics?.length || c.appearance || w?.appearance || c.likes?.length || c.dislikes?.length || c.always?.length || c.avoid?.length || c.voice || w?.personality || c.differs || c.notes)}
+    {@const hasAny = !!(openThreads.length || c.role || c.basics?.length || c.appearance || w?.appearance || c.likes?.length || c.dislikes?.length || c.always?.length || c.avoid?.length || c.voice || w?.personality || c.differs || c.notes)}
     <article class="view" style={`--stripe: ${c.kind === 'canon' ? 'var(--accent)' : 'var(--stage-done)'}`}>
       <header class="vhead">
         <div class="vbar">
@@ -273,6 +280,13 @@
           <h3 id="v-voice">Voice and manner</h3>
           {#if c.voice}<p class="prose">{c.voice}</p>{/if}
           {#if w?.personality}<details><summary>The wiki's Personality section</summary>{#each paras(w.personality) as p}<p class="snap">{p}</p>{/each}</details>{/if}
+        </section>
+      {/if}
+
+      {#if openThreads.length}
+        <section class="vsec" aria-labelledby="v-threads">
+          <h3 id="v-threads">Open threads about them</h3>
+          <ul class="vlist">{#each openThreads as t (t.id)}<li><a href={`#writing/${pid}/thread/${t.id}`}>{t.data.title}</a> <span class="muted small">{THREAD_KIND_LABEL[t.data.kind] ?? ''}</span></li>{/each}</ul>
         </section>
       {/if}
 
