@@ -5,7 +5,7 @@ Health tracking was deliberately removed from the plan.
 
 | Version | Contents | Needs |
 |---|---|---|
-| **0.1 Foundation** (this release) | Records engine, sync, backup and restore, recycle bin, undo, energy modes, four atmospheres with a custom editor, Inbox, quick capture, search | GitHub Pages, Supabase, Google sign-in |
+| **0.1 Foundation** (released) | Records engine, sync, backup and restore, recycle bin, undo, energy modes, four atmospheres with a custom editor, Inbox, quick capture, search | GitHub Pages, Supabase, Google sign-in |
 | **0.2.0 Writing Room, part 1** (released) | Projects, chapters board, reference shelf of links, word counts | Nothing new |
 | **0.2.1 Writing Room, part 2** | Characters, locations and the links between them. Open a character and see their scenes and plot threads. Project cover images | Image storage design first |
 | **0.2.2 Writing Room, part 3** | Scenes, plot threads, foreshadowing with payoffs, unresolved questions, alternative scene ideas | Nothing new |
