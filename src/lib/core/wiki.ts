@@ -116,10 +116,31 @@ export function parseInfobox(html: string): { k: string; v: string }[] {
   const rows: { k: string; v: string }[] = [];
   doc.querySelectorAll('.pi-item.pi-data').forEach((row) => {
     const k = clean(row.querySelector('.pi-data-label')?.textContent ?? '');
-    const v = clean(row.querySelector('.pi-data-value')?.textContent ?? '');
+    const v = valueLines(row.querySelector('.pi-data-value'));
     if (k && v && rows.length < 30) rows.push({ k: k.slice(0, 100), v: v.slice(0, 500) });
   });
   return rows;
+}
+
+/** An infobox value as separate lines. Wikis put several values in one cell, split by line breaks, paragraphs or list items;
+ *  reading the cell as one string would glue them together ("SorcererTeacher"). */
+function valueLines(cell: Element | null): string {
+  if (!cell) return '';
+  const copy = cell.cloneNode(true) as Element;
+  copy.querySelectorAll('br').forEach((b) => b.replaceWith('\n'));
+  copy.querySelectorAll('p,li,div,dd,dt').forEach((b) => { b.prepend('\n'); b.append('\n'); });
+  return (copy.textContent ?? '').split('\n').map(clean).filter(Boolean).join('\n');
+}
+
+export type BasicsGroups = { physical: { k: string; v: string }[]; profile: { k: string; v: string }[]; credits: { k: string; v: string }[] };
+const PHYSICAL_RE = /^(height|weight|hair|eyes?\b|eye\s|skin|build|body|complexion|figure|distinguishing|appearance)/i;
+const CREDITS_RE = /(debut|first appearance|appearances?\b|voice|seiyuu|actor|actress|portrayed|played by|performed by|designed by|episode|chapter|volume)/i;
+/** Sorts infobox facts for display: what they look like, who they are, and where they appear (debut chapters, voice cast).
+ *  Done by label wording only, so it works for any wiki; a label it does not recognise goes under "profile". */
+export function groupBasics(basics: { k: string; v: string }[]): BasicsGroups {
+  const g: BasicsGroups = { physical: [], profile: [], credits: [] };
+  for (const b of basics) (PHYSICAL_RE.test(b.k) ? g.physical : CREDITS_RE.test(b.k) ? g.credits : g.profile).push(b);
+  return g;
 }
 
 const LIKE_RE = /\b(likes?|dislikes?|hates?|hated|loves?|loved|enjoys?|favou?rites?|fond of|despises?|detests?|can(?:no|')t stand|can't bear|cannot bear)\b/i;

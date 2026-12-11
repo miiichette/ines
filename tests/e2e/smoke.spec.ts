@@ -323,7 +323,7 @@ test('writing: the chapters total follows the number typed in a chapter\'s windo
 
 // ---------- Characters (a made-up wiki: nothing here touches the real internet) ----------
 const WIKI = 'wiki.example.org';
-const INFOBOX = `<aside><div class="pi-item pi-data" data-source="height"><h3 class="pi-data-label">Height</h3><div class="pi-data-value">175 cm<sup class="reference">[3]</sup></div></div><div class="pi-item pi-data" data-source="hair"><h3 class="pi-data-label">Hair</h3><div class="pi-data-value">White</div></div></aside>`;
+const INFOBOX = `<aside><div class="pi-item pi-data" data-source="height"><h3 class="pi-data-label">Height</h3><div class="pi-data-value">175 cm<sup class="reference">[3]</sup></div></div><div class="pi-item pi-data" data-source="hair"><h3 class="pi-data-label">Hair</h3><div class="pi-data-value">White</div></div><div class="pi-item pi-data" data-source="occupation"><h3 class="pi-data-label">Occupation</h3><div class="pi-data-value"><a href="/wiki/S">Sorcerer</a><br />Teacher</div></div><div class="pi-item pi-data" data-source="debut"><h3 class="pi-data-label">Manga Debut</h3><div class="pi-data-value">Chapter 1</div></div></aside>`;
 async function mockWiki(page: Page, opts: { offline?: boolean; appearance?: string } = {}) {
   const seen: URL[] = [];
   await page.route(`https://${WIKI}/api.php*`, async (route) => {
@@ -380,7 +380,14 @@ test('characters: a canon character is looked up, reviewed, and saved as a snaps
   // the profile opens to read: no fields, just the page
   await expect(page.getByRole('heading', { name: 'Sample Person', level: 2 })).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
-  await expect(page.getByText('175 cm')).toBeVisible();
+  const look = page.getByRole('region', { name: 'Physical description' });
+  await expect(look).toContainText('175 cm');
+  await expect(look).toContainText('White');
+  await expect(look).not.toContainText('Sorcerer'); // who they are is not what they look like
+  await expect(look).not.toContainText('Chapter 1');
+  const prof = page.getByRole('region', { name: 'Profile', exact: true });
+  await expect(prof).toContainText('Sorcerer Teacher'); // two values, not glued as "SorcererTeacher"
+  await expect(prof).toContainText('Debut and voice cast');
   await expect(page.locator('.vlist li', { hasText: 'Sample likes sweet things.' })).toBeVisible();
   await expect(page.locator('.vlist li', { hasText: 'They hate being told what to do.' })).toBeVisible();
   await expect(page.getByText('wiki', { exact: true }).first()).toBeVisible();

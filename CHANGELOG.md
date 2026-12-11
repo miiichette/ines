@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8
+
+- **"Physical description" now holds only what they look like** (height, weight, hair, eyes, skin, build). The rest of the wiki's facts (kanji, alias, birthday, age, status, relatives, occupation, affiliation and so on) are in a separate **Profile** section. Debut chapters and voice cast are folded under "Debut and voice cast" inside it. The sorting is done by the wording of each label, so it works on any wiki; a label it does not recognise goes under Profile, and nothing is lost.
+- **Several values in one field are no longer glued together.** "Jujutsu SorcererTeacher" is now two lines, and "Age 2829" is "28" and "29". Wikis separate them with line breaks, paragraphs or list items, which the parser used to flatten.
+- **Characters you added before this release:** the sorting applies to them straight away. To get the separate lines, press Edit, then "Refresh the wiki snapshot". That replaces only the wiki part and never touches your own notes.
+
 ## 0.2.7
 
 - **Each character now opens as a read-only page.** The name is large, with the one-line description under it and the wiki credit. "Avoid: out of character" comes first and is outlined, because that is what you look up while writing. Physical description, Likes, Dislikes, Always, Voice, "How my story changes them" and Notes follow. Sections you haven't filled in are left out, so the page stays short.

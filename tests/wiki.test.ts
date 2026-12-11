@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { WikiError, fetchCharacter, htmlToText, likeCandidates, normaliseHost, pageUrl, parseInfobox, parseRights, parseSearch, parseSections, pickSections, searchUrl, searchWiki } from '../src/lib/core/wiki';
+import { WikiError, fetchCharacter, groupBasics, htmlToText, likeCandidates, normaliseHost, pageUrl, parseInfobox, parseRights, parseSearch, parseSections, pickSections, searchUrl, searchWiki } from '../src/lib/core/wiki';
 import { validate } from '../src/lib/core/schemas';
 
 const INFOBOX = `<div class="mw-parser-output"><aside class="portable-infobox">
@@ -159,5 +159,40 @@ describe('character records', () => {
     const r = validate('character', { project: 'p', name: 'A', kind: 'canon', likes: [{ t: 'Tea', src: 'wiki' }, { t: 'Rain' }], wiki: { host: 'h.org', title: 'A', url: 'https://h.org/wiki/A', fetched: '2026-12-11' } }) as any;
     expect(r.likes.map((x: any) => x.src)).toEqual(['wiki', 'mine']);
     expect(r.wiki.license).toBe('');
+  });
+});
+
+describe('infobox values with several entries', () => {
+  const MULTI = `<aside>
+<div class="pi-item pi-data" data-source="occupation"><h3 class="pi-data-label">Occupation</h3><div class="pi-data-value"><a href="/wiki/A">Sorcerer</a><br />Teacher</div></div>
+<div class="pi-item pi-data" data-source="alias"><h3 class="pi-data-label">Alias</h3><div class="pi-data-value">The Strongest<p>Blindfolded <small>(By <a href="/wiki/M">Maki</a>)</small></p></div></div>
+<div class="pi-item pi-data" data-source="relatives"><h3 class="pi-data-label">Relatives</h3><div class="pi-data-value"><a href="/wiki/Y">Yuta</a> <small><sub>(Cousin)</sub></small><br /><a href="/wiki/Z">Zed</a> <small><sub>(Ancestor)</sub></small></div></div>
+<div class="pi-item pi-data" data-source="age"><h3 class="pi-data-label">Age</h3><div class="pi-data-value">28<sup class="reference">[3]</sup><p>29<sup class="reference">[4]</sup></p></div></div>
+<div class="pi-item pi-data" data-source="things"><h3 class="pi-data-label">Things</h3><div class="pi-data-value"><ul><li>One</li><li>Two</li></ul></div></div>
+</aside>`;
+  it('keeps each value on its own line instead of gluing them together', () => {
+    expect(parseInfobox(MULTI)).toEqual([
+      { k: 'Occupation', v: 'Sorcerer\nTeacher' },
+      { k: 'Alias', v: 'The Strongest\nBlindfolded (By Maki)' },
+      { k: 'Relatives', v: 'Yuta (Cousin)\nZed (Ancestor)' },
+      { k: 'Age', v: '28\n29' },
+      { k: 'Things', v: 'One\nTwo' }
+    ]);
+  });
+});
+
+describe('groupBasics', () => {
+  const b = (...ks: string[]) => ks.map((k) => ({ k, v: 'x' }));
+  it('separates looks from profile facts and from debut and voice credits', () => {
+    const g = groupBasics(b('Kanji', 'Rōmaji', 'Alias', 'Species', 'Birthday', 'Age', 'Gender', 'Height', 'Hair Color', 'Eye Color', 'Status', 'Relatives', 'Occupation', 'Affiliation', 'Grade', 'Manga Debut', 'Anime Debut', 'Japanese Voice', 'English Voice'));
+    expect(g.physical.map((x) => x.k)).toEqual(['Height', 'Hair Color', 'Eye Color']);
+    expect(g.credits.map((x) => x.k)).toEqual(['Manga Debut', 'Anime Debut', 'Japanese Voice', 'English Voice']);
+    expect(g.profile.map((x) => x.k)).toEqual(['Kanji', 'Rōmaji', 'Alias', 'Species', 'Birthday', 'Age', 'Gender', 'Status', 'Relatives', 'Occupation', 'Affiliation', 'Grade']);
+  });
+  it('puts a label it does not recognise under profile, and loses nothing', () => {
+    const all = b('Height', 'Zodiac', 'Played by', 'Blood type', 'Weight');
+    const g = groupBasics(all);
+    expect(g.profile.map((x) => x.k)).toEqual(['Zodiac', 'Blood type']);
+    expect(g.physical.length + g.profile.length + g.credits.length).toBe(all.length);
   });
 });

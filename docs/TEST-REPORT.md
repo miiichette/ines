@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.2.7
+# Test report: versions 0.1.0 to 0.2.8
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,7 +7,7 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 7 files | 77 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 7 files | 80 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
 | Browser tests (Playwright, real Chromium, production build) | 37 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 and 0.2.7: 12 for Characters) | See list below. Local-only mode, no cloud |
@@ -49,6 +49,8 @@ Covered by automated tests: creating a project and chapter and editing them acro
 **Not tested:** any wiki other than that one (another wiki may be laid out differently or may refuse browser requests; the app then says so and you can add by hand); pages with unusual infoboxes; very long pages beyond the 30,000-character cap; Windows, Safari and a real iPhone; two devices editing the same character at once. Likes and dislikes come from a keyword match and will sometimes miss things or be wrong, which is why you choose each one. I looked at the real screens in Forest Library at desktop and phone width only, and found and fixed two problems that way (the wiki sections did not look openable, and long lines were cut off).
 
 **Read-only view and Edit (0.2.7):** a browser test checks that the profile opens with no editable fields, that Edit shows them and the Delete button, that Done returns to reading, that "All 1" is spaced, and that text typed while editing shows in the read-only page and survives a reload. Overflow is checked at 390, 820 and 1440 px in both modes with a very long name and an unbroken long line. I looked at the read-only page at desktop and phone width in Forest Library only.
+
+**Facts split by section (0.2.8):** found by the owner on the real screen: the whole infobox was shown as "physical description" and multi-value cells were glued together. I checked the real markup of one character page before fixing it. Unit tests cover multi-line values (line breaks, paragraphs, list items, references dropped) and the sorting, including an unknown label and "nothing lost". A browser test checks that height and hair appear under Physical description, that an occupation with two entries appears as two values under Profile, and that debut information is folded away. I looked at the result with that real page's infobox markup at desktop width in Forest Library. The sorting is by English label wording; a wiki in another language would put everything under Profile. Not tested on any other wiki.
 
 **Licence note:** the wiki states its text is CC BY-SA; the app shows that licence, the fetch date and a link on each profile. Other wikis may use different licences, which the app reads from the wiki and shows, but does not judge.
 

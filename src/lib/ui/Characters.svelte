@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import { app } from '../app.svelte';
   import ItemList from './ItemList.svelte';
-  import { fetchCharacter, normaliseHost, searchWiki, WikiError, type SearchHit, type WikiCharacter } from '../core/wiki';
+  import { fetchCharacter, groupBasics, normaliseHost, searchWiki, WikiError, type SearchHit, type WikiCharacter } from '../core/wiki';
   import { safeUrl } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
@@ -20,6 +20,7 @@
   $effect(() => { if (selectId) sel = selectId; });
   const current = $derived(all.find((c) => c.id === sel) ?? shown[0] ?? null);
   const w = $derived(current?.data.wiki as Record<string, any> | null | undefined);
+  const groups = $derived(groupBasics((current?.data.basics as { k: string; v: string }[] | undefined) ?? []));
   const items = (key: string): Item[] => ((current?.data[key] as Item[] | undefined) ?? []);
 
   // ---- saving edits (debounced, flushed when you leave) ----
@@ -198,6 +199,17 @@
   }
 </script>
 
+{#snippet facts(list: { k: string; v: string }[])}
+  <dl class="facts">{#each list as b}<div><dt>{b.k}</dt><dd>{b.v}</dd></div>{/each}</dl>
+{/snippet}
+
+{#snippet profile()}
+  {#if groups.profile.length}{@render facts(groups.profile)}{/if}
+  {#if groups.credits.length}
+    <details><summary>Debut and voice cast</summary>{@render facts(groups.credits)}</details>
+  {/if}
+{/snippet}
+
 {#snippet view()}
   {#if current}
     {@const c = current.data}
@@ -227,12 +239,19 @@
         </section>
       {/if}
 
-      {#if c.basics?.length || c.appearance || w?.appearance}
+      {#if groups.physical.length || c.appearance || w?.appearance}
         <section class="vsec" aria-labelledby="v-look">
           <h3 id="v-look">Physical description</h3>
-          {#if c.basics?.length}<dl class="facts">{#each c.basics as b}<div><dt>{b.k}</dt><dd>{b.v}</dd></div>{/each}</dl>{/if}
+          {#if groups.physical.length}{@render facts(groups.physical)}{/if}
           {#if c.appearance}<p class="prose">{c.appearance}</p>{/if}
           {#if w?.appearance}<details><summary>The wiki's Appearance section</summary>{#each paras(w.appearance) as p}<p class="snap">{p}</p>{/each}</details>{/if}
+        </section>
+      {/if}
+
+      {#if groups.profile.length || groups.credits.length}
+        <section class="vsec" aria-labelledby="v-profile">
+          <h3 id="v-profile">Profile</h3>
+          {@render profile()}
         </section>
       {/if}
 
@@ -425,15 +444,21 @@
 
           <section class="card">
             <h2>Physical description</h2>
-            {#if current.data.basics?.length}
-              <dl class="facts">{#each current.data.basics as b}<div><dt>{b.k}</dt><dd>{b.v}</dd></div>{/each}</dl>
-            {/if}
+            {#if groups.physical.length}{@render facts(groups.physical)}{/if}
             {#if w?.appearance}
               <details><summary>The wiki's Appearance section</summary>{#each paras(w.appearance) as p}<p class="snap">{p}</p>{/each}</details>
             {/if}
             <label for="c-app">My notes on how they look</label>
             <textarea id="c-app" rows="4" value={current.data.appearance ?? ''} oninput={(e) => edit({ appearance: e.currentTarget.value })} onblur={flush}></textarea>
           </section>
+
+          {#if groups.profile.length || groups.credits.length}
+            <section class="card">
+              <h2>Profile, from the wiki</h2>
+              {@render profile()}
+              <p class="muted small">This part comes from the wiki snapshot. Use “Refresh the wiki snapshot” below to update it.</p>
+            </section>
+          {/if}
 
           <div class="two">
             <section class="card"><h2>Likes</h2><ItemList items={items('likes')} label="Likes" placeholder="Something they like" onchange={(l) => edit({ likes: l }, true)} /></section>
@@ -505,7 +530,7 @@
   .cands p { margin: 0; flex: 1 1 18rem; line-height: 1.45; }
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 1rem; margin: 0 0 0.8rem; }
   .facts dt { font-size: 0.8rem; color: var(--muted); }
-  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   details { margin: 0.4rem 0 0.8rem; }
   summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
   summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin-right: 0.75rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
