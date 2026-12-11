@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { app } from '../app.svelte';
   import StageDisc from './StageDisc.svelte';
   import type { Stage } from '../theme/stages';
@@ -63,7 +64,15 @@
     app.store.create('chapter', { project: pid, title: newChapter, status: 'idea', order: nextOrder(chapters.map((c) => c.data.order)) }, { label: 'Add chapter' });
     newChapter = ''; chapterError = null;
   }
-  const chapterTotal = $derived.by(() => { const w = chapters.filter((c) => typeof c.data.words === 'number'); return w.length ? w.reduce((n, c) => n + (c.data.words as number), 0) : null; });
+  // What is being typed on a row (not yet formatted). The total counts it straight away.
+  let drafts = $state<Record<string, string>>({});
+  let draftValue = $state<Record<string, number | null>>({}); // the last valid number typed on each row
+  const timers: Record<string, ReturnType<typeof setTimeout>> = {};
+  const wordsOf = (c: Row): number | null => {
+    if (drafts[c.id] !== undefined && c.id in draftValue) return draftValue[c.id];
+    return typeof c.data.words === 'number' ? c.data.words : null;
+  };
+  const chapterTotal = $derived.by(() => { const w = chapters.map(wordsOf).filter((n): n is number => n !== null); return w.length ? w.reduce((a, n) => a + n, 0) : null; });
   function setStatus(c: Row, status: string) { app.store.update(c.id, { status }, 'Move chapter'); }
   const openChapter = (id: string) => { location.hash = `writing/${pid}/${id}`; };
 
@@ -102,12 +111,33 @@
     location.hash = `writing/${pid}`;
   }
   const showWords = (c: Row) => (typeof c.data.words === 'number' ? fmt(c.data.words) : '');
-  function saveRowWords(c: Row, input: HTMLInputElement) {
+  // Typing: the total changes at once and the number is saved a moment after you pause.
+  function typeRowWords(c: Row, input: HTMLInputElement) {
+    drafts[c.id] = input.value;
     const v = wordsField(input.value);
+    if (v !== undefined) draftValue[c.id] = v;
+    clearTimeout(timers[c.id]);
+    timers[c.id] = setTimeout(() => commitRowWords(c.id), 400);
+  }
+  function commitRowWords(id: string) {
+    clearTimeout(timers[id]); delete timers[id];
+    const c = chapters.find((x) => x.id === id);
+    if (!c || !(id in draftValue)) return;
+    const v = draftValue[id];
+    if (v !== (c.data.words ?? null)) app.store.update(id, { words: v }, 'Edit chapter words');
+  }
+  // Leaving the box: save now, tidy the number, or put the old one back if it is not a number.
+  function finishRowWords(c: Row, input: HTMLInputElement) {
+    const v = wordsField(input.value);
+    clearTimeout(timers[c.id]); delete timers[c.id];
+    delete drafts[c.id]; delete draftValue[c.id];
     if (v === undefined) { app.toast('Words must be a whole number, or empty.'); input.value = showWords(c); return; }
     if (v !== (c.data.words ?? null)) app.store.update(c.id, { words: v }, 'Edit chapter words');
     input.value = v === null ? '' : fmt(v);
   }
+  // Closing the tab or leaving the page while a number is still waiting to be saved.
+  function flushRowWords() { for (const id of Object.keys(timers)) commitRowWords(id); }
+  onDestroy(flushRowWords);
   const wordsField = (v: string) => { const n = v.trim() === '' ? null : Number(v.replace(/[\s,]/g, '')); return n === null || (Number.isInteger(n) && n >= 0) ? n : undefined; };
 
   // ---- shelf ----
@@ -147,7 +177,7 @@
   const latest = $derived(latestLog(logs, pid));
   const today = $derived(wordsOn(logs, pid, app.todayIso));
   const week = $derived(wordsInWeek(logs, pid, app.todayIso));
-  const chapterSum = $derived.by(() => { const w = chapters.filter((c) => typeof c.data.words === 'number'); return w.length ? w.reduce((n, c) => n + (c.data.words as number), 0) : null; });
+  const chapterSum = $derived(chapterTotal);
   function addCount(e: SubmitEvent) {
     e.preventDefault();
     const n = Number(wTotal.replace(/[\s,]/g, ''));
@@ -161,6 +191,8 @@
   const recent = $derived([...counted].reverse().slice(0, 15));
   const goal = $derived<number | null>(project.data.daily_goal ?? null);
 </script>
+
+<svelte:window onpagehide={flushRowWords} />
 
 <nav class="crumbs" aria-label="Breadcrumb"><a href="#writing">Writing Room</a></nav>
 
@@ -245,7 +277,7 @@
           <li class="line" style={`--stage: var(--stage-${c.data.status})`}>
             <button class="chtitle" onclick={() => openChapter(c.id)}><StageDisc stage={c.data.status} />{c.data.title}</button>
             <label class="sr" for={`wd-${c.id}`}>Words in {c.data.title}</label>
-            <input id={`wd-${c.id}`} class="wc" type="text" inputmode="numeric" placeholder="words" value={showWords(c)} onchange={(e) => saveRowWords(c, e.currentTarget)} onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            <input id={`wd-${c.id}`} class="wc" type="text" inputmode="numeric" placeholder="words" value={drafts[c.id] ?? showWords(c)} oninput={(e) => typeRowWords(c, e.currentTarget)} onblur={(e) => finishRowWords(c, e.currentTarget)} onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             <label class="sr" for={`st-${c.id}`}>Stage of {c.data.title}</label>
             <select id={`st-${c.id}`} value={c.data.status} onchange={(e) => setStatus(c, e.currentTarget.value)}>
               {#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}

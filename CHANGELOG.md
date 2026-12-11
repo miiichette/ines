@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+
+- **The total follows what you type.** The chapters total above the list changes with every digit, without waiting for you to leave the box.
+- **Numbers save as you go.** A chapter's word count saves about half a second after you stop typing, and again the moment you click out of the box or press Enter. Nothing needs a separate save step.
+- A half-typed mistake (a stray letter) no longer moves the total; the last valid number is used until you fix it. If a box still holds something that is not a number when you leave it, you get a message and the saved number comes back.
+- The app also tries to save a number that is still waiting when you leave the page.
+
 ## 0.2.3
 
 - **A word count on every chapter row.** Type the number straight onto the row; it saves when you leave the field or press Enter. Spaces and commas are fine ("4 210" or "4,210"). Something that is not a whole number is refused with a message, and the old value comes back. Empty clears it.

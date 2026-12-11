@@ -313,3 +313,28 @@ test('writing: a chapter\'s word count can be typed straight onto its row', asyn
   await page.getByLabel('Words in One').blur();
   await expect(page.getByText('2,100 words in chapters')).toBeVisible();
 });
+
+test('writing: the total follows what you type, and it saves without leaving the box', async ({ page }) => {
+  await open(page);
+  await newProject(page);
+  await page.getByRole('button', { name: 'Add several at once' }).click();
+  await page.getByLabel('One chapter title per line').fill('One\nTwo');
+  await page.getByRole('button', { name: 'Add them' }).click();
+  // typing character by character: the total moves at once, with no click outside the box
+  await page.getByLabel('Words in One').pressSequentially('1200');
+  await expect(page.getByText('1,200 words in chapters')).toBeVisible();
+  await expect(page.getByLabel('Words in One')).toBeFocused();
+  await expect(page.getByLabel('Words in One')).toHaveValue('1200'); // not reformatted under the cursor
+  await page.getByLabel('Words in Two').pressSequentially('300');
+  await expect(page.getByText('1,500 words in chapters')).toBeVisible();
+  // half-typed text does not break the total
+  await page.getByLabel('Words in Two').pressSequentially('x');
+  await expect(page.getByText('1,500 words in chapters')).toBeVisible();
+  await page.getByLabel('Words in Two').press('Backspace');
+  // still focused, nothing clicked: wait for the pause-save, then reload
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.getByLabel('Words in One')).toHaveValue('1,200');
+  await expect(page.getByLabel('Words in Two')).toHaveValue('300');
+  await expect(page.getByText('1,500 words in chapters')).toBeVisible();
+});
