@@ -8,6 +8,13 @@ export const SHELVES = ['holds', 'like', 'wait', 'forward'] as const;
 export const TIERS = ['recovery', 'normal', 'high'] as const;
 export const ROOMS = ['writing', 'study', 'stars', 'friends', 'library', 'kitchen', 'dressing', 'garden'] as const;
 
+const ISO_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-01-15');
+const CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 14:30');
+export const FREQS = ['daily', 'weekly', 'monthly', 'yearly'] as const;
+export const ENERGIES = ['low', 'medium', 'high'] as const;
+/** "Every `interval` days/weeks/months/years", optionally until a date. Dates come from the series' own start, never from a clock. */
+export const repeatSchema = z.object({ freq: z.enum(FREQS), interval: z.number().int().min(1).max(99).default(1), until: ISO_DATE.nullable().optional() }).loose();
+
 export const taskSchema = z
   .object({
     title: z.string().trim().min(1).max(500),
@@ -17,12 +24,23 @@ export const taskSchema = z
     room: z.enum(ROOMS).nullable().optional(),
     done_at: z.string().nullable().optional(),
     parked_until: z.string().nullable().optional(),
-    due: z.string().nullable().optional(),
+    /** A deadline. Not a time block: see `plan_day`. */
+    due: ISO_DATE.nullable().optional(),
+    /** The day (and optionally the start time) the owner chose to do it: a time block in the Planner. */
+    plan_day: ISO_DATE.nullable().optional(),
+    plan_start: CLOCK.nullable().optional(),
+    /** How much energy it takes, if the owner said. Separate from `tier`, which controls when it is shown. */
+    energy: z.enum(ENERGIES).nullable().optional(),
+    repeat: repeatSchema.nullable().optional(),
+    /** Set when the task was turned into a calendar event (the task is kept, ticked off). */
+    converted_to: z.string().nullable().optional(),
     minutes: z.number().int().positive().max(1440).nullable().optional(),
     steps: z.array(z.object({ text: z.string().max(300), done: z.boolean().default(false) })).max(50).optional(),
     notes: z.string().max(20000).optional()
   })
-  .loose();
+  .loose()
+  .refine((d) => !d.repeat || !!(d.plan_day || d.due), { path: ['repeat'], message: 'Choose a date to repeat from.' })
+  .refine((d) => !d.plan_start || !!d.plan_day, { path: ['plan_start'], message: 'A start time needs a day.' });
 
 export const noteSchema = z
   .object({
@@ -237,6 +255,50 @@ export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(5
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
 export const prefSchema = z.object({ value: z.unknown() }).loose();
 
+// ---- Planner ----
+const exceptionSchema = z
+  .object({
+    cancelled: z.boolean().optional(),
+    day: ISO_DATE.optional(),
+    title: z.string().trim().min(1).max(300).optional(),
+    start: CLOCK.optional(),
+    end: CLOCK.optional(),
+    where: z.string().max(300).optional(),
+    notes: z.string().max(20000).optional()
+  })
+  .loose();
+
+/** A calendar event. Times are Paris wall-clock times; all-day events are plain dates (never a time that could slide to another day). */
+export const eventSchema = z
+  .object({
+    title: z.string().trim().min(1).max(300),
+    day: ISO_DATE,
+    /** Last day of an all-day event that covers several days. */
+    end_day: ISO_DATE.nullable().optional(),
+    all_day: z.boolean().default(false),
+    start: CLOCK.nullable().optional(),
+    end: CLOCK.nullable().optional(),
+    calendar: z.string().nullable().optional(),
+    where: z.string().max(300).optional(),
+    notes: z.string().max(20000).optional(),
+    repeat: repeatSchema.nullable().optional(),
+    /** Changes to single occurrences of a repeating event, keyed by the occurrence's original date. */
+    exceptions: z.record(ISO_DATE, exceptionSchema).optional(),
+    tz: z.string().max(60).default('Europe/Paris')
+  })
+  .loose()
+  .superRefine((d, ctx) => {
+    if (d.all_day) {
+      if (d.end_day && d.end_day < d.day) ctx.addIssue({ code: 'custom', path: ['end_day'], message: 'The last day cannot be before the first day.' });
+    } else {
+      if (!d.start || !d.end) ctx.addIssue({ code: 'custom', path: ['start'], message: 'A timed event needs a start and an end time.' });
+      else if (d.end <= d.start) ctx.addIssue({ code: 'custom', path: ['end'], message: 'The end must be after the start.' });
+    }
+  });
+
+/** A colour-coded calendar the owner made (for example "Writing"). `slot` picks one of six theme colours. */
+export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
+
 const registry: Record<string, z.ZodType> = {
   task: taskSchema,
   note: noteSchema,
@@ -251,6 +313,8 @@ const registry: Record<string, z.ZodType> = {
   storyevent: storyeventSchema,
   case: caseSchema,
   casenote: casenoteSchema,
+  event: eventSchema,
+  calendar: calendarSchema,
   link: linkSchema,
   pref: prefSchema
 };

@@ -1,7 +1,10 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { ROOM_LIST } from '../rooms';
-  import { SHELVES, TIERS } from '../core/schemas';
+  import { SHELVES, TIERS, ValidationError } from '../core/schemas';
+  import { toggleTask } from '../core/tasks';
+  import { clock, dayShort, fromMin, toMin, type Freq } from '../core/planner';
+  import { ENERGIES } from '../core/schemas';
 
   let dlg: HTMLDialogElement;
   let error = $state<string | null>(null);
@@ -16,7 +19,7 @@
   $effect(() => {
     if (rec && !dlg.open) { error = null; dlg.showModal(); }
     if (!rec && dlg?.open) dlg.close();
-    if (rec && loadedFor !== rec.id) { loadedFor = rec.id; tagsText = ((rec.data.tags as string[] | undefined) ?? []).join(', '); stepDraft = ''; }
+    if (rec && loadedFor !== rec.id) { loadedFor = rec.id; tagsText = ((rec.data.tags as string[] | undefined) ?? []).join(', '); stepDraft = ''; loadRepeat(); }
   });
 
   /** Edits save automatically a moment after you stop typing, and immediately when you leave the field or close. */
@@ -32,7 +35,49 @@
     const p = pending;
     pending = {};
     try { app.store.update(rec.id, p); error = null; }
-    catch (e) { error = rec.type === 'task' ? 'A task needs a title, so that change was not saved.' : (e as Error).message; }
+    catch (e) {
+      if (e instanceof ValidationError) {
+        const msgs = e.issues.map((i) => i.replace(/^[\w.[\]]+: /, ''));
+        error = rec.type === 'task' && e.issues.some((i) => i.startsWith('title')) ? 'A task needs a title, so that change was not saved.' : `${msgs.join(' ')} That change was not saved.`;
+      } else error = (e as Error).message;
+      loadRepeat();
+    }
+  }
+  // ---- planning fields (Planner)
+  let rFreq = $state<'none' | Freq>('none');
+  let rInt = $state(1);
+  let rUntil = $state('');
+  function loadRepeat() {
+    const r = rec?.data.repeat as { freq: Freq; interval?: number; until?: string | null } | null | undefined;
+    rFreq = r?.freq ?? 'none'; rInt = r?.interval ?? 1; rUntil = r?.until ?? '';
+  }
+  function saveRepeat() {
+    change({ repeat: rFreq === 'none' ? null : { freq: rFreq, interval: Math.max(1, Math.min(99, Math.round(rInt) || 1)), until: rUntil || null } }, true);
+  }
+  function setPlanDay(v: string) { change(v ? { plan_day: v } : { plan_day: null, plan_start: null }, true); }
+  function tick() {
+    if (!rec) return;
+    flush();
+    const r = toggleTask(app.store, rec, app.todayIso);
+    if (r.next) app.toast(`Done. The next one is planned for ${dayShort(r.next)}.`, true);
+  }
+  /** Make a calendar event from the task's planned day and time. The task is kept, ticked off, and linked to the event. */
+  function toEvent() {
+    if (!rec) return;
+    flush();
+    const d = rec.data as Record<string, any>;
+    if (!d.plan_day) { error = 'Choose a planned day first. The event takes its day and time from it.'; return; }
+    const id = crypto.randomUUID();
+    const data: Record<string, unknown> = { title: d.title, day: d.plan_day, notes: d.notes ?? '' };
+    if (d.plan_start) {
+      const s = Math.min(toMin(d.plan_start), 1439 - 15);
+      data.all_day = false; data.start = clock(s); data.end = fromMin(Math.min(1439, s + (d.minutes ?? 60)));
+    } else data.all_day = true;
+    try {
+      app.store.transaction('Turn task into event', { create: [{ type: 'event', data, id }], update: [{ id: rec.id, patch: { done_at: new Date().toISOString(), converted_to: id } }] });
+      app.openRecordId = null;
+      app.toast('Turned into an event in the Planner.', true);
+    } catch (e) { error = e instanceof ValidationError ? e.issues.map((i) => i.replace(/^[\w.[\]]+: /, '')).join(' ') : (e as Error).message; }
   }
   function close() { flush(); app.openRecordId = null; }
   function remove() {
@@ -89,6 +134,34 @@
             <input id="t-min" type="number" min="1" max="1440" value={rec.data.minutes ?? ''} onchange={(e) => change({ minutes: e.currentTarget.value ? Number(e.currentTarget.value) : null }, true)} /></div>
         </div>
         <fieldset>
+          <legend>Planning</legend>
+          <p class="muted small">Optional. A planned day puts the task in the Planner. A deadline is a date it must be done by, and does not plan time.</p>
+          <div class="grid">
+            <div><label for="t-pday">Planned day</label>
+              <input id="t-pday" type="date" value={rec.data.plan_day ?? ''} onchange={(e) => setPlanDay(e.currentTarget.value)} /></div>
+            <div><label for="t-pstart">Start time</label>
+              <input id="t-pstart" type="time" disabled={!rec.data.plan_day} value={rec.data.plan_start ?? ''} onchange={(e) => change({ plan_start: e.currentTarget.value || null }, true)} /></div>
+            <div><label for="t-due">Deadline</label>
+              <input id="t-due" type="date" value={rec.data.due ?? ''} onchange={(e) => change({ due: e.currentTarget.value || null }, true)} /></div>
+            <div><label for="t-energy">Energy it takes</label>
+              <select id="t-energy" value={rec.data.energy ?? ''} onchange={(e) => change({ energy: e.currentTarget.value || null }, true)}>
+                <option value="">Not said</option>{#each ENERGIES as en}<option value={en}>{en === 'low' ? 'Low' : en === 'medium' ? 'Medium' : 'High'}</option>{/each}
+              </select></div>
+          </div>
+          <div class="grid">
+            <div><label for="t-rep">Repeat</label>
+              <select id="t-rep" bind:value={rFreq} onchange={saveRepeat}>
+                <option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option>
+              </select></div>
+            {#if rFreq !== 'none'}
+              <div><label for="t-rint">Every how many?</label><input id="t-rint" type="number" min="1" max="99" bind:value={rInt} onchange={saveRepeat} /></div>
+              <div><label for="t-runtil">Until (optional)</label><input id="t-runtil" type="date" bind:value={rUntil} onchange={saveRepeat} /></div>
+            {/if}
+          </div>
+          {#if rFreq !== 'none'}<p class="muted small">When you tick it, the next one appears on its day. Nothing piles up if you are late.</p>{/if}
+          <div class="row"><button class="btn" onclick={toEvent}>Turn into an event</button></div>
+        </fieldset>
+        <fieldset>
           <legend>Steps</legend>
           {#each (rec.data.steps as { text: string; done: boolean }[] | undefined) ?? [] as s, i}
             <div class="step">
@@ -121,6 +194,7 @@
 
       <div class="foot">
         <span class="muted small">Saved automatically.</span>
+        {#if rec.type === 'task' && !rec.deleted_at}<button class="btn" onclick={tick}>{rec.data.done_at ? 'Reopen' : 'Mark as done'}</button>{/if}
         {#if !rec.deleted_at}<button class="btn danger" onclick={remove}>Delete</button>{/if}
       </div>
     </div>

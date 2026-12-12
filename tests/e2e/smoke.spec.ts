@@ -1232,6 +1232,7 @@ test('study: starting a case needs only a few words; a pasted list becomes a che
   await expect(page.getByRole('button', { name: /First paper: Have it/ })).toBeVisible();
   await page.getByRole('button', { name: /First paper: Have it/ }).click();
   await expect(page.getByText('1 of 3 sent')).toBeVisible();
+  await page.waitForTimeout(500); // let the device-storage write finish before reloading (a reload within a few milliseconds of an edit can beat it)
   await page.reload();
   await expect(page.getByText('1 of 3 sent')).toBeVisible();
   await page.getByRole('button', { name: /First paper: Sent/ }).click();
@@ -1441,5 +1442,230 @@ for (const w of [390, 820, 1440]) {
     expect(await over()).toBeLessThanOrEqual(0);
     await page.goto('/#today');
     expect(await over()).toBeLessThanOrEqual(0);
+  });
+}
+
+// ---------------- the Planner ----------------
+type SeedRec = { id: string; type: string; data: Record<string, unknown> };
+/** Fill the app with records by restoring a backup file, the same way a person would. */
+async function seed(page: Page, records: SeedRec[]) {
+  const now = new Date().toISOString();
+  const file = { format: 'ines-backup', version: 1, schema: 1, exportedAt: now, app: 'test', counts: {}, records: records.map((r) => ({ ...r, schema: 1, rev: 1, created_at: now, updated_at: now, deleted_at: null })) };
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.locator('#bk-file').setInputFiles({ name: 'seed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await page.getByRole('button', { name: 'Restore into my data' }).click();
+  await expect(page.getByText(/Restored \d+ records?/)).toBeVisible();
+}
+const timed = (id: string, title: string, day: string, start: string, end: string, extra: Record<string, unknown> = {}): SeedRec => ({ id, type: 'event', data: { title, day, all_day: false, start, end, tz: 'Europe/Paris', ...extra } });
+async function newEvent(page: Page, f: { name: string; date: string; from?: string; to?: string; where?: string }) {
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'New event' });
+  await dlg.getByLabel('Name', { exact: true }).fill(f.name);
+  await dlg.getByLabel('Date', { exact: true }).fill(f.date);
+  if (f.from) await dlg.getByLabel('From', { exact: true }).fill(f.from);
+  if (f.to) await dlg.getByLabel('To', { exact: true }).fill(f.to);
+  if (f.where) await dlg.getByLabel('Where', { exact: true }).fill(f.where);
+  return dlg;
+}
+
+test('planner: add an event, find it in every view, edit it, delete it and undo', async ({ page }) => {
+  await open(page);
+  await page.goto('/#planner/day');
+  const today = parisToday();
+  const dlg = await newEvent(page, { name: 'Dentist', date: today, from: '09:30', to: '10:15', where: 'Rue Example' });
+  await dlg.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Dentist, 09:30–10:15' })).toBeVisible();
+  await page.reload(); // it is saved on this device
+  await expect(page.getByRole('button', { name: 'Dentist, 09:30–10:15' })).toBeVisible();
+  await page.getByRole('link', { name: 'Week', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Dentist, 09:30–10:15' })).toBeVisible();
+  await page.getByRole('link', { name: 'Month', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Dentist', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+  await page.getByRole('button', { name: 'Dentist', exact: true }).click();
+  const ed = page.getByRole('dialog', { name: 'Event' });
+  await ed.getByLabel('Name', { exact: true }).fill('Dentist (new time)');
+  await ed.getByLabel('From', { exact: true }).fill('11:00');
+  await expect(ed.getByLabel('To', { exact: true })).toHaveValue('11:45'); // moving the start keeps the length
+  await ed.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Dentist (new time)', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Dentist (new time)', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Event' }).getByRole('button', { name: 'Delete…' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(page.getByRole('button', { name: 'Dentist (new time)', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: 'Dentist (new time)', exact: true })).toBeVisible();
+});
+
+test('planner: an event that ends before it starts is refused with a plain message, and nothing is saved', async ({ page }) => {
+  await open(page);
+  await page.goto('/#planner/day');
+  const dlg = await newEvent(page, { name: 'Backwards', date: parisToday(), from: '10:00', to: '09:00' });
+  await dlg.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('end must be after the start');
+  await dlg.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Backwards/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  await page.getByRole('dialog', { name: 'New event' }).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'New event' }).getByRole('alert')).toContainText('short name');
+});
+
+test('planner: a weekly event can be changed or skipped for one date without touching the others', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [timed('ev1', 'Weekly call', today, '16:00', '16:30', { repeat: { freq: 'weekly', interval: 1 } })]);
+  const next = shiftDay(today, 7);
+  await page.goto(`/#planner/day/${next}`);
+  await page.getByRole('button', { name: 'Weekly call, 16:00–16:30' }).click();
+  const ed = page.getByRole('dialog', { name: 'Event' });
+  await expect(ed.getByText(/This event repeats \(Every week\)/)).toBeVisible();
+  await ed.getByLabel('Name', { exact: true }).fill('Weekly call (long)');
+  await ed.getByLabel('To', { exact: true }).fill('17:30');
+  await ed.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Weekly call (long), 16:00–17:30' })).toBeVisible();
+  await page.goto(`/#planner/day/${today}`);
+  await expect(page.getByRole('button', { name: 'Weekly call, 16:00–16:30' })).toBeVisible(); // the first one is untouched
+  await page.goto(`/#planner/day/${shiftDay(today, 14)}`);
+  await expect(page.getByRole('button', { name: 'Weekly call, 16:00–16:30' })).toBeVisible(); // and so is the third
+  await page.getByRole('button', { name: 'Weekly call, 16:00–16:30' }).click();
+  await page.getByRole('button', { name: 'Skip this date' }).click();
+  await expect(page.getByRole('button', { name: 'Weekly call, 16:00–16:30' })).toHaveCount(0);
+  await page.goto(`/#planner/day/${shiftDay(today, 21)}`);
+  await expect(page.getByRole('button', { name: 'Weekly call, 16:00–16:30' })).toBeVisible(); // a skipped date does not end the series
+});
+
+test('planner: give an unscheduled task a time, see it in the day, and tick a repeating task', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    { id: 'tk1', type: 'task', data: { title: 'Sort the post', shelf: 'like', tier: 'normal', minutes: 20 } },
+    { id: 'tk2', type: 'task', data: { title: 'Water the plants', shelf: 'like', tier: 'normal', plan_day: today, repeat: { freq: 'daily', interval: 1 } } }
+  ]);
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('heading', { name: 'Not scheduled' })).toBeVisible();
+  await page.getByRole('button', { name: 'Give it a time…' }).click();
+  const pop = page.getByRole('group', { name: 'Choose a time for Sort the post' });
+  await pop.getByLabel('Another day').fill(today);
+  await pop.getByLabel('Time (optional)').fill('14:00');
+  await pop.getByRole('button', { name: 'Set', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Task: Sort the post, 14:00–14:20' })).toBeVisible();
+  await expect(page.getByRole('list').getByText('Sort the post')).toHaveCount(0); // it left the unscheduled list
+  // tick the repeating task from Today: the next one is made, one Undo takes back both
+  await page.goto('/#today');
+  await page.getByRole('button', { name: /Mark "Water the plants" done/ }).click();
+  await expect(page.getByText(/The next one is planned for/)).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.goto(`/#planner/day/${shiftDay(today, 1)}`);
+  await expect(page.getByRole('button', { name: /Task: Water the plants/ })).toHaveCount(0);
+});
+
+test('planner: turn a task into an event', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'tk1', type: 'task', data: { title: 'Call the bank', shelf: 'like', tier: 'normal', plan_day: today, plan_start: '15:00', minutes: 30 } }]);
+  await page.goto('/#planner/day');
+  await page.getByRole('button', { name: 'Task: Call the bank, 15:00–15:30' }).click();
+  await page.getByRole('button', { name: 'Turn into an event' }).click();
+  await expect(page.getByRole('button', { name: 'Call the bank, 15:00–15:30', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Task: Call the bank/ })).toHaveCount(0); // the task is kept, ticked off and linked, not shown twice
+});
+
+test('planner: in Recovery appointments stay and heavier tasks rest, with nothing changed', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    timed('ev1', 'Doctor', today, '10:00', '11:00'),
+    { id: 'a', type: 'task', data: { title: 'Light thing', shelf: 'like', tier: 'recovery', plan_day: today, plan_start: '12:00', minutes: 15 } },
+    { id: 'b', type: 'task', data: { title: 'Usual thing', shelf: 'like', tier: 'normal', plan_day: today, plan_start: '13:00', minutes: 60 } }
+  ]);
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('button', { name: 'Task: Usual thing, 13:00–14:00' })).toBeVisible();
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await page.goto('/#planner/day');
+  await expect(page.getByText(/Recovery day: appointments and the lightest tasks only/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Doctor, 10:00–11:00' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Task: Light thing, 12:00–12:15' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Usual thing/ })).toHaveCount(0);
+  await expect(page.getByText(/1 planned task is resting/)).toBeVisible();
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('button', { name: 'Task: Usual thing, 13:00–14:00' })).toBeVisible(); // it was never changed
+});
+
+test('planner: calendars colour events and can be hidden without deleting anything', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    { id: 'c1', type: 'calendar', data: { name: 'Writing', slot: 0 } },
+    timed('ev1', 'Writing session', today, '09:00', '10:00', { calendar: 'c1' }),
+    timed('ev2', 'No calendar event', today, '11:00', '12:00')
+  ]);
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toBeVisible();
+  await page.getByRole('group', { name: 'Show or hide calendars' }).getByRole('button', { name: 'Writing' }).click();
+  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'No calendar event, 11:00–12:00' })).toBeVisible();
+  await page.getByRole('group', { name: 'Show or hide calendars' }).getByRole('button', { name: 'Writing' }).click();
+  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toBeVisible();
+  await page.getByText('Calendars (1)').click();
+  await page.getByLabel('New calendar', { exact: true }).fill('Friends');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Show or hide calendars' }).getByRole('button', { name: 'Friends' })).toBeVisible();
+});
+
+test('planner: Today shows the day\'s events, and search opens an event', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [timed('ev1', 'Hairdresser', today, '14:00', '15:00', { where: 'Rue Example' })]);
+  await page.goto('/#today');
+  await expect(page.getByRole('heading', { name: 'Today’s events' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Hairdresser/ })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('hairdre');
+  await page.getByRole('option', { name: /Hairdresser/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Event' }).getByLabel('Name', { exact: true })).toHaveValue('Hairdresser');
+});
+
+test('planner: Study dates appear as read-only reminders that open their case', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'cs1', type: 'case', data: { org: 'Example office', subject: 'Renewal', turn: 'me', deadline: shiftDay(today, 2) } }]);
+  await page.goto(`/#planner/day/${shiftDay(today, 2)}`);
+  await page.getByRole('link', { name: /Deadline: Example office · Renewal/ }).click();
+  await expect(page).toHaveURL(/#study\/cs1/);
+});
+
+test('planner: drag an unscheduled task onto the day', async ({ page }) => {
+  await open(page);
+  await seed(page, [{ id: 'tk1', type: 'task', data: { title: 'Drag me', shelf: 'like', tier: 'normal', minutes: 30 } }]);
+  await page.goto('/#planner/day');
+  const col = page.locator('.col').first();
+  await page.getByRole('listitem').filter({ hasText: 'Drag me' }).dragTo(col, { targetPosition: { x: 80, y: 46 * 3 + 5 } }); // about 10:00 on a 07:00 to 21:00 day
+  await expect(page.getByRole('button', { name: /^Task: Drag me, \d\d:\d\d–\d\d:\d\d$/ })).toBeVisible();
+});
+
+for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1280, height: 900 }]] as const) {
+  test(`planner: no sideways scrolling in any view at ${name} width, with many events and very long text`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page);
+    const today = parisToday();
+    const long = 'A very long title that goes on and on without any sensible place to stop ' + 'x'.repeat(60);
+    const recs: SeedRec[] = [{ id: 'c1', type: 'calendar', data: { name: 'Calendar with a rather long name indeed', slot: 3 } }];
+    for (let i = 0; i < 40; i++) recs.push(timed(`e${i}`, `${long} ${i}`, shiftDay(today, i % 6), `${String(8 + (i % 10)).padStart(2, '0')}:00`, `${String(9 + (i % 10)).padStart(2, '0')}:30`, { calendar: 'c1', where: long }));
+    for (let i = 0; i < 12; i++) recs.push({ id: `t${i}`, type: 'task', data: { title: `${long} task ${i}`, shelf: 'like', tier: 'normal', minutes: 10 } });
+    await seed(page, recs);
+    for (const v of ['day', 'week', 'month', 'agenda']) {
+      await page.goto(`/#planner/${v}/${today}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, `${v} overflows`).toBeLessThanOrEqual(0);
+    }
+    await page.goto('/#planner/day');
+    await page.getByRole('button', { name: 'New event', exact: true }).click();
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, 'the editor overflows').toBeLessThanOrEqual(0);
   });
 }

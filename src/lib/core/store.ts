@@ -97,6 +97,26 @@ export class Store {
     return rec;
   }
 
+  /** Several changes that are validated together, saved together and undone together (for example: tick a task and create its next copy). */
+  transaction(label: string, ops: { update?: { id: string; patch: Record<string, unknown> }[]; create?: { type: string; data: Record<string, unknown>; id?: string }[] }): LocalRec[] {
+    const t = this.now();
+    const before: UndoEntry['before'] = [];
+    const out: LocalRec[] = [];
+    for (const u of ops.update ?? []) {
+      const cur = this.must(u.id);
+      before.push({ id: u.id, rec: cur });
+      out.push({ ...cur, data: validate(cur.type, { ...cur.data, ...u.patch }), updated_at: t, dirty: 1 });
+    }
+    for (const c of ops.create ?? []) {
+      const rec: LocalRec = { id: c.id ?? this.uuid(), type: c.type, data: validate(c.type, c.data), schema: targetVersion(c.type), rev: 0, created_at: t, updated_at: t, deleted_at: null, dirty: 1 };
+      before.push({ id: rec.id, rec: null });
+      out.push(rec);
+    }
+    this.pushUndo(label, before);
+    this.commit(out);
+    return out;
+  }
+
   /** `label: null` = do not add to the undo history (used for preferences). */
   update(id: string, patch: Record<string, unknown>, label?: string | null): LocalRec {
     const cur = this.must(id);

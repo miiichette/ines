@@ -1,5 +1,6 @@
 import { checkTokens } from './contrast';
 import { applyStageColors } from './stages';
+import { applyCalendarColors } from './calendars';
 
 export interface Tokens {
   pageBg: string;
@@ -81,6 +82,7 @@ export function applyAtmosphere(a: Atmosphere, root: HTMLElement = document.docu
   set('--accent', t.accent); set('--accent-ink', t.accentInk); set('--soft', t.soft); set('--shut', t.shutBg); set('--link', t.link); set('--room-ink', t.roomInk);
   t.tints.forEach((c, i) => set(`--tint-${i}`, c));
   applyStageColors(a.dark, root);
+  applyCalendarColors(a.dark, root);
   root.style.colorScheme = a.dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.pageBg);
 }

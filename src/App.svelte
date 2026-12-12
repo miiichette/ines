@@ -11,8 +11,9 @@
   import RecordDialog from './lib/ui/RecordDialog.svelte';
   import Writing from './lib/ui/Writing.svelte';
   import Study from './lib/ui/Study.svelte';
+  import Planner from './lib/ui/Planner.svelte';
 
-  const ROUTES = ['today', 'inbox', 'writing', 'study', 'settings'] as const;
+  const ROUTES = ['today', 'planner', 'inbox', 'writing', 'study', 'settings'] as const;
   const parse = () => {
     const h = location.hash.slice(1);
     const [base = '', ...rest] = h.split('/');
@@ -28,7 +29,7 @@
   function keys(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); app.paletteOpen = true; }
   }
-  const NAV: [string, string][] = [['today', 'Today'], ['writing', 'Writing'], ['study', 'Study'], ['inbox', 'Inbox'], ['settings', 'Settings']];
+  const NAV: [string, string][] = [['today', 'Today'], ['planner', 'Planner'], ['writing', 'Writing'], ['study', 'Study'], ['inbox', 'Inbox'], ['settings', 'Settings']];
   const unsaved = $derived(app.dirtyCount > 0 || app.saving);
   function leaving(e: BeforeUnloadEvent) { if (app.store && app.store.saving) e.preventDefault(); }
 </script>
@@ -58,7 +59,7 @@
     </div>
   </header>
   <main id="main-content" class="shell" tabindex="-1">
-    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else}<Today />{/if}
+    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else if route === 'planner'}<Planner sub={nav.sub} />{:else}<Today />{/if}
   </main>
   <button class="fab btn primary" onclick={() => (app.captureOpen = true)}>Capture</button>
   <Capture />
@@ -83,8 +84,7 @@
     kbd { display: none; }
     .find { padding: 0 0.8rem; }
     nav { order: 3; width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
-    nav a { padding: 0 0.3rem; }
-    nav a { justify-content: center; }
+    nav a { padding: 0 0.1rem; font-size: 0.9rem; min-width: 0; justify-content: center; }
     .shell { padding-top: 1rem; }
   }
   .shell { max-width: 76rem; margin: 0 auto; padding: 1.6rem clamp(1rem, 4vw, 2.5rem) 7rem; outline: none; }

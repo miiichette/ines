@@ -113,3 +113,21 @@ export function sortHistory<R extends { data: { date?: string }; created_at: str
 export function lastContact(notes: { data: { date?: string } }[]): string | null {
   return notes.map((n) => n.data.date).filter((x): x is string => !!x).sort().pop() ?? null;
 }
+
+export interface StudyDate { date: string; label: string; room: string; href: string }
+/** Dates from the Study to show in the Planner, as read-only reminders. Only dates the owner typed. In Recovery only hard deadlines. */
+export function studyDates<T extends CaseLike>(rows: Row<T>[], mode: 'recovery' | 'normal' | 'high'): StudyDate[] {
+  const out: StudyDate[] = [];
+  for (const r of rows) {
+    const d = r.data;
+    const turn = turnOf(d);
+    if (turn === 'done') continue;
+    const title = [d.org, d.subject].filter(Boolean).join(' · ') || 'A case';
+    const href = `#study/${r.id}`;
+    if (d.deadline) out.push({ date: d.deadline, label: `Deadline: ${title}`, room: 'From the Study', href });
+    if (mode === 'recovery') continue;
+    if (turn === 'me' && d.next_due) out.push({ date: d.next_due, label: `Do by: ${d.next ? d.next : title}`, room: 'From the Study', href });
+    if (turn === 'them' && d.ask_again) out.push({ date: d.ask_again, label: `Ask again: ${title}`, room: 'From the Study', href });
+  }
+  return out;
+}

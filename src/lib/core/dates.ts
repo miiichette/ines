@@ -15,3 +15,10 @@ export function parisDateOfStamp(stamp: string | null | undefined): string {
   const d = new Date(stamp);
   return Number.isNaN(d.getTime()) ? '' : parisDate(d);
 }
+
+/** Minutes since midnight on the Paris clock (0 to 1439). */
+export function parisMinutes(d: Date): number {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return (get('hour') % 24) * 60 + get('minute');
+}

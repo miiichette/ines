@@ -55,3 +55,23 @@ describe('chapter stage colours', () => {
     for (const dark of [true, false]) expect(new Set(Object.values(stageColors(dark))).size).toBe(STAGES.length);
   });
 });
+
+import { CAL_SLOTS, calendarColors } from '../src/lib/theme/calendars';
+
+describe('calendar colours', () => {
+  for (const a of BUILTIN) {
+    it(`${a.name}: every calendar colour is clearly visible (3:1) on the page and on cards`, () => {
+      const c = calendarColors(a.dark);
+      expect(c).toHaveLength(CAL_SLOTS);
+      const bad = c.flatMap((col, i) => [['page', a.tokens.pageBg], ['card', a.tokens.surface]].map(([n, bg]) => ({ i, n, r: ratio(col, bg!) }))).filter((x) => x.r < 3);
+      expect(bad).toEqual([]);
+    });
+    it(`${a.name}: text stays readable (4.5:1) on a block tinted with each calendar colour`, () => {
+      const bad = calendarColors(a.dark).map((col, i) => ({ i, r: ratio(a.tokens.ink, mix(col, a.tokens.pageBg, 0.2)) })).filter((x) => x.r < 4.5);
+      expect(bad).toEqual([]);
+    });
+  }
+  it('the six colours are distinct in both sets', () => {
+    for (const dark of [true, false]) expect(new Set(calendarColors(dark)).size).toBe(CAL_SLOTS);
+  });
+});

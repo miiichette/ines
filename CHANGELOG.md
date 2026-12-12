@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0
+
+- **The Planner, a new page** (top menu, and "Open the Planner" on Today). Four views: **Day** (a timeline), **Week** (seven columns, Monday first), **Month** and **Agenda** (a plain list of the next 14 days). Arrows and "Today" move through time. The view you chose is remembered on each device.
+- **This version does not use Google Calendar.** Everything you add lives in Inès, on your own devices through your own database, and the Planner says so. Two-way Google Calendar sync is the next version (0.3.1). It will explain the permission it needs before asking for it.
+- **Events:** all-day or timed, several days for all-day ones, a place, notes, and an optional calendar. Times are Paris wall-clock times; all-day events are plain dates, so they cannot slide to the day before or after. Deleting an event asks for confirmation and sends it to the recycle bin; Undo takes it back.
+- **Repeating events:** every day, week, month or year, every N, with an optional end date. A monthly event on the 31st (or a yearly one on 29 February) is skipped in months or years that lack the date, not moved. For one date you can **change this one only** (name, time, place, notes, or move it to another day) or **skip this date**, and the rest of the series is untouched.
+- **Calendars:** make your own colour-coded calendars (for example "Writing"), six colours, each with a name so colour is never the only signal. Show or hide a calendar with one tap; hiding only hides it here. An event with no calendar always shows.
+- **Tasks in the Planner:** a task can have a **planned day** and an optional **start time** (a time block, shown with a dashed outline so it is never mistaken for an appointment), a **deadline**, an **energy** level you set yourself, and a **repeat**. "Not scheduled" lists tasks without a day, filterable by low energy or 10 minutes or less (only what you typed yourself, never a guess). **Give it a time** offers the first free gap today or tomorrow, or a day and time you choose. On a computer you can also drag a task onto a day.
+- **Repeating tasks do not pile up.** Ticking one makes the next copy, planned for the next date after today, and hides it from Today until then. Both changes undo together. If you are late, there is one next copy, not a backlog.
+- **Dates that have passed** (in the Agenda) lists open tasks whose planned day or deadline is behind you, in neutral words. Nothing is changed; each has "Today" and "Tomorrow" buttons to move it.
+- **Turn a task into an event** (in the task editor): the event takes the task's planned day and time; the task is kept, ticked and linked, so it is not shown twice. Undo takes both back.
+- **Recovery:** appointments always show. Tasks above the energy of the day are hidden, counted ("1 planned task is resting") and never moved or changed; they return when the mode changes. A **Today's events** card appears on Today in every mode when you have events.
+- **Study dates appear as read-only reminders** (deadlines, next-step dates, ask-again dates you typed yourself). They open the case. In Recovery only hard deadlines show.
+- Search (Ctrl/Cmd+K) finds events and opens them. "Go to the Planner" is a command.
+- **Mark as done** and **Reopen** are now in the task editor, which also gained the planning fields.
+- Behind the scenes: new record types `event` and `calendar`, extra optional task fields, and a store action that saves several records as one undoable step. No database change is needed (the generic records table holds them), so there is no new SQL to run. Old backups load unchanged, and new fields are optional.
+- **Not here yet:** Google Calendar sync, reminders and notifications (0.4), changing one repeating *task* occurrence, task dependencies, subtasks beyond the existing steps, and dragging items that are already on the calendar (use the editor to change a day or time).
+- Phone menu: six items now fit on one row at 390 px.
+
 ## 0.2.13
 
 - **The Study, part 1: administrative cases.** A new **Study** page (in the top menu, and behind the Study door on Today). One case is one procedure with an organisation, such as the CAF, the MDPH, France Travail, the taxes or a bank. A case needs only an organisation or a few words to start.

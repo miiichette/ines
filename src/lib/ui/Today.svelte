@@ -2,6 +2,8 @@
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
+  import { toggleTask } from '../core/tasks';
+  import { clock, dayShort, itemsByDay, type Cal, type EventData } from '../core/planner';
   import { ROOM_LIST, SHELF_ORDER, SHELF_TITLES, roomById, type RoomId } from '../rooms';
 
   const now = new Date();
@@ -64,8 +66,16 @@
     drafts[shelf] = '';
   }
   function toggle(t: TaskRec) {
-    app.store.update(t.id, { done_at: t.data.done_at ? null : new Date().toISOString() }, t.data.done_at ? 'Reopen task' : 'Complete task');
+    const r = toggleTask(app.store, t, app.todayIso);
+    if (r.next) app.toast(`Done. The next one is planned for ${dayShort(r.next)}.`, true);
   }
+  /** Today's events from the Planner. Appointments are essential, so they show in every mode, including Recovery. */
+  const todayEvents = $derived.by(() => {
+    app.tick;
+    const events = app.store.list('event') as unknown as { id: string; data: EventData }[];
+    const calendars = app.store.list('calendar') as unknown as Cal[];
+    return (itemsByDay(app.todayIso, app.todayIso, { events, tasks: [], calendars, todayIso: app.todayIso }).get(app.todayIso) ?? []).filter((i) => i.kind === 'event');
+  });
   function addRoomNote() {
     const text = roomDraft.trim();
     if (!text || !cur) return;
@@ -226,6 +236,17 @@
           <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day. Nothing was changed.</p>
         {/if}
       </div>
+      {#if todayEvents.length}
+        <div class="card studycard" aria-labelledby="ev-today-h">
+          <div class="head"><h2 id="ev-today-h">Today’s events</h2><a href={`#planner/day/${app.todayIso}`} class="small">Open the Planner</a></div>
+          <ul class="sdue">
+            {#each todayEvents.slice(0, 6) as i (i.key)}
+              <li><a href={`#planner/day/${app.todayIso}/${i.id}`}><span class="stitle">{i.title}</span><span class="muted small">{i.allDay ? 'All day' : `${clock(i.start ?? 0)}–${clock(i.end ?? 0)}`}{i.where ? ` · ${i.where}` : ''}</span></a></li>
+            {/each}
+          </ul>
+          {#if todayEvents.length > 6}<p class="muted small">and {todayEvents.length - 6} more in the Planner</p>{/if}
+        </div>
+      {/if}
       {#if studyDue.length}
         <div class="card studycard" aria-labelledby="study-due-h">
           <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
