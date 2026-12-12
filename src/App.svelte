@@ -12,6 +12,8 @@
   import Writing from './lib/ui/Writing.svelte';
   import Study from './lib/ui/Study.svelte';
   import Planner from './lib/ui/Planner.svelte';
+  import Focus from './lib/ui/Focus.svelte';
+  import { focus } from './lib/ui/focusState.svelte';
 
   const ROUTES = ['today', 'planner', 'inbox', 'writing', 'study', 'settings'] as const;
   const parse = () => {
@@ -30,6 +32,9 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); app.paletteOpen = true; }
   }
   const NAV: [string, string][] = [['today', 'Today'], ['planner', 'Planner'], ['writing', 'Writing'], ['study', 'Study'], ['inbox', 'Inbox'], ['settings', 'Settings']];
+  // pick up a focus that a closed page left behind, once the records are loaded
+  let resumed = false;
+  $effect(() => { if (app.phase === 'ready' && !resumed) { resumed = true; focus.resume(); } });
   const unsaved = $derived(app.dirtyCount > 0 || app.saving);
   function leaving(e: BeforeUnloadEvent) { if (app.store && app.store.saving) e.preventDefault(); }
 </script>
@@ -65,6 +70,7 @@
   <Capture />
   <Palette />
   <RecordDialog />
+  <Focus />
 {/if}
 <Toasts />
 

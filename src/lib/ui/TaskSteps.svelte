@@ -6,6 +6,7 @@
     type Size, type Step
   } from '../core/breakdown';
   import { copyText } from './clipboard';
+  import { focus } from './focusState.svelte';
 
   let { id }: { id: string } = $props();
 
@@ -58,6 +59,12 @@
     if (!m.added) { note = m.duplicates ? 'That step is already in the list.' : `A task can hold ${MAX_STEPS} steps. Split this one into two tasks if it needs more.`; return; }
     save(m.steps); draft = '';
   }
+  /** Close this window and open the focus window on one step, or on the whole task when there is none to pick. */
+  function startFocus(step: number | null) {
+    const taskId = id; // read it first: closing the window removes the record this prop comes from
+    app.openRecordId = null;
+    focus.begin(taskId, step);
+  }
   function toggle(i: number) { save(steps.map((s, j) => (j === i ? { ...s, done: !s.done } : s))); }
   function remove(i: number) { save(steps.filter((_, j) => j !== i)); }
   function setSize(i: number, v: string) {
@@ -90,7 +97,7 @@
     const title = (tplName.trim() || String(rec?.data.title ?? '')).trim();
     if (!title || !steps.length) return;
     try {
-      app.store.create('steptemplate', { title, steps: steps.map(({ done: _d, ...s }) => s) }, { label: `Template ${title}` });
+      app.store.create('steptemplate', { title, steps: steps.map(({ done: _d, took: _t, ...s }) => s) }, { label: `Template ${title}` });
       tplName = '';
       app.toast(`Saved “${title}” as a template`);
     } catch (e) { note = (e as Error).message; }
@@ -111,6 +118,9 @@
   {#each steps as s, i (i)}
     <div class="step">
       <label class="chk"><input type="checkbox" checked={s.done} onchange={() => toggle(i)} /> <span class:done={s.done}>{s.text}</span></label>
+      {#if !s.done && s.kind !== 'wait'}
+        <button class="linkbtn go" aria-label={`Start a timer for step ${s.text}`} onclick={() => startFocus(i)}>Start</button>
+      {/if}
       <span class="side">
         {#if s.kind && s.kind !== 'do'}<span class="tag" data-kind={s.kind}>{KIND_LABEL[s.kind]}</span>{/if}
         {#if s.kind !== 'wait'}
@@ -123,6 +133,9 @@
       </span>
     </div>
   {/each}
+  {#if !rec?.data.done_at && !steps.some((s) => !s.done && s.kind !== 'wait')}
+    <div class="row"><button class="btn" onclick={() => startFocus(null)}>Start a timer for the whole task</button></div>
+  {/if}
   <form class="addstep" onsubmit={(e) => { e.preventDefault(); add(); }}>
     <label class="sr" for="t-step">New step</label>
     <input id="t-step" type="text" maxlength="300" placeholder="Add a small step" bind:value={draft} />
@@ -192,11 +205,12 @@
   fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 1rem; display: grid; gap: 0.4rem; min-width: 0; }
   legend { padding: 0 0.4rem; font-weight: 500; }
   .step { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
-  .chk { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 400; flex: 1 1 14rem; min-width: 0; }
+  .chk { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 400; flex: 1 1 12rem; min-width: 0; }
   .chk span { overflow-wrap: anywhere; }
   .chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); flex: none; }
   .done { text-decoration: line-through; color: var(--muted); }
   .side { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .go { flex: none; }
   .size { width: auto; min-height: 44px; font-size: 0.9rem; }
   .tag { font-size: 0.78rem; border: 1px solid var(--line); border-radius: 999px; padding: 0.1rem 0.55rem; color: var(--text); background: var(--soft); }
   .addstep { display: flex; gap: 0.5rem; flex-wrap: wrap; }

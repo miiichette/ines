@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focus } from './focusState.svelte';
   import { app } from '../app.svelte';
   import { dayLong, monthName, weekdayLong, type PItem } from '../core/planner';
   import { CAPACITY, capacity, duration, hm, lanes, leaveBy, minutesOf, segments, spoken, untilNext, type Mode, type Proposal } from '../core/dayplan';
@@ -68,6 +69,7 @@
     </span>
     {#if i.kind === 'task'}
       <span class="act">
+        {#if !i.done}<button class="btn start" aria-label={`Start a timer for ${i.title}`} onclick={() => focus.beginTask(i.id)}>Start</button>{/if}
         <label class="tick"><input type="checkbox" checked={!!i.done} onchange={() => onTick(i.id)} /><span class="sr">Mark {i.title} done</span><span aria-hidden="true">Done</span></label>
       </span>
     {/if}
@@ -208,7 +210,7 @@
   .meta { display: flex; gap: 0.2rem 0.6rem; flex-wrap: wrap; font-size: 0.88rem; align-items: center; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 0.02rem 0.6rem; font-size: 0.82rem; }
   .leave b { color: var(--ink); }
-  .act { padding-top: 0.2rem; }
+  .act { padding-top: 0.2rem; display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   .tick { display: inline-flex; gap: 0.4rem; align-items: center; min-height: 44px; padding: 0 0.3rem; cursor: pointer; }
   .tick input { width: 1.3rem; height: 1.3rem; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -229,7 +231,8 @@
   @media (max-width: 640px) {
     .item { grid-template-columns: 3rem minmax(0, 1fr); }
     .act { grid-column: 1 / -1; }
-    .tick { width: 100%; justify-content: flex-start; border: 1px solid var(--line); border-radius: 999px; }
+    .start { flex: 1 1 6rem; }
+    .tick { flex: 2 1 8rem; justify-content: flex-start; border: 1px solid var(--line); border-radius: 999px; }
     .num { font-size: 2.6rem; }
   }
 </style>

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.8
+
+**The focus countdown.** One step (or one whole task) at a time, with a timer you can see. Nothing in your data changed, and nothing is timed unless you press Start.
+
+- **Where "Start" is.** On each open step in the task window, next to a task on Today, and next to a task on the Day page. A task with steps starts its first open step (a step you are only waiting on is skipped). A task with no open step can be timed as a whole.
+- **The window.** It shows what you are doing, how long you planned (from the step's size, or your own estimate for the task, or 25 minutes marked as a starting guess), a big countdown, a thin progress bar, and **Start / Pause / Resume**, **Add 10 min** and **Done**. The countdown is quiet: no sound.
+- **When time runs out** it stops by itself at zero and says "Time's up. Need 10 more minutes, or are you done?" Nothing is counted past zero, so a timer you forgot cannot teach Inès that a step took an afternoon. "Add 10 min" carries on.
+- **Closing the window keeps the countdown going.** Escape, the Close button and a click outside only hide it. A small pill at the bottom left shows the time and brings the window back. "Stop without saving" is the only way to throw a run away. The page's tab title shows the time too.
+- **Done** ticks the step, then offers the next one (or, after the last step, asks whether the whole task is done: it never ticks the task by itself). A whole task is ticked the usual way, so a repeating task still plans its next copy.
+- **The real time is saved only if you used the timer for at least a minute.** It is stored on the step (or the task) as whole minutes. It is only for the "learned minutes" step that comes next, it is never shown as a score, and it does not travel to the next copy of a repeating task or to a template.
+- **"I'm stuck"** inside the window pauses the timer, and says so, and opens the same help as on Today. Parking the task from there ends the focus.
+- **Coming back.** If the page is closed or reloaded during a run, it comes back **paused**, with only the time up to its last sign of life counted (closing the page is not working). This lives only on the device you used. What is stored is the task's id and some times, no text, and it is dropped after six hours, or if the task is gone.
+- **Also changed.** The "Stuck?" help is now one shared component. Today's "Next step" skips steps you are only waiting on, to agree with Start (a task with only waiting steps left shows "Waiting: …"). A very long unbroken next step no longer pushes Today sideways on a phone.
+- **Not in this release:** sound, vibration or notifications when time is up (notifications are 0.5), learned minutes (0.4.9), and timing that follows you from one device to another.
+
 ## 0.4.7
 
 **Two fixes in the Planner, and some tidying of its code.** Nothing in your data changed.

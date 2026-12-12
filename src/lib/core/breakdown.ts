@@ -15,6 +15,8 @@ export interface Step {
   size?: Size | null;
   kind?: StepKind | null;
   energy?: Energy | null;
+  /** Minutes it really took with the focus timer (kept for learned minutes later). */
+  took?: number | null;
 }
 
 /** Starting guesses, in minutes. Shown to the owner as guesses. */
@@ -133,7 +135,8 @@ export function mergeSteps(existing: Step[], incoming: Step[]): { steps: Step[];
     if (seen.has(norm(s.text))) { duplicates++; continue; }
     if (steps.length >= MAX_STEPS) { overflow++; continue; }
     seen.add(norm(s.text));
-    steps.push({ ...s, done: false });
+    const { took: _t, ...rest } = s; // how long a step took belongs to that one step, never to a copy
+    steps.push({ ...rest, done: false });
     added++;
   }
   return { steps, added, duplicates, overflow };

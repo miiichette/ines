@@ -21,7 +21,9 @@ const stepSchema = z.object({
   done: z.boolean().default(false),
   size: z.enum(SIZES).nullable().optional(),
   kind: z.enum(STEP_KINDS).nullable().optional(),
-  energy: z.enum(ENERGIES).nullable().optional()
+  energy: z.enum(ENERGIES).nullable().optional(),
+  /** Minutes it really took, saved only when the focus timer was used for at least a minute. */
+  took: z.number().int().min(1).max(600).nullable().optional()
 });
 
 /** "Every `interval` days/weeks/months/years", optionally until a date. Dates come from the series' own start, never from a clock. */
@@ -47,6 +49,8 @@ export const taskSchema = z
     /** Set when the task was turned into a calendar event (the task is kept, ticked off). */
     converted_to: z.string().nullable().optional(),
     minutes: z.number().int().positive().max(1440).nullable().optional(),
+    /** Minutes the whole task really took, saved only when it was done with the focus timer. */
+    took: z.number().int().min(1).max(600).nullable().optional(),
     steps: z.array(stepSchema).max(50).optional(),
     notes: z.string().max(20000).optional()
   })
@@ -142,7 +146,7 @@ export const storyarcSchema = z
 export const steptemplateSchema = z
   .object({
     title: z.string().trim().min(1).max(120),
-    steps: z.array(stepSchema.omit({ done: true })).max(50).default([])
+    steps: z.array(stepSchema.omit({ done: true, took: true })).max(50).default([])
   })
   .loose();
 

@@ -3,6 +3,9 @@
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
   import { toggleTask } from '../core/tasks';
+  import StuckPanel from './StuckPanel.svelte';
+  import { focus } from './focusState.svelte';
+  import { firstOpenStep } from '../core/focus';
   import { clock, dayShort, itemsByDay, type EventData } from '../core/planner';
   import { ROOM_LIST, SHELF_ORDER, SHELF_TITLES, roomById, type RoomId } from '../rooms';
 
@@ -91,61 +94,9 @@
     }
   }
 
-  // ---- "Stuck?" support ----
-  const REASONS: { id: string; label: string; text: string }[] = [
-    { id: 'begin', label: 'I do not know where to begin', text: 'Pick the smallest visible first move, such as opening the file. Nothing else counts yet.' },
-    { id: 'large', label: 'It feels too large', text: 'Write down just the first ten-minute step. Only that step needs to exist today.' },
-    { id: 'info', label: 'I lack information', text: 'Add a "find out" step first and let the rest wait until you know.' },
-    { id: 'tired', label: 'I am exhausted', text: 'Park it until tomorrow. Parking changes nothing else on your desk, and it comes back by itself.' },
-    { id: 'anx', label: 'I am anxious about it', text: 'Write the worst plausible outcome in one line. Then choose: do the first two minutes, ask someone, or let it wait.' },
-    { id: 'wait', label: 'I am waiting for someone', text: 'Move it to "Can wait" so it stops sitting on your desk. It stays visible when you look for it.' },
-    { id: 'switch', label: 'I cannot switch from what I am doing', text: 'Take a five-minute landing: finish your sentence, save, then start this.' }
-  ];
+  // ---- "Stuck?" support lives in StuckPanel.svelte, shared with the focus window ----
   let stuckId = $state<string | null>(null);
-  let reason = $state<string | null>(null);
-  let stepText = $state('');
-  let worry = $state('');
-  let timerLeft = $state(0);
-  let timerHandle: ReturnType<typeof setInterval> | null = null;
-  const stuckTask = $derived(stuckId ? tasks.find((t) => t.id === stuckId) ?? null : null);
-  const reasonObj = $derived(REASONS.find((r) => r.id === reason) ?? null);
-
-  function openStuck(id: string) { stuckId = id; reason = null; stepText = ''; worry = ''; }
-  function closeStuck() { stuckId = null; reason = null; if (timerHandle) clearInterval(timerHandle); timerLeft = 0; }
-  function addStep(text: string) {
-    if (!stuckTask || !text.trim()) return;
-    app.store.update(stuckTask.id, { steps: [...(stuckTask.data.steps ?? []), { text: text.trim(), done: false }] }, 'Add step');
-    stepText = '';
-    app.toast('Step added', true);
-  }
-  function park() {
-    if (!stuckTask) return;
-    app.store.update(stuckTask.id, { parked_until: addDays(app.todayIso, 1) }, 'Park task');
-    app.toast('Parked until tomorrow', true);
-    closeStuck();
-  }
-  function toWaiting() {
-    if (!stuckTask) return;
-    app.store.update(stuckTask.id, { shelf: 'wait' }, 'Move task');
-    app.toast('Moved to Can wait', true);
-    closeStuck();
-  }
-  function saveWorry() {
-    if (!stuckTask || !worry.trim()) return;
-    const prev = stuckTask.data.notes ? stuckTask.data.notes + '\n' : '';
-    app.store.update(stuckTask.id, { notes: `${prev}Worst plausible outcome: ${worry.trim()}` }, 'Add note to task');
-    worry = '';
-    app.toast('Written down', true);
-  }
-  function startTimer() {
-    if (timerHandle) clearInterval(timerHandle);
-    timerLeft = 300;
-    timerHandle = setInterval(() => {
-      timerLeft -= 1;
-      if (timerLeft <= 0 && timerHandle) { clearInterval(timerHandle); timerHandle = null; app.toast('Your landing time is up. Start when you are ready.'); }
-    }, 1000);
-  }
-  const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function openStuck(id: string) { stuckId = id; }
 </script>
 
 <div class="top">
@@ -214,13 +165,14 @@
                 <div class="grow">
                   <button class="title" class:done onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
                   {#if t.data.steps?.length}
-                    {@const next = t.data.steps.find((x) => !x.done)}
-                    {#if next}<span class="muted small">Next step: {next.text}</span>{/if}
+                    {@const ni = firstOpenStep(t.data.steps)}
+                    {@const waiting = ni == null ? t.data.steps.find((x) => !x.done) : null}
+                    {#if ni != null}<span class="muted small nextstep">Next step: {t.data.steps[ni]!.text}</span>{:else if waiting}<span class="muted small nextstep">Waiting: {waiting.text}</span>{/if}
                   {/if}
                 </div>
                 {#if roomById(t.data.room)}<span class="tag muted">{roomById(t.data.room)?.name}</span>{/if}
                 {#if t.data.minutes}<span class="tag muted">{t.data.minutes} min</span>{/if}
-                {#if !done}<button class="linkbtn" onclick={() => openStuck(t.id)}>Stuck?</button>{/if}
+                {#if !done}<button class="linkbtn" aria-label={`Start a timer for ${t.data.title}`} onclick={() => focus.beginTask(t.id)}>Start</button><button class="linkbtn" onclick={() => openStuck(t.id)}>Stuck?</button>{/if}
               </div>
             {/each}
             <form class="add" onsubmit={(e) => { e.preventDefault(); addTask(s.key); }}>
@@ -296,41 +248,7 @@
       {/if}
     {/if}
 
-    {#if stuckTask}
-      <div class="card soft">
-        <div class="head">
-          <h2 class="stuckh">What is in the way of “{stuckTask.data.title}”?</h2>
-          <button class="btn" onclick={closeStuck}>Close</button>
-        </div>
-        <div class="chips">
-          {#each REASONS as r (r.id)}
-            <button class="pill" aria-pressed={reason === r.id} onclick={() => (reason = r.id)}>{r.label}</button>
-          {/each}
-        </div>
-        {#if reasonObj}
-          <p class="lead">{reasonObj.text}</p>
-          {#if reason === 'begin' || reason === 'large' || reason === 'info'}
-            <form class="add" onsubmit={(e) => { e.preventDefault(); addStep(stepText); }}>
-              <label class="sr" for="step">First step</label>
-              <input id="step" type="text" bind:value={stepText} placeholder={reason === 'info' ? 'e.g. Find out what I need' : 'The smallest first step'} />
-              <button class="btn primary" type="submit">Add step</button>
-            </form>
-          {:else if reason === 'tired'}
-            <button class="btn primary" onclick={park}>Park until tomorrow</button>
-          {:else if reason === 'wait'}
-            <button class="btn primary" onclick={toWaiting}>Move to “Can wait”</button>
-          {:else if reason === 'anx'}
-            <form class="add" onsubmit={(e) => { e.preventDefault(); saveWorry(); }}>
-              <label class="sr" for="worry">Worst plausible outcome</label>
-              <input id="worry" type="text" bind:value={worry} placeholder="The worst plausible outcome is…" />
-              <button class="btn primary" type="submit">Write it down</button>
-            </form>
-          {:else if reason === 'switch'}
-            {#if timerLeft > 0}<p class="timer" role="timer">{mmss(timerLeft)}</p>{:else}<button class="btn primary" onclick={startTimer}>Start a 5-minute landing</button>{/if}
-          {/if}
-        {/if}
-      </div>
-    {/if}
+    {#if stuckId}<StuckPanel id={stuckId} onclose={() => (stuckId = null)} />{/if}
   </section>
 </div>
 
@@ -362,6 +280,7 @@
   .shelf { margin-top: 1.1rem; }
   .item { display: flex; align-items: center; gap: 0.25rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .grow { flex: 1 1 10rem; min-width: 0; display: grid; }
+  .nextstep { overflow-wrap: anywhere; }
   .tick { width: 44px; height: 44px; background: none; border: 0; display: grid; place-items: center; }
   .tick span { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 2px solid var(--ink); }
   .tick span.filled { background: var(--ink); }
@@ -380,11 +299,7 @@
   .sdue a { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; border-radius: var(--r-card); border: 1px solid var(--line); border-left: 4px solid var(--accent); color: var(--ink); text-decoration: none; min-height: 44px; overflow-wrap: anywhere; }
   .sdue .stitle { font-weight: 600; }
   .rline { border-bottom: 1px solid var(--line); }
-  .card.soft { background: var(--soft); }
-  .stuckh { font-size: 1.6rem; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
   .go { display: inline-flex; align-items: center; text-decoration: none; }
-  .timer { font-family: var(--display); font-size: 3rem; }
 
   /* Phone layout: today's list first, rooms as a compact row of small arches. */
   @media (max-width: 640px) {

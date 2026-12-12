@@ -1697,7 +1697,7 @@ test('events that came from Google, or sat in a hidden calendar, show like any o
   await expect(dlg.getByLabel('Name', { exact: true })).toBeEnabled(); // no longer read-only
   await expect(dlg.getByText(/Google/)).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /Sand the desk/ }).click();
+  await page.getByRole('button', { name: /^Task: Sand the desk/ }).click();
   await expect(page.getByRole('dialog').getByText(/Google/)).toHaveCount(0);
   await expect(page.getByRole('dialog').getByRole('link', { name: /Google/ })).toHaveCount(0);
 });
@@ -2183,4 +2183,296 @@ test('planner: passed dates are on today\'s list with Today and Tomorrow buttons
   await page.getByRole('link', { name: 'See them on today’s list' }).click();
   await page.getByRole('region', { name: 'Dates that have passed' }).getByRole('button', { name: 'Tomorrow' }).click();
   await expect(page.getByRole('region', { name: 'Dates that have passed' })).toHaveCount(0);
+});
+
+// ---------------------------------------------------------------- the focus countdown (0.4.8)
+async function readBackup(page: Page): Promise<{ records: { id: string; type: string; data: Record<string, any> }[] }> {
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download a backup' }).click()]);
+  return JSON.parse(await (await import('node:fs/promises')).readFile((await dl.path())!, 'utf-8'));
+}
+const clockText = (page: Page) => page.getByRole('dialog', { name: 'Focus' }).getByRole('timer');
+
+test('focus: count down a step from the task window; pause, add time, finish; the real time is saved and the next step is offered', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk1', type: 'task', data: { title: 'Desk make over', shelf: 'like', tier: 'normal', plan_day: today, steps: [
+    { text: 'Sand the top', done: false, size: 'medium' },
+    { text: 'Wait for the glue', done: false, kind: 'wait' },
+    { text: 'Apply varnish', done: false, size: 'short' }
+  ] } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Desk make over', exact: true }).click();
+  await page.getByRole('button', { name: 'Start a timer for step Sand the top' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await expect(dlg).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Task' })).toHaveCount(0); // the task window made room
+  await expect(dlg.getByText('Now · step 1 of 3')).toBeVisible();
+  await expect(dlg.getByRole('heading', { name: 'Sand the top' })).toBeVisible();
+  await expect(dlg.getByText('45 min, a starting guess')).toBeVisible();
+  await expect(clockText(page)).toHaveText('45:00'); // nothing counts until Start
+  await page.clock.fastForward('10:00');
+  await expect(clockText(page)).toHaveText('45:00');
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.fastForward('05:00');
+  await expect(clockText(page)).toHaveText(/^(39:5\d|40:00)$/);
+  await dlg.getByRole('button', { name: 'Pause' }).click();
+  await expect(dlg.getByText('Paused. The time so far is kept.')).toBeVisible();
+  await page.clock.fastForward('30:00'); // half an hour paused costs nothing
+  await expect(clockText(page)).toHaveText(/^(39:5\d|40:00)$/);
+  await dlg.getByRole('button', { name: 'Add 10 min' }).click();
+  await expect(clockText(page)).toHaveText(/^(49:5\d|50:00)$/);
+  await dlg.getByRole('button', { name: 'Resume' }).click();
+  await page.clock.fastForward('03:00');
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  // finished: the step took 8 minutes of counted time (5 + 3, never the pause), and the next real step is offered, skipping "wait"
+  await expect(dlg.getByText('It took about 8 min.')).toBeVisible();
+  await expect(dlg.getByText('Apply varnish')).toBeVisible();
+  await expect(dlg.getByText('Wait for the glue')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const bk = await readBackup(page);
+  const task = bk.records.find((r) => r.id === 'fk1')!;
+  expect(task.data.steps[0]).toMatchObject({ text: 'Sand the top', done: true, took: 8 });
+  expect(task.data.steps[2].took).toBeUndefined();
+  expect(task.data.done_at ?? null).toBeNull(); // ticking a step never ticks the task by itself
+});
+
+test('focus: the next step starts a new countdown; at the last step the task is only ticked if she says so', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk2', type: 'task', data: { title: 'Tidy the desk', shelf: 'like', tier: 'normal', plan_day: today, steps: [
+    { text: 'Clear the top', done: false, size: 'quick' },
+    { text: 'Wipe it', done: false, size: 'quick' }
+  ] } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for Tidy the desk' }).click(); // from Today: the first open step
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await expect(dlg.getByRole('heading', { name: 'Clear the top' })).toBeVisible();
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(dlg.getByText('It took about')).toHaveCount(0); // never started: nothing is saved as a time
+  await dlg.getByRole('button', { name: 'Start the next step' }).click();
+  await expect(dlg.getByRole('heading', { name: 'Wipe it' })).toBeVisible();
+  await expect(clockText(page)).toHaveText('10:00');
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(dlg.getByText('No steps left to do. Is the whole task done?')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Not yet' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Tidy the desk', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mark "Tidy the desk" done/ })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('focus: time\'s up stops the countdown by itself and counts nothing past it; adding time carries on; a whole task is finished and saved', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk3', type: 'task', data: { title: 'Reply to the letter', shelf: 'like', tier: 'normal', plan_day: today, minutes: 10 } }]);
+  await page.goto('/#planner/day');
+  await page.getByRole('button', { name: 'Start a timer for Reply to the letter' }).click(); // from the Day page
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await expect(dlg.getByText('Now', { exact: true })).toBeVisible();
+  await expect(dlg.getByText('10 min', { exact: true })).toBeVisible(); // her own estimate: not called a guess
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.runFor('10:30');
+  await expect(clockText(page)).toHaveText('0:00');
+  await expect(dlg.getByText('Time’s up. Need 10 more minutes, or are you done?')).toBeVisible();
+  await expect(dlg.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+  await page.clock.fastForward('02:00:00'); // she walked away for two hours
+  await expect(clockText(page)).toHaveText('0:00');
+  await dlg.getByRole('button', { name: 'Add 10 min' }).click();
+  await expect(dlg.getByText('Added 10 minutes. The countdown is running.')).toBeVisible();
+  await expect(clockText(page)).toHaveText(/^(9:5\d|10:00)$/);
+  await page.clock.fastForward('04:00');
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(dlg.getByText('It took about 14 min.')).toBeVisible(); // 10 planned + 4, not the two idle hours
+  await dlg.getByRole('button', { name: 'Close' }).last().click();
+  const task = (await readBackup(page)).records.find((r) => r.id === 'fk3')!;
+  expect(task.data.took).toBe(14);
+  expect(task.data.done_at).toBeTruthy();
+});
+
+test('focus: under a minute of counting is never saved as a time', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk4', type: 'task', data: { title: 'Quick call', shelf: 'like', tier: 'normal', plan_day: today, minutes: 15 } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for Quick call' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.fastForward('00:30');
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(dlg.getByText('It took about')).toHaveCount(0);
+  await dlg.getByRole('button', { name: 'Close' }).last().click();
+  const task = (await readBackup(page)).records.find((r) => r.id === 'fk4')!;
+  expect(task.data.took ?? null).toBeNull();
+  expect(task.data.done_at).toBeTruthy();
+});
+
+test('focus: closing the window keeps the countdown going; the pill brings it back; "Stop without saving" clears it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk5', type: 'task', data: { title: 'Write the card', shelf: 'like', tier: 'normal', plan_day: today, minutes: 20 } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for Write the card' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.keyboard.press('Escape'); // closing does not stop it
+  await expect(dlg).toBeHidden();
+  const pill = page.getByRole('button', { name: /^Back to your focus: Write the card/ });
+  await expect(pill).toBeVisible();
+  await page.clock.fastForward('05:00');
+  await expect(pill).toContainText(/(14:5\d|15:00)/);
+  await expect(page).toHaveTitle(/(14:5\d|15:00) · Inès/);
+  await pill.click();
+  await expect(dlg).toBeVisible();
+  await expect(clockText(page)).toHaveText(/^(14:5\d|15:00)$/);
+  await page.mouse.click(5, 5); // a click outside also only hides it
+  await expect(dlg).toBeHidden();
+  await pill.click();
+  await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(pill).toHaveCount(0);
+  await expect(page.getByText('Stopped. Nothing was saved.')).toBeVisible();
+  await expect(page).toHaveTitle('Inès');
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Focus' })).toHaveCount(0); // nothing was kept
+});
+
+test('focus: only one at a time; a stale or damaged stored run is ignored; a run for a deleted task is dropped', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    { id: 'fa', type: 'task', data: { title: 'First task', shelf: 'like', tier: 'normal', plan_day: today, minutes: 20 } },
+    { id: 'fb', type: 'task', data: { title: 'Second task', shelf: 'like', tier: 'normal', plan_day: today, minutes: 20 } }
+  ]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for First task' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Start a timer for Second task' }).click();
+  await expect(dlg.getByText('You already have a focus going. Finish it or stop it first.')).toBeVisible();
+  await expect(dlg.getByRole('heading', { name: 'First task' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // damaged data in storage is ignored, and cleared
+  await page.evaluate(() => localStorage.setItem('ines.focus', '{"taskId":12'));
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Focus' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('ines.focus'))).toBeNull();
+  // a stored run for a task that does not exist is dropped
+  const now = Date.now();
+  await page.evaluate((n) => localStorage.setItem('ines.focus', JSON.stringify({ taskId: 'nope', step: null, totalMs: 600000, spentMs: 0, since: null, touched: n })), now);
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Focus' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('ines.focus'))).toBeNull();
+});
+
+test('focus: a run is kept across a reload on this device, paused where it was; the stored run holds no text', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk6', type: 'task', data: { title: 'Sort the post', shelf: 'like', tier: 'normal', plan_day: today, minutes: 25 } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for Sort the post' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.runFor('04:00');
+  const stored = await page.evaluate(() => localStorage.getItem('ines.focus'));
+  expect(stored).not.toContain('Sort the post');
+  expect(Object.keys(JSON.parse(stored!)).sort()).toEqual(['since', 'spentMs', 'step', 'taskId', 'totalMs', 'touched']);
+  const t = await page.evaluate(() => Date.now());
+  await page.reload();
+  await page.clock.setSystemTime(t + 1000); // the fake clock restarts on a reload; put it back where it was
+  await page.reload();
+  await expect(page.getByRole('dialog', { name: 'Focus' })).toBeVisible();
+  await expect(page.getByText('Paused where you left off.')).toBeVisible();
+  await expect(clockText(page)).toHaveText(/^(2[01]:\d\d)$/); // about 21 minutes left, give or take the last few seconds
+  await page.getByRole('dialog', { name: 'Focus' }).getByRole('button', { name: 'Resume' }).click();
+  await expect(page.getByRole('dialog', { name: 'Focus' }).getByRole('button', { name: 'Pause' })).toBeVisible();
+});
+
+test('focus: "I\'m stuck" pauses the countdown and opens the same help as on Today; parking ends the focus', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    { id: 'fk7', type: 'task', data: { title: 'Do the taxes', shelf: 'like', tier: 'normal', plan_day: today, minutes: 30 } },
+    { id: 'fk8', type: 'task', data: { title: 'Call the bank', shelf: 'like', tier: 'normal', plan_day: today, minutes: 15 } }
+  ]);
+  await page.goto('/#today');
+  // the help on Today itself still works (it now lives in a shared component)
+  await page.getByRole('button', { name: 'Stuck?' }).last().click();
+  await expect(page.getByRole('heading', { name: /What is in the way of/ })).toBeVisible();
+  await page.getByRole('button', { name: 'I do not know where to begin' }).click();
+  await page.getByLabel('First step').fill('Open the tax site');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await expect(page.getByText('Step added')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('heading', { name: /What is in the way of/ })).toHaveCount(0);
+  // inside the focus window
+  await page.getByRole('button', { name: 'Start a timer for Do the taxes' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.fastForward('02:00');
+  await dlg.getByRole('button', { name: 'I’m stuck' }).click();
+  await expect(dlg.getByRole('heading', { name: 'What is in the way of “Do the taxes”?' })).toBeVisible();
+  await dlg.getByRole('button', { name: 'I am exhausted' }).click();
+  await dlg.getByRole('button', { name: 'Park until tomorrow' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByRole('button', { name: /^Back to your focus/ })).toHaveCount(0); // the focus ended with it
+  expect(await page.evaluate(() => localStorage.getItem('ines.focus'))).toBeNull();
+});
+
+test('focus: pausing for help keeps the time; closing the help returns to the same countdown', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [{ id: 'fk9', type: 'task', data: { title: 'Plan the week', shelf: 'like', tier: 'normal', plan_day: today, minutes: 30 } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Start a timer for Plan the week' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.fastForward('02:00');
+  await dlg.getByRole('button', { name: 'I’m stuck' }).click();
+  await page.clock.fastForward('20:00'); // reading the help is not working time
+  await dlg.getByRole('button', { name: 'Back to the timer' }).click();
+  await expect(clockText(page)).toHaveText(/^(27:5\d|28:00)$/);
+  await expect(dlg.getByText('Paused while you look at this.')).toBeVisible();
+  await expect(dlg.getByRole('button', { name: 'Resume' })).toBeVisible();
+});
+
+test('focus: no sideways overflow at phone, tablet and desktop width, with a very long step; the pill clears the Capture button', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  const long = 'A' + 'very long step title that goes on '.repeat(6) + 'Unbroken' + 'x'.repeat(120);
+  await seed(page, [{ id: 'fk10', type: 'task', data: { title: 'Long one', shelf: 'like', tier: 'normal', plan_day: today, steps: [{ text: long.slice(0, 300), done: false, size: 'long' }] } }]);
+  for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/#today');
+    await page.getByRole('button', { name: 'Start a timer for Long one' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Focus' });
+    await expect(dlg).toBeVisible();
+    const box = (await dlg.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(w + 1);
+    expect(await dlg.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(1);
+    for (const b of ['Start', 'Add 10 min', 'Done']) {
+      const bb = (await dlg.getByRole('button', { name: b, exact: true }).boundingBox())!;
+      expect(bb.height).toBeGreaterThanOrEqual(44);
+    }
+    await page.keyboard.press('Escape');
+    const pill = page.getByRole('button', { name: /^Back to your focus/ });
+    const pb = (await pill.boundingBox())!;
+    const fab = (await page.getByRole('button', { name: 'Capture', exact: true }).boundingBox())!;
+    expect(pb.x + pb.width).toBeLessThan(fab.x - 4); // clear of the Capture button
+    expect(pb.x).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    await pill.click();
+    await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  }
 });

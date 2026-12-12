@@ -12,7 +12,7 @@ export interface EventData {
 }
 export interface TaskData {
   title: string; done_at?: string | null; parked_until?: string | null; due?: string | null; plan_day?: string | null; plan_start?: string | null;
-  minutes?: number | null; energy?: string | null; repeat?: Repeat | null; converted_to?: string | null; steps?: { text: string; done: boolean }[]; [k: string]: unknown;
+  minutes?: number | null; energy?: string | null; repeat?: Repeat | null; converted_to?: string | null; steps?: { text: string; done: boolean; took?: number | null }[]; [k: string]: unknown;
 }
 type Row<T> = { id: string; data: T };
 
@@ -193,9 +193,9 @@ export function nextTaskCopy(d: TaskData, todayIso: string): TaskData | null {
   const after = anchor > todayIso ? anchor : todayIso;
   const next = nextInSeries(anchor, d.repeat, after);
   if (!next) return null;
-  const { done_at: _a, converted_to: _c, parked_until: _p, ...rest } = d;
+  const { done_at: _a, converted_to: _c, parked_until: _p, took: _t, ...rest } = d;
   const copy: TaskData = { ...rest, parked_until: next };
-  if (d.steps) copy.steps = d.steps.map((s) => ({ ...s, done: false }));
+  if (d.steps) copy.steps = d.steps.map(({ took: _s, ...s }) => ({ ...s, done: false }));
   if (d.plan_day) {
     copy.plan_day = next;
     if (d.due) copy.due = addDaysIso(next, dayDiff(d.plan_day, d.due));
