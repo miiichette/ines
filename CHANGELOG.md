@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.3
+
+- **Google Calendar, two ways, while Inès is open.** In the Planner, a new Google Calendar panel connects your Google account, lists your calendars and keeps the ones you tick in step with Inès. **It needs a one-time setup (SETUP stage 5) and has not yet been tried against real Google.** It was tested only against a simulated Google (see the test report).
+- **What it asks Google for:** the right to list your calendars and to view and edit events on your calendars. Not your email, not your files. Google's pass (about an hour) lives in memory only: it is never saved to storage or to the database, and "Reconnect Google" is a button because Google requires a tap to renew it.
+- **What syncs:** timed events that start and end on the same Paris day, and all-day events (one or several days): title, date, times, place and notes. Times are sent as Paris time with the zone, so clock changes are Google's job. Guests, video links, colours and reminders in a Google event are never touched, and only the fields you changed are sent.
+- **Repeating events:** simple Google series (daily, weekly, monthly, yearly, every N, until or count, with skipped and changed dates) are shown in Inès, **read-only**: change them in Google. Series Inès cannot show exactly (several weekdays, "second Tuesday", and so on) are listed under "not shown", with the reason, never approximated. Repeating events you make in Inès stay in Inès.
+- **Read-only from Google:** invitations someone else organises, birthdays, focus time and similar, and calendars you can only read. They show, with the reason and a link to open them in Google.
+- **No duplicates:** an event made in Inès is created in Google with an id derived from its own id, so a retry cannot create a second one; an event imported from Google always gets the same record id on every device.
+- **Conflicts:** if an event changed on both sides, Google's version is shown and yours is kept as a separate copy marked "(my version)" that is never sent to Google. Nothing is overwritten silently.
+- **Guests are not emailed** unless you tick "Let the guests know about my next change" on that event, for that change only.
+- **Deleting is always confirmed.** Deleting a synced event asks: "Delete here and in Google", "Delete here only" (Google keeps it), or keep it. Something deleted in Inès by another route is listed in the panel and stays in Google until you press the red button. Something deleted in Google goes to Inès's recycle bin.
+- **Visible state:** a small G marks events that are in step with Google; events without it exist only in Inès. The panel shows the last sync, what changed, errors in plain words, and an "N events are not shown here" list. Stopping sync or disconnecting never deletes anything in Inès or in Google.
+- Failed or interrupted syncs lose nothing: the pass for reading changes is only remembered after a complete, successful run, and unsent changes are sent next time. If Google asks for a fresh start of a calendar, Inès reads it again from scratch without duplicating.
+- Read window: the first read covers events from 60 days ago onwards. Older events are not imported.
+- New optional field in `config.json`: `googleClientId`. Without it the panel says Google Calendar is not set up.
+- Disabled form fields now look settled (slightly dimmed) but stay readable.
+- Not here yet: reminders and notifications (0.4), repeating events made in Inès going to Google, editing a repeating Google series from Inès, events that run past midnight, Gmail.
+
 ## 0.3.2
 
 - **The week view on a phone is the real week grid again**, with all seven days on screen at once, instead of the strip and list I put in 0.3.1. Nothing scrolls sideways, so the bounce is gone. Tap a day's heading to open that day. Because seven columns on a phone are narrow, text in the blocks is small, so a list of the same week sits under the grid. Events that overlap in time show as plain colour blocks (tap to open); their text is in the list.

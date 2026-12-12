@@ -15,6 +15,7 @@ Allow about an hour. Each stage works on its own, so you can stop after any of t
 | 2. Database | Your data is stored in your private database. Not yet linked to the app. |
 | 3. Google sign-in | You sign in with Google. Only your account can ever enter. |
 | 4. Connect | The app syncs between your Mac, Windows PC and iPhone. |
+| 5. Google Calendar (optional) | The Planner shows the Google calendars you choose and keeps them in step with Inès while the app is open. |
 
 ## Stage 1: Publish the app (GitHub Pages)
 
@@ -49,7 +50,7 @@ You need to create a Google "OAuth client" so that "Sign in with Google" works.
 
 1. Go to console.cloud.google.com and create a project (any name).
 2. Open **Google Auth Platform** (older name: **APIs & Services → OAuth consent screen**). Choose **External**, fill in an app name and your email, and save.
-3. **Publish the app** ("In production"). Important: while it stays in "Testing", Google signs you out every **7 days**. An unverified app in production is fine for one person: Google shows a "not verified" warning that you click through once. You only ask for basic sign-in information (name and email), which does not need Google's verification.
+3. **Add yourself as a test user** (Audience → Test users) and **leave the app in "Testing"**. Publishing needs a website that Google has verified, which a `github.io` address may not satisfy. Sign-in itself only asks for your name and email, which Google does not expire after 7 days. (Calendar access in stage 5 is different: see there.)
 4. Open **Credentials → Create credentials → OAuth client ID → Web application**.
 5. Under **Authorized redirect URIs** add: `https://<your-project-ref>.supabase.co/auth/v1/callback`
    (Supabase shows the exact address under **Authentication → Providers → Google**. Copy it from there.)
@@ -75,6 +76,39 @@ The Client secret goes only into Supabase. **Never put it in GitHub.**
 5. The badge at the top right should say **Saved**. Make a task on one device and check that it appears on another.
 
 If the badge shows an error, click it. It says what failed in plain words.
+
+## Stage 5: Google Calendar (optional, about 15 minutes)
+
+> I could not open Google's documentation pages while writing this, so the menu names below come from memory and search results. If a label differs from what you see, stop and tell me what you see.
+
+**What you are agreeing to.** Inès asks Google for two permissions: to list your calendars, and to view and edit events on your calendars. It cannot read your email or files. It only syncs the calendars you tick in the Planner. Events you sync are copied into your own private database, so they appear on all your devices; guests' email addresses are not copied (only how many guests there are).
+
+**The catches.**
+- Google shows an "unverified app" screen. Press **Advanced**, then **Continue**.
+- While your Google project is in "Testing", Google ends this permission after **7 days**. You tap **Reconnect Google** about once a week.
+- Google's passes last about an hour. After that, the Planner shows **Reconnect Google**. Changes you make meanwhile are kept and sent afterwards.
+- Syncing only happens while Inès is open. Google's own reminders still reach your iPhone when it is closed.
+
+**Steps.**
+1. In console.cloud.google.com, with your `ines` project selected, search for **Google Calendar API** and press **Enable**.
+2. Open **Google Auth Platform → Data Access** (older name: OAuth consent screen → Scopes), press **Add or remove scopes**, and add these two (paste each into the filter box):
+   - `https://www.googleapis.com/auth/calendar.events`
+   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
+
+   Save. Google may label them "sensitive". Tell me what label you see.
+3. Open **Clients → Create client → Web application**. Name it `ines-calendar` (a separate key from the one Supabase uses, so the working sign-in is not touched). Under **Authorized JavaScript origins** add `https://miiichette.github.io` (no slash and no path at the end). Leave redirect URIs empty. Press **Create**.
+4. Copy the **Client ID** only. It ends in `.apps.googleusercontent.com` and is public by design. Ignore the client secret: this key does not use it, and it must never go into GitHub.
+5. On GitHub, edit `public/config.json` and add the line, keeping the commas right:
+   ```json
+   {
+     "supabaseUrl": "https://YOUR-PROJECT-REF.supabase.co",
+     "supabaseAnonKey": "YOUR-ANON-KEY",
+     "googleClientId": "YOUR-CLIENT-ID.apps.googleusercontent.com"
+   }
+   ```
+6. Wait for the green tick in **Actions**, reload the app, open **Planner**, and press **Connect Google Calendar** in the Google Calendar panel. Tick the calendars you want.
+
+**Turning it off.** In the panel, **Disconnect** stops syncing on that device. Nothing is deleted in Inès or in Google. To remove the permission everywhere, remove Inès from the third-party access list in your Google Account's security settings.
 
 ## Your data: back up, restore, recover
 

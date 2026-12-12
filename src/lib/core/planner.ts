@@ -7,6 +7,8 @@ export interface Exception { cancelled?: boolean; day?: string; title?: string; 
 export interface EventData {
   title: string; day: string; end_day?: string | null; all_day?: boolean; start?: string | null; end?: string | null;
   calendar?: string | null; where?: string; notes?: string; repeat?: Repeat | null; exceptions?: Record<string, Exception>;
+  /** Set when the event is kept in step with a Google Calendar event. */
+  g_id?: string | null;
 }
 export interface TaskData {
   title: string; done_at?: string | null; parked_until?: string | null; due?: string | null; plan_day?: string | null; plan_start?: string | null;
@@ -118,7 +120,7 @@ export interface Chip { date: string; label: string; room: string; href: string 
 export type ItemKind = 'event' | 'task' | 'due' | 'chip';
 export interface PItem {
   key: string; kind: ItemKind; id: string; date: string; allDay: boolean; start: number | null; end: number | null;
-  title: string; slot: number; calendar: string | null; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string;
+  title: string; slot: number; calendar: string | null; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string; g?: boolean;
   room?: string; href?: string; minutes?: number | null; energy?: string | null; planned?: boolean;
 }
 export interface Cal { id: string; data: { name: string; slot?: number; hidden?: boolean } }
@@ -139,7 +141,7 @@ export function itemsByDay(
     if (ev.data.calendar && hidden.has(ev.data.calendar)) continue;
     for (const o of occurrences(ev, from, to)) {
       for (let d = o.date; d <= o.endDay; d = addDaysIso(d, 1)) {
-        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, slot: calSlot(src.calendars, o.calendar), calendar: o.calendar, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate });
+        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, slot: calSlot(src.calendars, o.calendar), calendar: o.calendar, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, g: !!ev.data.g_id });
       }
     }
   }

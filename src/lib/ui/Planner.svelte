@@ -12,6 +12,7 @@
   import PlanMonth from './PlanMonth.svelte';
   import PlanAgenda from './PlanAgenda.svelte';
   import PlanInbox from './PlanInbox.svelte';
+  import GooglePanel from './GooglePanel.svelte';
   import EventEditor, { type Target } from './EventEditor.svelte';
 
   let { sub = '' }: { sub?: string } = $props();
@@ -208,7 +209,7 @@
         <button class="btn primary" type="submit">Add</button>
       </form>
     </details>
-    <p class="muted small google">Google Calendar is not connected yet. Events here stay in Inès. Two-way sync comes in a later version, and it will ask your permission first.</p>
+    <GooglePanel />
   </aside>
 </div>
 
@@ -243,5 +244,4 @@
   .add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: end; }
   .add input { min-width: 0; flex: 1 1 8rem; }
   .err { color: var(--link); }
-  .google { padding: 0 0.2rem; }
 </style>

@@ -5,7 +5,7 @@
     days: string[]; month: string; map: Map<string, PItem[]>; todayIso: string; onItem: (it: PItem) => void; onDay: (day: string) => void;
   } = $props();
   const MAX = 3;
-  const label = (i: PItem) => (i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.title);
+  const label = (i: PItem) => (i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.g ? `${i.title}, synced with Google Calendar` : i.title);
   const count = (d: string) => (map.get(d) ?? []).length;
 </script>
 
@@ -22,7 +22,7 @@
               {#if i.kind === 'chip'}
                 <a class="it chip" href={i.href}>{i.title}</a>
               {:else}
-                <button class="it {i.kind}" class:done={i.done} style:--c={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'} onclick={() => onItem(i)} aria-label={label(i)}>{i.title}</button>
+                <button class="it {i.kind}" class:done={i.done} style:--c={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'} onclick={() => onItem(i)} aria-label={label(i)}>{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}</button>
               {/if}
             </li>
           {/each}

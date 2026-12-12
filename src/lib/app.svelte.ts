@@ -32,6 +32,8 @@ class App {
   dirtyCount = $state(0);
   writeError = $state<string | null>(null);
   cloud = $state(false);
+  /** Public OAuth client ID for Google Calendar (from config.json). Empty = Google Calendar is not set up. */
+  googleClientId = $state('');
   email = $state<string | null>(null);
   toasts = $state<Toast[]>([]);
   updateReady = $state(false);
@@ -64,7 +66,10 @@ class App {
         this.applyAppearance();
         this.scheduleSync();
       });
-      const cfg = await loadConfig();
+      const raw = await readConfig();
+      // The Google client ID is public by design (it only names the app to Google). The client SECRET never goes anywhere near this file.
+      this.googleClientId = typeof raw.googleClientId === 'string' ? raw.googleClientId.trim() : '';
+      const cfg: CloudConfig | null = raw.supabaseUrl && raw.supabaseAnonKey ? { supabaseUrl: raw.supabaseUrl, supabaseAnonKey: raw.supabaseAnonKey } : null;
       if (!cfg) {
         await this.store.load();
         await this.syncer.init();
@@ -211,14 +216,12 @@ class App {
   }
 }
 
-async function loadConfig(): Promise<CloudConfig | null> {
+async function readConfig(): Promise<Partial<CloudConfig> & { googleClientId?: string }> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const j = (await res.json()) as Partial<CloudConfig>;
-    return j.supabaseUrl && j.supabaseAnonKey ? { supabaseUrl: j.supabaseUrl, supabaseAnonKey: j.supabaseAnonKey } : null;
+    return res.ok ? ((await res.json()) as Partial<CloudConfig> & { googleClientId?: string }) : {};
   } catch {
-    return null;
+    return {};
   }
 }
 

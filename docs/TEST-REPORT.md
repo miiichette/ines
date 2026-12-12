@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.3.2
+# Test report: versions 0.1.0 to 0.3.3
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 10 files | 184 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 12 files | 234 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 89 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 105 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -23,6 +23,23 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 | Sync engine against an in-memory fake server | Passed (conflicts, offline, edits during an in-flight save, 620-record paging) | Not Supabase. Real network behaviour, latency and auth expiry are untested |
 | Database setup file run on a local PostgreSQL 16 with a hand-written stand-in for Supabase's `auth` tables | Passed: first sign-up claims ownership, second refused, one user cannot see another's records, conflicts reported, purge only touches deleted rows, anonymous access denied, safe to run twice | Not a real Supabase project. The stand-in could differ from the real thing in ways I cannot see |
 | Data upgrades (migrations) | Passed on **synthetic** old data written by me | No real legacy data exists yet, so I cannot call upgrades proven safe |
+
+## Google Calendar (0.3.3): SIMULATED ONLY
+
+**Nothing in this section was tested against real Google.** I could not sign in to your Google account, and I could not open Google's documentation pages from this session (only search summaries of them). Every result below proves how Inès behaves when Google answers the way I understand its documentation, not that Google answers that way.
+
+**Unit tests with a simulated Google (27 for the sync engine, plus 23 for the mapping below):** the simulated Google (`tests/googleFake.ts`) imitates client-chosen ids, etags, incremental sync tokens, cancelled events and injected failures. Against it: events imported once and a second read adding nothing; a second device importing the same event getting the same record id; a change in Google shown while keeping fields Inès adds itself; a deletion in Google going to the recycle bin; a stale sync token causing a fresh full read without duplicates; unsupported events (past midnight, rules Inès cannot show) listed with a reason and leaving the list when they become supported; simple repeating series read-only with skipped, changed and cancelled dates, a date changed later reaching an existing series, an update to the series keeping those dates, and a series never sent back; new events created with a stable id and no guest emails, a lost reply not duplicating, only changed fields sent and the rest of the Google event (description, guests, video link) left untouched, guests emailed only when asked and then forgotten, a clock-change day sent as Paris wall time with its zone, repeating or calendar-less or read-only-calendar events never sent, a "(my version)" conflict copy never sent, invitations someone else organises never sent; an expired pass stopping the sync with no loss and the next run sending the change; the read token saved only after a complete run; a refused edit kept here and flagged; an event that vanished in Google kept here; deletion asked about, "keep" and "restore" leaving Google alone, an already-deleted event counting as done, a bin-restored event kept here only, and stopping sync deleting nothing. The mapping itself (23 tests): offsets either side of both clock changes, a time zone that changes the day, all-day end dates, repeat-rule parsing and refusal, exceptions, id round trips, what is sent for a new event and for a patch.
+
+**Browser tests with a simulated Google sign-in script and Calendar address (16, real Chromium):** not set up when there is no client ID (and no fake button); connecting, ticking a calendar and events appearing marked as synced, a second sync changing nothing; a read-only calendar labelled; editing sends only the changed field with guests not emailed and the rest untouched; asking to tell the guests applying once; a new event created once with a stable id; deleting asking first, "here only" leaving Google alone and "here and in Google" deleting with no guest emails; an invitation shown read-only with the reason; an unsupported event listed with the reason; an expired pass explained with a reconnect button and nothing lost; cancelling, granting only one permission and closing the Google window each explained with nothing connected; the pass never present in local storage or IndexedDB; disconnect revoking and deleting nothing; and no sideways overflow at 390, 820 and 1280 px with long names.
+
+**By eye:** the panel, the synced marker, the editor and a read-only event on desktop and phone, Forest Library only. That found a missing space in "Last sync 09:38 · 3 new" and one before "(you can only read it)", and a marker too small to read; fixed.
+
+**Not tested (all of it needs your Google account and devices):**
+- Whether real Google accepts the requests as I build them: client-chosen event ids, `sendUpdates=none`, patches that clear fields, a sync token from a read that used `timeMin`, and cancelled dates arriving with the cancelled-events option. Whether real Google answers browser requests from `https://miiichette.github.io` (cross-origin access) is the most important unknown.
+- The consent screens (what Google shows, the "unverified app" warning, the 7-day expiry in Testing mode) and whether Google labels the two permissions as sensitive.
+- Whether iPhone Safari lets the Google window open from the tap, and whether renewing the pass after an hour works smoothly there.
+- Time zones other than Paris on real data, real recurring-event shapes (for example events with several exceptions), large calendars (hundreds or thousands of events: every imported event is written one by one, which may be slow), several Google calendars at once, shared calendars with different roles, and two devices syncing at the same moment.
+- Restoring a synced event or a Google-linked calendar from the recycle bin.
 
 ## Writing Room (0.2.0)
 
@@ -133,6 +150,18 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 4. Install to the iPhone Home Screen and confirm it opens full-screen.
 5. Switch to each atmosphere and each energy mode on your phone and look for unreadable text.
 6. Download a backup, then restore it on another device. Confirm the counts shown before restoring are plausible.
+
+**Google Calendar (SETUP stage 5 first). Please do these with a test calendar, not your main one, the first time:**
+7. Press Connect Google Calendar. Does the Google window open on the Mac? On the iPhone? Is "unverified app" shown, and can you continue? Which permission names does Google list on its screen?
+8. Tick one calendar. Do its events appear, at the right times? Check one event made in another time zone, one all-day event and one on a clock-change weekend (last Sundays of March and October).
+9. Create an event in Inès in that calendar, press Sync now, and find it in Google Calendar (web and phone app). Is it there exactly once? Press Sync now again: still once?
+10. Edit that event's title in Google; sync; does Inès show it? Edit its time in Inès; sync; does Google show it? Edit the same event in both places before syncing: do you get Google's version plus a "(my version)" copy?
+11. Make an event in Google with a guest, change its time in Inès, sync. Was the guest emailed? (It should not be.) Repeat with the "Let the guest know" box ticked: was the guest emailed this time?
+12. Delete a synced event in Inès with "Delete here only": is it still in Google? Delete another with "Delete here and in Google": is it gone from Google? Delete one in Google: is it in Inès's recycle bin after a sync?
+13. Look at a weekly repeating event from Google (with one date changed and one cancelled): are the dates right in Inès? Is it read-only?
+14. Leave the app open for more than an hour, then make a change. Does the panel offer "Reconnect Google" and send your change afterwards? On the iPhone, does reconnecting work from the Home Screen app?
+15. After 7 days, does Google ask you to consent again? (I expect it to, in Testing mode.)
+16. Press Disconnect. Do all events stay in Inès and in Google?
 7. Sign out on one device and confirm the warning if there are unsynced changes.
 8. Try Tab and Enter only (no mouse) through Today, and tell me where focus is hard to see.
 9. Study: start a real case, paste a document list from a letter or an official page, set your own dates, and check that the Today card shows it on the day. Tell me if the wording of any line feels cold or pushy.

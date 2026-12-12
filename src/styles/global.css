@@ -54,3 +54,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; } }
 [data-motion='reduce'] *, [data-motion='reduce'] *::before, [data-motion='reduce'] *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+
+/* A small "G" marks an event that is kept in step with Google Calendar. */
+.gm { display: inline-flex; align-items: center; justify-content: center; width: 1.45em; height: 1.45em; margin-right: 0.35em; border: 1px solid currentColor; border-radius: 50%; font-size: 0.68em; font-weight: 700; line-height: 1; vertical-align: 0.15em; flex: none; }
+
+/* Controls that cannot be changed (for example a read-only event from Google) look settled, but stay readable. */
+input:disabled, select:disabled, textarea:disabled { opacity: 0.8; cursor: not-allowed; }

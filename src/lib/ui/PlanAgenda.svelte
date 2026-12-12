@@ -45,7 +45,7 @@
           {#if i.kind === 'chip'}
             <a href={i.href}>{i.title}</a>
           {:else}
-            <button class="lnk" class:done={i.done} onclick={() => onItem(i)}>{i.title}</button>
+            <button class="lnk" class:done={i.done} onclick={() => onItem(i)}>{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}</button>
           {/if}
           <span class="muted small">{label(i)}{i.where ? ` · ${i.where}` : ''}</span>
         </li>
