@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import {
-    addDaysIso, addMonthsClamped, dayLong, dayShort, fromMin, inboxFilter, isUnscheduled, itemsByDay, mondayOf, monthGrid, monthTitle, tierShown,
+    addDaysIso, addMonthsClamped, dayLong, dayNum, dayShort, fromMin, weekdayShort, inboxFilter, isUnscheduled, itemsByDay, mondayOf, monthGrid, monthTitle, tierShown,
     type Cal, type Chip, type EventData, type PItem, type TaskData
   } from '../core/planner';
   import { studyDates } from '../core/study';
@@ -59,6 +59,15 @@
   let filter = $state<'all' | 'low' | 'quick'>('all');
   const inbox = $derived(inboxFilter(tasks.filter((t) => isUnscheduled(t, app.todayIso)), filter));
   const tomorrowIso = $derived(addDaysIso(app.todayIso, 1));
+
+  /** On a phone the week is a strip of seven days and a list, so nothing scrolls sideways inside the page. */
+  let narrow = $state(typeof matchMedia !== 'undefined' && matchMedia('(max-width: 720px)').matches);
+  $effect(() => {
+    const mq = matchMedia('(max-width: 720px)');
+    const f = () => (narrow = mq.matches);
+    mq.addEventListener('change', f); f();
+    return () => mq.removeEventListener('change', f);
+  });
 
   let nowMin = $state(parisMinutes(new Date()));
   $effect(() => { const t = setInterval(() => (nowMin = parisMinutes(new Date())), 30000); return () => clearInterval(t); });
@@ -153,7 +162,18 @@
 
 <div class="layout" class:wide={view === 'week'}>
   <div class="main">
-    {#if view === 'day' || view === 'week'}
+    {#if view === 'week' && narrow}
+      <div class="strip" role="group" aria-label="The week. Choose a day to open it.">
+        {#each days as d (d)}
+          {@const its = map.get(d) ?? []}
+          <button class="sd" class:today={d === app.todayIso} onclick={() => go('day', d)} aria-label={`Open ${dayLong(d)}${its.length ? `, ${its.length} ${its.length === 1 ? 'item' : 'items'}` : ''}`}>
+            <span class="wd">{weekdayShort(d)}</span><span class="num">{dayNum(d)}</span>
+            <span class="dots" aria-hidden="true">{#each its.slice(0, 3) as i}<i style:background={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'}></i>{/each}</span>
+          </button>
+        {/each}
+      </div>
+      <PlanAgenda {days} {map} todayIso={app.todayIso} passed={[]} resting={eff === 'recovery' ? restingPlanned : 0} onItem={openItem} onMove={moveTask} />
+    {:else if view === 'day' || view === 'week'}
       <PlanGrid {days} {map} todayIso={app.todayIso} {nowMin} onItem={openItem} onDropTask={schedule} onDay={view === 'week' ? (d) => go('day', d) : undefined} />
     {:else if view === 'month'}
       <PlanMonth {days} month={date.slice(0, 7)} {map} todayIso={app.todayIso} onItem={openItem} onDay={(d) => go('day', d)} />
@@ -213,6 +233,13 @@
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
   .sw { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; margin-right: 0.45rem; flex: none; border: 1px solid var(--ink); }
   .rec { margin-bottom: 0.8rem; }
+  .strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem; margin-bottom: 1rem; }
+  .sd { display: grid; justify-items: center; align-content: start; gap: 0.1rem; min-height: 4.4rem; padding: 0.3rem 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .sd .wd { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .sd .num { font-weight: 600; min-width: 1.9rem; text-align: center; border-radius: 999px; }
+  .sd.today .num { background: var(--accent); color: var(--accent-ink); }
+  .sd .dots { display: flex; gap: 3px; min-height: 7px; }
+  .sd .dots i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
   .side { display: grid; gap: 0.8rem; align-content: start; min-width: 0; }
   @media (min-width: 1000px) { .layout:not(.wide) { grid-template-columns: minmax(0, 1fr) 21rem; } }

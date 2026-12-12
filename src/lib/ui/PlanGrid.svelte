@@ -91,8 +91,8 @@
 </div>
 
 <style>
-  .scroller { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
-  .grid { display: grid; grid-template-columns: 3.2rem repeat(var(--cols), minmax(0, 1fr)); min-width: calc(3.2rem + var(--cols) * 7rem); }
+  .scroller { overscroll-behavior: contain; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+  .grid { display: grid; grid-template-columns: 3.2rem repeat(var(--cols), minmax(0, 1fr)); min-width: calc(3.2rem + var(--cols) * 5.5rem); }
   .grid:has(.dn:not(button)) { min-width: 0; }
   .corner, .head { border-bottom: 1px solid var(--line); }
   .head { padding: 0.4rem 0.3rem; display: grid; gap: 0.25rem; align-content: start; border-left: 1px solid var(--line); min-width: 0; }

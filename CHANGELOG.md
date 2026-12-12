@@ -1,9 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- **Week view on a phone no longer scrolls sideways or bounces.** On a narrow screen the week is now a strip of seven days (with dots for busy days) above a plain list of what is on each day. Tap a day to open it. Nothing scrolls inside a box of its own. On a tablet and a computer the whole week fits on screen; its box no longer captures the swipe at the edges (`overscroll-behavior: contain`), and the day columns are narrower so seven fit at tablet width.
+- **iPhone date and time boxes no longer stick out of their card.** The Study case page (and the Planner and task editor) showed empty, too-wide date boxes on an iPhone. Date and time inputs now ignore the browser's built-in minimum width. **I could not test this in Safari or on an iPhone**, only in Chromium, where the problem never appeared, so please check the Study case page on your phone.
+- Two new browser tests: the phone week is a strip and a list with no scrolling box, and the tablet week fits without sideways scrolling. Roadmap numbering: Google Calendar is now 0.3.2.
+
 ## 0.3.0
 
 - **The Planner, a new page** (top menu, and "Open the Planner" on Today). Four views: **Day** (a timeline), **Week** (seven columns, Monday first), **Month** and **Agenda** (a plain list of the next 14 days). Arrows and "Today" move through time. The view you chose is remembered on each device.
-- **This version does not use Google Calendar.** Everything you add lives in Inès, on your own devices through your own database, and the Planner says so. Two-way Google Calendar sync is the next version (0.3.1). It will explain the permission it needs before asking for it.
+- **This version does not use Google Calendar.** Everything you add lives in Inès, on your own devices through your own database, and the Planner says so. Two-way Google Calendar sync is the next big step (0.3.2). It will explain the permission it needs before asking for it.
 - **Events:** all-day or timed, several days for all-day ones, a place, notes, and an optional calendar. Times are Paris wall-clock times; all-day events are plain dates, so they cannot slide to the day before or after. Deleting an event asks for confirmation and sends it to the recycle bin; Undo takes it back.
 - **Repeating events:** every day, week, month or year, every N, with an optional end date. A monthly event on the 31st (or a yearly one on 29 February) is skipped in months or years that lack the date, not moved. For one date you can **change this one only** (name, time, place, notes, or move it to another day) or **skip this date**, and the rest of the series is untouched.
 - **Calendars:** make your own colour-coded calendars (for example "Writing"), six colours, each with a name so colour is never the only signal. Show or hide a calendar with one tap; hiding only hides it here. An event with no calendar always shows.

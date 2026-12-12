@@ -1669,3 +1669,26 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
     expect(over, 'the editor overflows').toBeLessThanOrEqual(0);
   });
 }
+
+test('planner: on a phone the week is a strip of days and a list, so nothing scrolls sideways inside the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const today = parisToday();
+  await seed(page, [timed('e1', 'Dentist', today, '09:30', '10:15')]);
+  await page.goto(`/#planner/week/${today}`);
+  const strip = page.getByRole('group', { name: /The week/ });
+  await expect(strip).toBeVisible();
+  await expect(strip.getByRole('button')).toHaveCount(7);
+  await expect(page.locator('.scroller')).toHaveCount(0); // no box that scrolls on its own
+  await expect(page.getByRole('button', { name: 'Dentist', exact: true })).toBeVisible();
+  await strip.getByRole('button').first().click();
+  await expect(page).toHaveURL(/#planner\/day\//);
+});
+
+test('planner: on a tablet the whole week fits without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await open(page);
+  await page.goto(`/#planner/week/${parisToday()}`);
+  const fits = await page.locator('.scroller').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(fits).toBeLessThanOrEqual(0);
+});

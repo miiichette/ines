@@ -28,9 +28,14 @@ button { cursor: pointer; }
 .pill { min-height: 44px; padding: 0 1.1rem; border-radius: var(--r-ctl); border: 1px solid var(--muted); background: transparent; font-weight: 500; }
 .pill[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-input[type='text'], input[type='search'], input[type='date'], input[type='number'], select, textarea {
+input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='number'], select, textarea {
   min-height: 44px; padding: 0.55rem 0.8rem; border-radius: 12px; border: 1.5px solid var(--muted); background: var(--page); color: var(--ink); width: 100%;
 }
+/* Date and time boxes on iPhone Safari have a built-in minimum width and ignore the width of their card unless told not to. */
+input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }
+input[type='date']::-webkit-datetime-edit, input[type='time']::-webkit-datetime-edit { padding: 0; }
+.grid > *, fieldset > * { min-width: 0; }
 ::placeholder { color: var(--muted); opacity: 1; }
 textarea { resize: vertical; line-height: 1.5; }
 label { font-weight: 500; }
