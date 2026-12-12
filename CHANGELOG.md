@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.7
+
+**Two fixes in the Planner, and some tidying of its code.** Nothing in your data changed.
+
+- **The stray white mark** at the top of the Day page is gone. It was the small "Now" icon in the time strip's legend: it shared a name with the strip's "now" line, so it was pulled to the top of the page instead of staying in the legend. The legend now shows it where it belongs.
+- **"Waiting for a day" is one compact row per task.** The title now gets the whole width of the row, so it no longer squeezes into three or four lines. Under it, on one line, are the minutes and energy on the left and a quiet "Give a time…" link on the right (still a full-size touch target). In 0.4.6 the button sat beside the title in a narrow column, which was worse. The label is now "Give a time…" instead of "Give it a time…".
+- **Tidying.** I removed code left over from the old hour-by-hour grid (it was no longer used by anything) and the three tests that only covered it, and made the Planner compute a day's busy blocks once instead of in several places.
+
 ## 0.4.6
 
 **A tidier "Waiting for a day" block** in the Planner. Nothing about how it works changed.

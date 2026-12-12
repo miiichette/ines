@@ -30,7 +30,7 @@
 
 <section class="card inbox" aria-labelledby="inb-h">
   <h2 id="inb-h">Waiting for a day</h2>
-  <p class="muted small">Tasks without a day yet. They are never lost. Choose “Give it a time” to place one.</p>
+  <p class="muted small">Tasks without a day yet. They are never lost. Choose “Give a time” to place one.</p>
   <div class="row" role="group" aria-label="Filter the unscheduled tasks">
     {#each FILTERS as [id, name]}<button class="pill" aria-pressed={filter === id} onclick={() => onFilter(id)}>{name}</button>{/each}
   </div>
@@ -39,22 +39,25 @@
   {/if}
   <ul>
     {#each tasks as t (t.id)}
+      {@const meta = metaOf(t)}
       <li>
         <div class="line">
           <input type="checkbox" aria-label={`Mark ${t.data.title} done`} onchange={() => onTick(t.id)} />
           <span class="what">
             <button class="ttl" onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
-            {#if metaOf(t)}<span class="meta muted">{metaOf(t)}</span>{/if}
+            {#if meta}<span class="meta muted">{meta}</span>{/if}
           </span>
-          <button class="btn give" aria-expanded={openId === t.id} onclick={() => openFor(t)}>Give it a time…</button>
+          <button class="btn give" aria-expanded={openId === t.id} onclick={() => openFor(t)}>Give a time…</button>
         </div>
         {#if openId === t.id}
+          {@const st = slotToday(t)}
+          {@const sm = slotTomorrow(t)}
           <div class="pop" role="group" aria-label={`Choose a time for ${t.data.title}`}>
-            {#if slotToday(t) != null}
-              <button class="btn" onclick={() => pick(t, todayIso, slotToday(t))}>Today at {clock(slotToday(t)!)}</button>
+            {#if st != null}
+              <button class="btn" onclick={() => pick(t, todayIso, st)}>Today at {clock(st)}</button>
             {:else}<span class="muted small">No free gap left today.</span>{/if}
-            {#if slotTomorrow(t) != null}
-              <button class="btn" onclick={() => pick(t, tomorrowIso, slotTomorrow(t))}>Tomorrow at {clock(slotTomorrow(t)!)}</button>
+            {#if sm != null}
+              <button class="btn" onclick={() => pick(t, tomorrowIso, sm)}>Tomorrow at {clock(sm)}</button>
             {/if}
             <button class="btn" onclick={() => pick(t, todayIso, null)}>Today, no set time</button>
             <div class="manual">
@@ -79,14 +82,20 @@
   .row { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0.35rem; }
   .row :global(.pill) { padding-left: 0.8rem; padding-right: 0.8rem; font-size: 0.92rem; white-space: nowrap; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-  li { border: 1px solid var(--line); border-radius: 12px; padding: 0.35rem 0.6rem 0.5rem; }
-  .line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.1rem 0.7rem; }
+  li { border: 1px solid var(--line); border-radius: 12px; padding: 0.3rem 0.6rem; }
+  /* the title gets the whole width; details and the button share the line under it */
+  .line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.6rem; }
+  .line input { grid-column: 1; grid-row: 1 / span 2; align-self: start; margin-top: 0.7rem; }
+  .what { display: contents; }
+  .ttl { grid-column: 2 / 4; grid-row: 1; justify-self: stretch; }
+  .meta { grid-column: 2; grid-row: 2; align-self: center; }
   .line input[type='checkbox'] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); }
-  .what { display: grid; min-width: 0; }
-  .ttl { background: none; border: 0; text-align: left; min-height: 40px; overflow-wrap: anywhere; padding: 0.2rem 0; color: var(--ink); }
+  .ttl { background: none; border: 0; text-align: left; min-height: 0; overflow-wrap: anywhere; padding: 0.3rem 0 0.2rem; color: var(--ink); }
   .ttl:hover { text-decoration: underline; }
-  .meta { font-size: 0.84rem; padding-bottom: 0.2rem; }
-  .give { grid-column: 2; justify-self: start; }
+  .meta { font-size: 0.84rem; padding-bottom: 0.3rem; }
+  /* still a 44 px touch target, but it adds no height to the row */
+  .give { grid-column: 3; grid-row: 2; justify-self: end; white-space: nowrap; background: none; border: 0; color: var(--link); text-decoration: underline; text-underline-offset: 3px; font-size: 0.92rem; padding: 0 0.1rem 0 0.6rem; margin: -4px 0; min-height: 44px; }
+  .give:hover { text-decoration-thickness: 2px; }
   .pop { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; padding: 0.4rem 0 0.6rem; }
   .manual { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: end; }
   .manual label { font-size: 0.85rem; }

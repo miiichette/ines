@@ -5,7 +5,7 @@ import { parisMinutes } from '../src/lib/core/dates';
 import { toggleTask } from '../src/lib/core/tasks';
 import { studyDates } from '../src/lib/core/study';
 import {
-  addDaysIso, addMonthsClamped, dayDiff, dayRange, describeRepeat, freeSlot, inboxFilter, isUnscheduled, itemsByDay, layoutDay, mondayOf, monthGrid,
+  addDaysIso, addMonthsClamped, dayDiff, describeRepeat, freeSlot, inboxFilter, isUnscheduled, itemsByDay, mondayOf, monthGrid,
   nextInSeries, nextTaskCopy, occurrences, seriesDates, toMin, fromMin, type EventData, type PItem
 } from '../src/lib/core/planner';
 
@@ -145,22 +145,7 @@ describe('what is on each day', () => {
   });
 });
 
-describe('a day on the timeline', () => {
-  const it_ = (key: string, s: number, e: number): PItem => ({ key, kind: 'event', id: key, date: 'd', allDay: false, start: s, end: e, title: key });
-  it('overlapping items sit side by side; others keep the full width', () => {
-    const laid = layoutDay([it_('a', 600, 660), it_('b', 630, 700), it_('c', 900, 960)]);
-    const by = Object.fromEntries(laid.map((l) => [l.item.key, l]));
-    expect([by.a!.lane, by.b!.lane, by.a!.lanes, by.b!.lanes]).toEqual([0, 1, 2, 2]);
-    expect([by.c!.lane, by.c!.lanes]).toEqual([0, 1]);
-  });
-  it('items that merely touch do not overlap', () => {
-    const laid = layoutDay([it_('a', 600, 660), it_('b', 660, 720)]);
-    expect(laid.map((l) => l.lanes)).toEqual([1, 1]);
-  });
-  it('the timeline widens for early or late items and never shrinks below 07:00 to 21:00', () => {
-    expect(dayRange([])).toEqual({ from: 7, to: 21 });
-    expect(dayRange([it_('a', 5 * 60 + 30, 6 * 60), it_('b', 21 * 60, 22 * 60 + 15)])).toEqual({ from: 5, to: 23 });
-  });
+describe('finding a free gap', () => {
   it('finds the first free gap, never in the past, never overlapping', () => {
     const busy = [{ start: 9 * 60, end: 10 * 60 }, { start: 10 * 60 + 15, end: 11 * 60 }];
     expect(freeSlot([], 30)).toBe(8 * 60);

@@ -3,7 +3,6 @@
 // a suggestion only becomes real when the owner accepts it.
 
 import type { PItem } from './planner';
-import { toMin } from './planner';
 
 export type Mode = 'recovery' | 'normal' | 'high';
 
@@ -172,4 +171,3 @@ export function anotherTime(busy: Busy[], others: Proposal[], one: Proposal, buf
   return findSlot(all, one.minutes, one.start + 5, buffer);
 }
 
-export { toMin };

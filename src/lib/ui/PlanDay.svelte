@@ -96,7 +96,7 @@
     {#if isToday && nowMin >= range.from && nowMin <= range.to}<span class="now" style="left:{pct(nowMin)}%"></span>{/if}
   </div>
   <div class="ticks" aria-hidden="true">{#each ticks as t}<span style="left:{pct(t)}%">{String(t / 60).padStart(2, '0')}</span>{/each}</div>
-  <p class="key muted small" aria-hidden="true"><span><i class="k now"></i>Now</span><span><i class="k appt"></i>Appointment</span><span><i class="k travel"></i>Travel there</span><span><i class="k task"></i>A task, as long as its estimate</span>{#if suggestions.length}<span><i class="k suggest"></i>Suggested</span>{/if}</p>
+  <p class="key muted small" aria-hidden="true"><span><i class="k know"></i>Now</span><span><i class="k appt"></i>Appointment</span><span><i class="k travel"></i>Travel there</span><span><i class="k task"></i>A task, as long as its estimate</span>{#if suggestions.length}<span><i class="k suggest"></i>Suggested</span>{/if}</p>
 </section>
 
 {#if passed.length && isToday}
@@ -183,13 +183,13 @@
   .seg.task { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ink); }
   .seg.task.done { opacity: 0.55; }
   .seg.suggest { border-style: dotted; background: transparent; }
-  .now { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); border-radius: 2px; margin-left: -1px; }
+  .strip > .now { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); border-radius: 2px; margin-left: -1px; }
   .ticks { position: relative; height: 1.1rem; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .ticks span { position: absolute; transform: translateX(-50%); }
   .key { display: flex; gap: 0.3rem 1rem; flex-wrap: wrap; margin: 0; }
   .key span { display: inline-flex; align-items: center; gap: 0.35rem; }
   .k { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--accent); }
-  .k.now { width: 4px; height: 14px; border: 0; background: var(--ink); }
+  .k.know { width: 4px; height: 14px; border: 0; background: var(--ink); }
   .k.appt { background: var(--event); border-color: var(--event); }
   .k.travel { border: 1px dashed var(--event); }
   .k.suggest { border-style: dotted; }

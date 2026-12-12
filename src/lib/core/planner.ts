@@ -168,38 +168,7 @@ export function itemsByDay(
   return map;
 }
 
-// ---------------------------------------------------------------- a day's timeline
-export interface Laid { item: PItem; lane: number; lanes: number }
-/** Side-by-side columns for overlapping timed items. Only items that overlap each other share the width. */
-export function layoutDay(items: PItem[]): Laid[] {
-  const timed = items.filter((i) => !i.allDay && i.start !== null && i.end !== null).sort((a, b) => a.start! - b.start! || b.end! - a.end!);
-  const out: Laid[] = [];
-  let cluster: Laid[] = [];
-  let laneEnds: number[] = [];
-  let clusterEnd = -1;
-  const close = () => { for (const l of cluster) l.lanes = laneEnds.length; out.push(...cluster); cluster = []; laneEnds = []; clusterEnd = -1; };
-  for (const item of timed) {
-    if (cluster.length && item.start! >= clusterEnd) close();
-    let lane = laneEnds.findIndex((e) => e <= item.start!);
-    if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
-    laneEnds[lane] = Math.max(item.end!, item.start! + 15);
-    clusterEnd = Math.max(clusterEnd, laneEnds[lane]!);
-    cluster.push({ item, lane, lanes: 1 });
-  }
-  close();
-  return out;
-}
-/** Hours shown on a day's timeline: 07:00 to 21:00 normally, wider when something falls outside. */
-export function dayRange(items: PItem[]): { from: number; to: number } {
-  let from = 7, to = 21;
-  for (const i of items) {
-    if (i.allDay || i.start === null || i.end === null) continue;
-    from = Math.min(from, Math.floor(i.start / 60));
-    to = Math.max(to, Math.ceil(i.end / 60));
-  }
-  return { from: Math.max(0, from), to: Math.min(24, Math.max(to, from + 1)) };
-}
-
+// ---------------------------------------------------------------- finding a gap
 /** The first gap of `minutes` on a day, in 15-minute steps between 08:00 and 21:00. For today pass `nowMin` so nothing is offered in the past. */
 export function freeSlot(items: { start: number | null; end: number | null; allDay?: boolean }[], minutes: number, nowMin: number | null = null, dayStart = 8 * 60, dayEnd = 21 * 60): number | null {
   const busy = items.filter((i) => !i.allDay && i.start !== null && i.end !== null) as { start: number; end: number }[];

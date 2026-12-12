@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { anotherTime, busyBlocks, duration, hm, minutesOf, proposeDay, type Busy, type Mode, type Proposal } from '../core/dayplan';
-  import { CAPACITY } from '../core/dayplan';
+  import { CAPACITY, anotherTime, duration, hm, minutesOf, proposeDay, type Busy, type Mode, type Proposal } from '../core/dayplan';
   import { dayLong } from '../core/planner';
 
   type Row = { id: string; data: Record<string, any> };

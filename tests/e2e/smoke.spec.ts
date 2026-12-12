@@ -1562,7 +1562,7 @@ test('planner: give an unscheduled task a time, see it in the day, and tick a re
   ]);
   await page.goto('/#planner/day');
   await expect(page.getByRole('heading', { name: 'Waiting for a day' })).toBeVisible();
-  await page.getByRole('button', { name: 'Give it a time…' }).click();
+  await page.getByRole('button', { name: 'Give a time…' }).click();
   const pop = page.getByRole('group', { name: 'Choose a time for Sort the post' });
   await pop.getByLabel('Another day').fill(today);
   await pop.getByLabel('Time (optional)').fill('14:00');
@@ -1576,6 +1576,46 @@ test('planner: give an unscheduled task a time, see it in the day, and tick a re
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.goto(`/#planner/day/${shiftDay(today, 1)}`);
   await expect(page.getByRole('button', { name: /Task: Water the plants/ })).toHaveCount(0);
+});
+
+test('planner: the legend icon stays in the legend, and each waiting task is one compact row', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    timed('ap1', 'Dentist', today, '14:00', '14:45'),
+    { id: 'wt1', type: 'task', data: { title: 'Desk make over', shelf: 'like', tier: 'normal', minutes: 90, energy: 'high' } },
+    { id: 'wt2', type: 'task', data: { title: 'Keep working on this app', shelf: 'like', tier: 'normal', minutes: 45 } }
+  ]);
+  await page.goto('/#planner/day');
+  // the small "Now" mark in the legend must sit inside the legend, not be pulled to the top of the page
+  const key = page.locator('.key').first();
+  await expect(key).toBeVisible();
+  const kbox = (await key.boundingBox())!;
+  const marks = key.locator('i.k');
+  expect(await marks.count()).toBeGreaterThan(0);
+  for (let i = 0; i < (await marks.count()); i++) {
+    const b = (await marks.nth(i).boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(kbox.y - 2);
+    expect(b.y + b.height).toBeLessThanOrEqual(kbox.y + kbox.height + 2);
+    expect(b.x).toBeGreaterThanOrEqual(kbox.x - 2);
+  }
+  // each waiting task is a single compact row: tick box, title with its details, and one small button on the right
+  const waiting = page.getByRole('region', { name: 'Waiting for a day' });
+  for (const title of ['Desk make over', 'Keep working on this app']) {
+    const li = waiting.getByRole('listitem').filter({ hasText: title });
+    const box = (await li.boundingBox())!;
+    expect(box.height).toBeLessThan(92);
+    const tick = (await li.getByRole('checkbox').boundingBox())!;
+    const ttl = (await li.getByRole('button', { name: title, exact: true }).boundingBox())!;
+    const give = (await li.getByRole('button', { name: 'Give a time…' }).boundingBox())!;
+    expect(ttl.x).toBeGreaterThan(tick.x + tick.width - 1); // the title sits right of the tick box
+    expect(ttl.width).toBeGreaterThan(box.width * 0.6); // and has most of the row's width, so it hardly wraps
+    expect(give.y).toBeGreaterThan(ttl.y); // the button is on the line under the title
+    expect(give.x + give.width).toBeGreaterThan(box.x + box.width - 24); // at the right edge
+    expect(give.height).toBeGreaterThanOrEqual(44); // and still a full-size touch target
+  }
+  await expect(waiting.getByText('90 min · high energy')).toBeVisible();
 });
 
 test('planner: turn a task into an event', async ({ page }) => {

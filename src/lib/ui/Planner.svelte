@@ -64,6 +64,7 @@
   const tomorrowIso = $derived(addDaysIso(app.todayIso, 1));
 
   const dayItems = $derived(view === 'day' ? map.get(date) ?? [] : []);
+  const dayBusy = $derived(view === 'day' ? busyBlocks(busy(date)) : []);
   const pool = $derived(tasks.filter((t) => isUnscheduled(t, app.todayIso)));
   const waiting = $derived(pool);
   const upcoming = $derived(chips.filter((c) => c.date >= app.todayIso && c.date <= addDaysIso(app.todayIso, 30)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6));
@@ -161,7 +162,7 @@
   </div>
   <aside class="side">
     {#if view === 'day'}
-      <PlanSuggest day={date} isToday={date === app.todayIso} isPast={date < app.todayIso} {nowMin} mode={eff} {pool} busy={busyBlocks(busy(date))} used={plannedMinutes(dayItems)} bind:proposals onAccept={acceptSuggestions} />
+      <PlanSuggest day={date} isToday={date === app.todayIso} isPast={date < app.todayIso} {nowMin} mode={eff} {pool} busy={dayBusy} used={plannedMinutes(dayItems)} bind:proposals onAccept={acceptSuggestions} />
     {/if}
     <PlanInbox tasks={inbox} {filter} resting={restingInbox} todayIso={app.todayIso} {tomorrowIso} {nowMin} {busy} onFilter={(f) => (filter = f)} onSchedule={schedule} onTick={tick} />
     {#if view === 'day' && upcoming.length}
