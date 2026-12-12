@@ -83,19 +83,29 @@ async function setup(page: Page, sim: Sim, opts: { client?: boolean; consent?: '
   }, { mode: opts.consent ?? 'ok', scope: SC });
 }
 async function openPlanner(page: Page) { await page.goto('/#planner/day/' + today()); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); }
+const toPlanner = async (page: Page) => { await page.evaluate((d) => { location.hash = `planner/day/${d}`; }, today()); await expect(page.getByRole('button', { name: 'New event' })).toBeVisible(); };
+const toSettings = async (page: Page) => { await page.evaluate(() => { location.hash = 'settings/google'; }); await expect(panel(page)).toBeVisible(); };
+/** The one-line status in the Planner. */
+const status = (page: Page) => page.getByRole('group', { name: 'Google Calendar status' });
+const sync = async (page: Page) => { await status(page).getByRole('button', { name: 'Sync now' }).click(); };
 const dlg = (page: Page) => page.getByRole('dialog');
 const panel = (page: Page) => page.getByRole('region', { name: 'Google Calendar' });
+/** Connect and choose the calendar in Settings (where that choice lives), then go back to the Planner. */
 async function connectAndSync(page: Page) {
+  await toSettings(page);
   await panel(page).getByRole('button', { name: 'Connect Google Calendar' }).click();
   await expect(panel(page).getByRole('checkbox', { name: /Main/ })).toBeVisible();
   await panel(page).getByRole('checkbox', { name: /Main/ }).check();
   await expect(panel(page).getByText(/Last sync/)).toBeVisible();
+  await toPlanner(page);
 }
 const timed = (id: string, title: string, s = '10:00', e = '11:00', extra: object = {}) => ({ id, summary: title, start: { dateTime: `${today()}T${s}:00+01:00` }, end: { dateTime: `${today()}T${e}:00+01:00` }, organizer: { self: true }, ...extra });
 
 test('without a client ID the panel says it is not set up, and offers no fake button', async ({ page }) => {
   const sim = new Sim(); await setup(page, sim, { client: false });
   await openPlanner(page);
+  await expect(status(page)).toHaveCount(0); // nothing about Google clutters the Planner
+  await toSettings(page);
   await expect(panel(page).getByText(/Not set up yet/)).toBeVisible();
   await expect(page.getByRole('button', { name: /Connect Google Calendar/ })).toHaveCount(0);
   expect(sim.calls).toHaveLength(0);
@@ -104,21 +114,28 @@ test('without a client ID the panel says it is not set up, and offers no fake bu
 test('connect, choose a calendar, and its events appear, marked as synced', async ({ page }) => {
   const sim = new Sim(); sim.put(timed('e1', 'Dentist (simulated)'));
   await setup(page, sim); await openPlanner(page);
+  await expect(status(page)).toContainText('not connected');
+  await toSettings(page);
   await expect(panel(page).getByText(/unverified app/)).toBeVisible();
   await connectAndSync(page);
+  await expect(status(page)).toContainText(/synced \d\d:\d\d/);
   await expect(page.getByRole('button', { name: /Dentist \(simulated\), synced with Google Calendar/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Main', exact: true }).first()).toBeVisible(); // the calendar chip
   // a second sync is a no-op: nothing duplicated
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
+  await sync(page);
+  await toSettings(page);
   await expect(panel(page).getByText(/0 new, 0 updated, 0 sent/)).toBeVisible();
+  await toPlanner(page);
   await expect(page.getByRole('button', { name: /Dentist \(simulated\)/ })).toHaveCount(1);
   expect(sim.calls.filter((c) => c.method === 'GET' && c.path.endsWith('/events')).length).toBeGreaterThan(0);
 });
 
 test('a read-only calendar is listed as such, and nothing is ever sent to it', async ({ page }) => {
-  const sim = new Sim(); await setup(page, sim); await openPlanner(page);
+  const sim = new Sim(); await setup(page, sim); await openPlanner(page); await toSettings(page);
   await panel(page).getByRole('button', { name: 'Connect Google Calendar' }).click();
-  await expect(panel(page).getByText(/you can only read it/)).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: 'Calendars you can edit' })).toBeVisible();
+  await expect(panel(page).getByText(/Read-only calendars \(1\)/)).toBeVisible();
+  await expect(panel(page).getByRole('checkbox', { name: /Main/ })).toBeVisible();
 });
 
 test('editing a synced event sends only what changed, and does not email guests', async ({ page }) => {
@@ -128,7 +145,7 @@ test('editing a synced event sends only what changed, and does not email guests'
   await expect(page.getByText(/Synced with Google Calendar/)).toBeVisible();
   await dlg(page).getByLabel('Name', { exact: true }).fill('Dentist (checkup)');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
+  await sync(page);
   await expect.poll(() => sim.count('PATCH')).toBe(1);
   const p = sim.last('PATCH')!;
   expect(p.body).toEqual({ summary: 'Dentist (checkup)' });
@@ -144,7 +161,7 @@ test('the owner can ask to tell the guests, for that change only', async ({ page
   await dlg(page).getByLabel(/Let the guest know about my next change/).check();
   await dlg(page).getByLabel('From', { exact: true }).fill('20:00'); await dlg(page).getByLabel('To', { exact: true }).fill('22:00');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
+  await sync(page);
   await expect.poll(() => sim.count('PATCH')).toBe(1);
   expect(sim.last('PATCH')!.query.sendUpdates).toBe('all');
   // a later change does not email again
@@ -160,15 +177,15 @@ test('a new event in a synced calendar is created in Google once, with a stable 
   await dlg(page).getByLabel('Calendar', { exact: true }).selectOption({ label: 'Main' });
   await expect(page.getByText(/will be sent to Google Calendar/)).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
+  await sync(page);
   await expect.poll(() => sim.count('POST')).toBe(1);
   const post = sim.last('POST')!;
   expect(post.body.summary).toBe('Hairdresser (from Inès)');
   expect(post.body.start.timeZone).toBe('Europe/Paris');
   expect(post.body.id).toMatch(/^[0-9a-f]{32}$/);
   expect(post.query.sendUpdates).toBe('none');
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
-  await expect(panel(page).getByText(/0 new, 0 updated, 0 sent/)).toBeVisible();
+  await sync(page);
+  await expect(status(page).getByRole('button', { name: 'Sync now' })).toBeEnabled(); // the second pass finished
   expect(sim.count('POST')).toBe(1);
 });
 
@@ -181,11 +198,11 @@ test('deleting a synced event asks first, and "here only" leaves Google alone', 
   expect(sim.count('DELETE')).toBe(0);
   await page.getByRole('button', { name: 'Delete here only' }).click();
   await expect(page.getByRole('button', { name: /Dentist \(simulated\)/ })).toHaveCount(0);
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
-  await expect(panel(page).getByText(/Last sync/)).toBeVisible();
+  await sync(page);
+  await expect(status(page).getByRole('button', { name: 'Sync now' })).toBeEnabled();
   expect(sim.count('DELETE')).toBe(0);
   expect(sim.events.get('e1')!.status).toBe('confirmed');
-  await expect(panel(page).getByText('Deleted here, still in Google')).toHaveCount(0);
+  await expect(status(page)).not.toContainText('waiting for your decision');
 
   await page.getByRole('button', { name: /Lunch \(simulated\), synced/ }).click();
   await page.getByRole('button', { name: 'Delete…' }).click();
@@ -209,6 +226,7 @@ test('an event that Inès cannot show is listed with the reason, not hidden', as
   const sim = new Sim(); sim.put({ id: 'e1', summary: 'Night shift (simulated)', start: { dateTime: `${today()}T22:00:00+01:00` }, end: { dateTime: `${today()}T23:59:00+01:00` }, organizer: { self: true } });
   sim.put({ id: 'e2', summary: 'Overnight (simulated)', start: { dateTime: `${today()}T22:00:00+01:00` }, end: { dateTime: `2099-01-02T02:00:00+01:00` }, organizer: { self: true } });
   await setup(page, sim); await openPlanner(page); await connectAndSync(page);
+  await toSettings(page);
   await panel(page).getByText(/1 event is not shown here/).click();
   await expect(panel(page).getByText(/Overnight \(simulated\)/)).toBeVisible();
   await expect(panel(page).getByText(/runs past midnight/)).toBeVisible();
@@ -222,20 +240,20 @@ test('when Google says the permission expired, it says so plainly and offers a b
   await dlg(page).getByLabel('Name', { exact: true }).fill('Made while expired');
   await dlg(page).getByLabel('Calendar', { exact: true }).selectOption({ label: 'Main' });
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await panel(page).getByRole('button', { name: 'Sync now' }).click();
-  await expect(panel(page).getByRole('alert')).toContainText('Google needs you to reconnect');
-  await expect(panel(page).getByRole('button', { name: 'Reconnect Google' })).toBeVisible();
+  await sync(page);
+  await expect(status(page).getByRole('alert')).toContainText('Google needs you to reconnect');
+  await expect(status(page).getByRole('button', { name: 'Reconnect Google' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Made while expired/ })).toBeVisible();
   sim.unauthorized = false;
-  await panel(page).getByRole('button', { name: 'Reconnect Google' }).click();
+  await status(page).getByRole('button', { name: 'Reconnect Google' }).click();
   await expect.poll(() => sim.events.size).toBe(2);
-  await expect(panel(page).getByRole('alert')).toHaveCount(0);
+  await expect(status(page).getByRole('alert')).toHaveCount(0);
 });
 
 for (const [mode, text, label] of [['denied', /cancelled/, 'cancelling'], ['partial', /Both Calendar permissions are needed/, 'granting only one permission'], ['closed', /window was closed/, 'closing the Google window']] as const) {
   test(`${label} explains what happened and connects nothing`, async ({ page }) => {
     const sim = new Sim(); await setup(page, sim, { consent: mode });
-    await openPlanner(page);
+    await openPlanner(page); await toSettings(page);
     await panel(page).getByRole('button', { name: 'Connect Google Calendar' }).click();
     await expect(panel(page).getByRole('alert')).toContainText(text);
     await expect(panel(page).getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
@@ -266,26 +284,41 @@ test('the Google pass is never written to storage', async ({ page }) => {
 test('disconnect stops syncing, revokes the pass, and deletes nothing', async ({ page }) => {
   const sim = new Sim(); sim.put(timed('e1', 'Dentist (simulated)'));
   await setup(page, sim); await openPlanner(page); await connectAndSync(page);
+  await toSettings(page);
   await panel(page).getByText('Disconnect', { exact: true }).click();
   await panel(page).getByRole('button', { name: 'Disconnect Google Calendar…' }).click();
   await panel(page).getByRole('button', { name: 'Yes, disconnect' }).click();
   await expect(panel(page).getByRole('button', { name: 'Connect Google Calendar' })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__gis.revoked)).toBe(1);
   expect(sim.count('DELETE')).toBe(0);
+  await toPlanner(page);
   await expect(page.getByRole('button', { name: /Dentist \(simulated\)/ })).toBeVisible();
 });
 
-test('the panel and a synced event fit phone, tablet and desktop widths with long names', async ({ page }) => {
+test('Settings and the Planner fit phone, tablet and desktop widths, with many and long calendar names', async ({ page }) => {
   const sim = new Sim(); sim.put(timed('e1', 'A very long event title that keeps going and going so that it must wrap '.repeat(3)));
+  for (let i = 0; i < 18; i++) sim.calendars.push({ id: `x${i}@sim`, summary: `Shared calendar number ${i} with a long descriptive name`, accessRole: 'reader' } as never);
   await setup(page, sim);
   for (const [w, h] of [[390, 800], [820, 1000], [1280, 900]] as const) {
     await page.setViewportSize({ width: w, height: h });
-    await openPlanner(page);
+    await openPlanner(page); await toSettings(page);
     if (await panel(page).getByRole('button', { name: 'Connect Google Calendar' }).count()) await panel(page).getByRole('button', { name: 'Connect Google Calendar' }).click();
-    await expect(panel(page).getByRole('checkbox', { name: /Public holidays/ })).toBeVisible();
+    await expect(panel(page).getByRole('checkbox', { name: /Main/ })).toBeVisible();
     if (!(await panel(page).getByRole('checkbox', { name: /Main/ }).isChecked())) await panel(page).getByRole('checkbox', { name: /Main/ }).check();
     await expect(panel(page).getByText(/Last sync/)).toBeVisible();
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(over, `no sideways overflow at ${w}px`).toBeLessThanOrEqual(0);
+    await panel(page).getByText(/Read-only calendars \(19\)/).click();
+    const overS = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overS, `Settings: no sideways overflow at ${w}px`).toBeLessThanOrEqual(0);
+    await toPlanner(page);
+    await expect(status(page)).toContainText(/synced/);
+    const overP = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overP, `Planner: no sideways overflow at ${w}px`).toBeLessThanOrEqual(0);
   }
+});
+
+test('the Planner shows only one quiet line about Google, never the calendar list', async ({ page }) => {
+  const sim = new Sim(); await setup(page, sim); await openPlanner(page); await connectAndSync(page);
+  await expect(page.getByRole('checkbox', { name: /Main/ })).toHaveCount(0);
+  await expect(status(page).getByRole('button')).toHaveCount(1);
+  expect((await status(page).boundingBox())!.height).toBeLessThan(70);
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4
+
+- **Choosing Google calendars moved to Settings.** The calendar list was too much noise in the Planner. It now lives in **Settings → Google Calendar**, together with Sync now, deletions waiting for your decision, events that cannot be shown, and Disconnect. Google's address for it is `#settings/google`.
+- **The Planner shows one quiet line** about Google, only when Google is set up: "Google Calendar · synced 09:58" with a **Sync now** button. If Google needs a tap to refresh, the line says so and offers **Reconnect Google**. If nothing is connected or no calendar is chosen, it links to Settings. A waiting deletion or an error is mentioned there too, with a link to decide in Settings.
+- **Read-only calendars are collapsed.** Calendars you can edit are listed first. Holidays, birthdays and calendars shared with you sit under "Read-only calendars (N)", closed unless you have ticked one. Collapsed sections now show an arrow so they look openable.
+- No change to what syncs or how. Still tested only against a simulated Google.
+
 ## 0.3.3
 
 - **Google Calendar, two ways, while Inès is open.** In the Planner, a new Google Calendar panel connects your Google account, lists your calendars and keeps the ones you tick in step with Inès. **It needs a one-time setup (SETUP stage 5) and has not yet been tried against real Google.** It was tested only against a simulated Google (see the test report).

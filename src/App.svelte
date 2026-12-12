@@ -61,7 +61,7 @@
     </div>
   </header>
   <main id="main-content" class="shell" tabindex="-1">
-    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else if route === 'planner'}<Planner sub={nav.sub} />{:else}<Today />{/if}
+    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings sub={nav.sub} />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else if route === 'planner'}<Planner sub={nav.sub} />{:else}<Today />{/if}
   </main>
   <button class="fab btn primary" onclick={() => (app.captureOpen = true)}>Capture</button>
   <Capture />

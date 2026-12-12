@@ -106,9 +106,9 @@ If the badge shows an error, click it. It says what failed in plain words.
      "googleClientId": "YOUR-CLIENT-ID.apps.googleusercontent.com"
    }
    ```
-6. Wait for the green tick in **Actions**, reload the app, open **Planner**, and press **Connect Google Calendar** in the Google Calendar panel. Tick the calendars you want.
+6. Wait for the green tick in **Actions**, reload the app, open **Settings → Google Calendar**, and press **Connect Google Calendar**. Tick the calendars you want to sync. Calendars you can edit are listed first; holidays, birthdays and calendars shared with you are under "Read-only calendars".
 
-**Turning it off.** In the panel, **Disconnect** stops syncing on that device. Nothing is deleted in Inès or in Google. To remove the permission everywhere, remove Inès from the third-party access list in your Google Account's security settings.
+**Turning it off.** In **Settings → Google Calendar**, **Disconnect** stops syncing on that device. Nothing is deleted in Inès or in Google. To remove the permission everywhere, remove Inès from the third-party access list in your Google Account's security settings.
 
 ## Your data: back up, restore, recover
 

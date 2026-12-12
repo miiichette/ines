@@ -4,6 +4,7 @@
   import type { GCal, } from '../google/map';
   import type { Skipped } from '../google/sync';
 
+  let { plain = false }: { plain?: boolean } = $props();
   const safe = (u: string) => (/^https:\/\//.test(u) ? u : '');
   const time = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '');
 
@@ -13,6 +14,8 @@
   const pending = $derived.by(() => { app.tick; return gsync.pending(); });
   const skipped = $derived(linked.filter((c) => c.data.g_sync !== false).flatMap((c) => c.data.g_skipped ?? []));
   const rows = $derived<GCal[]>(gsync.gcals.length ? gsync.gcals : linked.map((c) => ({ id: c.data.g_id!, summary: c.data.name, accessRole: c.data.g_role ?? 'reader' })));
+  const editable = $derived(rows.filter((g) => g.accessRole === 'owner' || g.accessRole === 'writer').sort((a, b) => a.summary.localeCompare(b.summary)));
+  const readOnly = $derived(rows.filter((g) => !(g.accessRole === 'owner' || g.accessRole === 'writer')).sort((a, b) => a.summary.localeCompare(b.summary)));
   let confirmOff = $state(false);
   let working = $state<string | null>(null);
 
@@ -27,7 +30,7 @@
   }
 </script>
 
-<section class="card gp" aria-labelledby="gp-h">
+<section class="gp" class:card={!plain} aria-labelledby="gp-h">
   <h2 id="gp-h">Google Calendar</h2>
 
   {#if !gsync.configured}
@@ -56,16 +59,25 @@
     {#if !rows.length}
       <p class="muted small">No calendars loaded yet. {#if gsync.tokenOk}<button class="btn" onclick={() => gsync.refreshCalendars()}>Load my calendars</button>{:else}Reconnect first.{/if}</p>
     {:else}
-      <ul class="cl">
-        {#each rows as g (g.id)}
-          <li>
-            <label class="chk">
-              <input type="checkbox" checked={isOn(g)} disabled={!gsync.tokenOk && !isOn(g)} onchange={(e) => toggle(g, e.currentTarget.checked)} />
-              <span>{g.summary}{#if g.accessRole === 'reader'}{' '}<span class="muted">(you can only read it)</span>{/if}</span>
-            </label>
-          </li>
-        {/each}
-      </ul>
+      <h4>Calendars you can edit</h4>
+      {#if editable.length}
+        <ul class="cl">
+          {#each editable as g (g.id)}
+            <li><label class="chk"><input type="checkbox" checked={isOn(g)} disabled={!gsync.tokenOk && !isOn(g)} onchange={(e) => toggle(g, e.currentTarget.checked)} /><span>{g.summary}</span></label></li>
+          {/each}
+        </ul>
+      {:else}<p class="muted small">None.</p>{/if}
+      {#if readOnly.length}
+        <details open={readOnly.some(isOn)}>
+          <summary>Read-only calendars ({readOnly.length}): holidays, birthdays, shared with you</summary>
+          <p class="muted small">Inès can show these but never changes them.</p>
+          <ul class="cl">
+            {#each readOnly as g (g.id)}
+              <li><label class="chk"><input type="checkbox" checked={isOn(g)} disabled={!gsync.tokenOk && !isOn(g)} onchange={(e) => toggle(g, e.currentTarget.checked)} /><span>{g.summary}</span></label></li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
       <p class="muted small">A ticked calendar appears in Inès with its events, and is kept in step both ways. A small <span class="gm" aria-hidden="true">G</span> marks the events that are in step with Google; events without it exist only in Inès. Unticking stops syncing; nothing is deleted anywhere.</p>
     {/if}
 
@@ -113,6 +125,7 @@
 <style>
   .gp { display: grid; gap: 0.6rem; }
   h2 { font-size: 1.15rem; margin: 0; }
+  h4 { font-size: 0.95rem; margin: 0.2rem 0 0; font-family: var(--body); font-weight: 500; color: var(--muted); }
   h3 { font-size: 1rem; margin: 0.4rem 0 0; font-family: var(--body); font-weight: 600; }
   .small { font-size: 0.88rem; margin: 0; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
@@ -121,7 +134,11 @@
   .chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); flex: none; }
   .pend li { display: grid; gap: 0.3rem; border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.7rem; }
   .skip li { border-top: 1px solid var(--line); padding: 0.4rem 0; overflow-wrap: anywhere; }
-  summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+  summary { min-height: 44px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
+  details[open] > summary::before { transform: rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) { summary::before { transition: none; } }
   .err { color: var(--link); border: 1px solid var(--link); border-radius: 10px; padding: 0.5rem 0.8rem; margin: 0; }
   code { overflow-wrap: anywhere; }
 </style>

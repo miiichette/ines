@@ -12,7 +12,7 @@
   import PlanMonth from './PlanMonth.svelte';
   import PlanAgenda from './PlanAgenda.svelte';
   import PlanInbox from './PlanInbox.svelte';
-  import GooglePanel from './GooglePanel.svelte';
+  import GoogleStatus from './GoogleStatus.svelte';
   import EventEditor, { type Target } from './EventEditor.svelte';
 
   let { sub = '' }: { sub?: string } = $props();
@@ -161,6 +161,8 @@
   <p class="card soft rec">Recovery day: appointments and the lightest tasks only.{#if restingPlanned > 0} {restingPlanned} planned {restingPlanned === 1 ? 'task is' : 'tasks are'} resting. Nothing was moved or changed.{/if}</p>
 {/if}
 
+<GoogleStatus />
+
 <div class="layout" class:wide={view === 'week'}>
   <div class="main">
     {#if view === 'week' && narrow}
@@ -209,7 +211,6 @@
         <button class="btn primary" type="submit">Add</button>
       </form>
     </details>
-    <GooglePanel />
   </aside>
 </div>
 

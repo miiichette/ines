@@ -2,12 +2,15 @@
   import { app } from '../app.svelte';
   import Appearance from './Appearance.svelte';
   import DataPanel from './DataPanel.svelte';
+  import GooglePanel from './GooglePanel.svelte';
   import { SCHEMA_VERSION } from '../core/types';
 
-  type Tab = 'appearance' | 'data' | 'account' | 'about';
+  type Tab = 'appearance' | 'google' | 'data' | 'account' | 'about';
+  let { sub = '' }: { sub?: string } = $props();
   let tab = $state<Tab>('appearance');
+  $effect(() => { if (sub === 'google') tab = 'google'; });
   let confirmOut = $state(false);
-  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
+  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['google', 'Google Calendar'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
 
   const counts = $derived.by(() => {
     app.tick;
@@ -31,6 +34,8 @@
 <div class="panel">
   {#if tab === 'appearance'}
     <Appearance />
+  {:else if tab === 'google'}
+    <GooglePanel plain />
   {:else if tab === 'data'}
     <DataPanel />
   {:else if tab === 'account'}

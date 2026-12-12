@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.3.3
+# Test report: versions 0.1.0 to 0.3.4
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -10,7 +10,7 @@ Nothing here was tested against a real Supabase project, a real Google account o
 | Unit tests (Vitest), 12 files | 234 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 105 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 106 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -33,6 +33,8 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 **Browser tests with a simulated Google sign-in script and Calendar address (16, real Chromium):** not set up when there is no client ID (and no fake button); connecting, ticking a calendar and events appearing marked as synced, a second sync changing nothing; a read-only calendar labelled; editing sends only the changed field with guests not emailed and the rest untouched; asking to tell the guests applying once; a new event created once with a stable id; deleting asking first, "here only" leaving Google alone and "here and in Google" deleting with no guest emails; an invitation shown read-only with the reason; an unsupported event listed with the reason; an expired pass explained with a reconnect button and nothing lost; cancelling, granting only one permission and closing the Google window each explained with nothing connected; the pass never present in local storage or IndexedDB; disconnect revoking and deleting nothing; and no sideways overflow at 390, 820 and 1280 px with long names.
 
 **By eye:** the panel, the synced marker, the editor and a read-only event on desktop and phone, Forest Library only. That found a missing space in "Last sync 09:38 · 3 new" and one before "(you can only read it)", and a marker too small to read; fixed.
+
+**0.3.4 (calendar choice moved to Settings → Google Calendar):** the browser tests now connect and tick calendars in Settings, and check that the Planner shows a single Google line with one button and no calendar list. The overflow test covers both pages at 390, 820 and 1280 px with 19 read-only calendars. By eye, desktop and phone, Forest Library only. The earlier connection and calendar list on real Google (your own screenshot) worked; events have not yet synced against real Google.
 
 **Not tested (all of it needs your Google account and devices):**
 - Whether real Google accepts the requests as I build them: client-chosen event ids, `sendUpdates=none`, patches that clear fields, a sync token from a read that used `timeMin`, and cancelled dates arriving with the cancelled-events option. Whether real Google answers browser requests from `https://miiichette.github.io` (cross-origin access) is the most important unknown.
@@ -159,7 +161,7 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 11. Make an event in Google with a guest, change its time in Inès, sync. Was the guest emailed? (It should not be.) Repeat with the "Let the guest know" box ticked: was the guest emailed this time?
 12. Delete a synced event in Inès with "Delete here only": is it still in Google? Delete another with "Delete here and in Google": is it gone from Google? Delete one in Google: is it in Inès's recycle bin after a sync?
 13. Look at a weekly repeating event from Google (with one date changed and one cancelled): are the dates right in Inès? Is it read-only?
-14. Leave the app open for more than an hour, then make a change. Does the panel offer "Reconnect Google" and send your change afterwards? On the iPhone, does reconnecting work from the Home Screen app?
+14. Leave the app open for more than an hour, then make a change. Does the Planner line offer "Reconnect Google" and send your change afterwards? On the iPhone, does reconnecting work from the Home Screen app?
 15. After 7 days, does Google ask you to consent again? (I expect it to, in Testing mode.)
 16. Press Disconnect. Do all events stay in Inès and in Google?
 7. Sign out on one device and confirm the warning if there are unsynced changes.
