@@ -1,4 +1,5 @@
 {
   "supabaseUrl": "https://zryfstwfwerzjssvxupi.supabase.co",
-  "supabaseAnonKey": "sb_publishable_mRNYOf2EXARI0rWQV3KNBg_vOE5gEzm"
+  "supabaseAnonKey": "sb_publishable_mRNYOf2EXARI0rWQV3KNBg_vOE5gEzm",
+  "googleClientId": "765300046309-h8ljbcdua3jblb9inledvoi1n0fkd1do.apps.googleusercontent.com"
 }
