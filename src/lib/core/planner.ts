@@ -6,7 +6,7 @@ export interface Repeat { freq: Freq; interval: number; until?: string | null }
 export interface Exception { cancelled?: boolean; day?: string; title?: string; start?: string; end?: string; where?: string; notes?: string }
 export interface EventData {
   title: string; day: string; end_day?: string | null; all_day?: boolean; start?: string | null; end?: string | null;
-  where?: string; notes?: string; repeat?: Repeat | null; exceptions?: Record<string, Exception>;
+  where?: string; travel?: number | null; notes?: string; repeat?: Repeat | null; exceptions?: Record<string, Exception>;
   /** Events that once came from Google Calendar (before it was removed) still carry `g_id`; it is kept as an unknown field and used only to find them. */
   g_id?: string | null;
 }
@@ -122,6 +122,8 @@ export interface PItem {
   key: string; kind: ItemKind; id: string; date: string; allDay: boolean; start: number | null; end: number | null;
   title: string; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string;
   room?: string; href?: string; minutes?: number | null; energy?: string | null; planned?: boolean;
+  /** Minutes of travel typed by hand for a timed event (0 or missing: none). */
+  travel?: number;
   /** For an event that lasts several days: its first and last day (the same day on every copy). */
   startDate?: string; endDate?: string;
 }
@@ -138,7 +140,7 @@ export function itemsByDay(
   for (const ev of src.events) {
     for (const o of occurrences(ev, from, to)) {
       for (let d = o.date; d <= o.endDay; d = addDaysIso(d, 1)) {
-        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, startDate: o.date, endDate: o.endDay });
+        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, startDate: o.date, endDate: o.endDay, travel: ev.data.travel && !o.allDay ? ev.data.travel : undefined });
       }
     }
   }
@@ -253,5 +255,7 @@ export const dayShort = (iso: string) => fmt({ weekday: 'short', day: 'numeric',
 export const weekdayShort = (iso: string) => fmt({ weekday: 'short' }).format(at(iso));
 export const monthTitle = (iso: string) => fmt({ month: 'long', year: 'numeric' }).format(at(iso));
 export const dayNum = (iso: string) => String(Number(iso.slice(8, 10)));
+export const monthName = (iso: string) => fmt({ month: 'long' }).format(at(iso));
+export const weekdayLong = (iso: string) => fmt({ weekday: 'long' }).format(at(iso));
 /** "9:30" style clock for the 24-hour European convention. */
 export const clock = (m: number) => fromMin(Math.max(0, Math.min(1439, m)));

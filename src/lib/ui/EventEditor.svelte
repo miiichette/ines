@@ -20,6 +20,7 @@
   let end = $state('11:00');
   let where = $state('');
   let notes = $state('');
+  let travel = $state('');
   let freq = $state<'none' | Freq>('none');
   let interval = $state(1);
   let until = $state('');
@@ -35,7 +36,7 @@
     if (!rec) {
       const s = target.start != null ? Math.min(target.start, 22 * 60 + 30) : 10 * 60;
       title = ''; allDay = false; day = target.day; endDay = ''; start = clock(s); end = clock(s + 60);
-      where = ''; notes = ''; freq = 'none'; interval = 1; until = ''; scope = 'all';
+      where = ''; notes = ''; travel = ''; freq = 'none'; interval = 1; until = ''; scope = 'all';
       return;
     }
     const d = rec.data;
@@ -48,6 +49,7 @@
     end = occ?.end != null ? clock(occ.end) : d.end ?? '11:00';
     where = occ?.where ?? d.where ?? '';
     notes = occ?.notes ?? d.notes ?? '';
+    travel = d.travel ? String(d.travel) : '';
     freq = d.repeat?.freq ?? 'none'; interval = d.repeat?.interval ?? 1; until = d.repeat?.until ?? '';
     scope = d.repeat ? 'one' : 'all';
   }
@@ -59,7 +61,7 @@
   });
 
   // Closing the window keeps what was typed: it saves, or says what is missing and stays open. Nothing typed is lost silently.
-  const snap = () => JSON.stringify([title, allDay, day, endDay, start, end, where, notes, freq, interval, until, scope]);
+  const snap = () => JSON.stringify([title, allDay, day, endDay, start, end, where, travel, notes, freq, interval, until, scope]);
   let loadedSnap = $state('');
   const dirty = $derived(!!target && snap() !== loadedSnap);
   function leave(e?: Event) {
@@ -83,6 +85,9 @@
     const d: Record<string, unknown> = { title: title.trim(), day, all_day: allDay, where: where.trim(), notes };
     if (allDay) { d.start = null; d.end = null; d.end_day = endDay && endDay > day ? endDay : null; }
     else { d.start = start; d.end = end; d.end_day = null; }
+    const tr = travel.trim();
+    if (tr && !/^\d{1,3}$/.test(tr)) throw new Error('Travel time is a whole number of minutes, like 30. Leave it empty for none.');
+    d.travel = allDay || !tr || Number(tr) === 0 ? null : Number(tr);
     d.repeat = freq === 'none' ? null : { freq, interval: Math.max(1, Math.min(99, Math.round(interval) || 1)), until: until || null };
     return d;
   }
@@ -135,7 +140,7 @@
 <dialog bind:this={dlg} aria-labelledby="ev-h" use:backdropClose oncancel={leave} onclose={() => { if (target) onclose(); }}>
   <form class="f" onsubmit={save}>
     <div class="top sticky-head">
-      <h2 id="ev-h">{isNew ? 'New event' : 'Event'}</h2>
+      <h2 id="ev-h">{isNew ? 'New appointment' : 'Appointment'}</h2>
       <span class="hbtns">
         {#if dirty}<button type="button" class="linkbtn" onclick={discard}>Discard changes</button>{/if}
         <button type="button" class="btn" onclick={() => leave()}>Close</button>
@@ -186,6 +191,14 @@
         </div>
         {#if freq === 'monthly' || freq === 'yearly'}<p class="muted small">If a month does not have that date (the 31st, or 29 February), that month is skipped, not moved.</p>{/if}
       </fieldset>
+    {/if}
+
+    {#if !allDay}
+      <div>
+        <label for="ev-travel">Travel time, in minutes (optional)</label>
+        <input id="ev-travel" type="text" inputmode="numeric" autocomplete="off" bind:value={travel} placeholder="for example 30" />
+        <p class="muted small">Only used to tell you when to leave. Nothing is looked up for you.</p>
+      </div>
     {/if}
 
     <label for="ev-notes">Notes</label>

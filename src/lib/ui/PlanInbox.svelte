@@ -28,8 +28,8 @@
 </script>
 
 <section class="card inbox" aria-labelledby="inb-h">
-  <h2 id="inb-h">Not scheduled</h2>
-  <p class="muted small">Tasks with no day yet. Drag one onto a day, or choose “Give it a time”.</p>
+  <h2 id="inb-h">Waiting for a day</h2>
+  <p class="muted small">Tasks without a day yet. They are never lost. Choose “Give it a time” to place one.</p>
   <div class="row" role="group" aria-label="Filter the unscheduled tasks">
     {#each FILTERS as [id, name]}<button class="pill" aria-pressed={filter === id} onclick={() => onFilter(id)}>{name}</button>{/each}
   </div>
@@ -38,7 +38,7 @@
   {/if}
   <ul>
     {#each tasks as t (t.id)}
-      <li draggable="true" ondragstart={(e) => { e.dataTransfer?.setData('text/plain', `ines-task:${t.id}`); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; }}>
+      <li>
         <div class="line">
           <input type="checkbox" aria-label={`Mark ${t.data.title} done`} onchange={() => onTick(t.id)} />
           <button class="ttl" onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>

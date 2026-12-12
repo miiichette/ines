@@ -300,6 +300,8 @@ export const eventSchema = z
     end: CLOCK.nullable().optional(),
     calendar: z.string().nullable().optional(),
     where: z.string().max(300).optional(),
+    /** Optional minutes of travel before a timed event, typed by hand. Only used to say when to leave. */
+    travel: z.number().int().min(0).max(600).nullable().optional(),
     notes: z.string().max(20000).optional(),
     repeat: repeatSchema.nullable().optional(),
     /** Changes to single occurrences of a repeating event, keyed by the occurrence's original date. */

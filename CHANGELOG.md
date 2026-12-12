@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.5
+
+**The Planner is now a space for tasks**, shaped like a paper calendar, from the mockup you approved. **Nothing in your data was changed or deleted.**
+
+- **Day page.** A desk-calendar date block, and a line such as "47 min until Dentist. Leave by 14:00, in 17 min." Below it, a strip of the day (08:00 to 21:00, wider only when something falls outside) shows appointments, the trip before them, and each task as long as its estimate, with a "now" line. After that: **Now** (the one task due about now), **Next** (the following two things), **Later** (folded away behind a button) and **Any time that day** (tasks with a day but no time). Things that are already over today are folded under "Earlier today", never dropped. All-day items sit at the top. A line says how much planned time there is compared with a starting guess for your energy mode (Recovery about 30 min, Normal 2 h 30, High energy 4 h). Going over it only says so, and changes nothing.
+- **Plan my day.** Suggests where the tasks waiting for a day could go on the day you are looking at. **Nothing moves until you press Accept.** Each suggestion also has **Another time** and **Not today** (it stays in your list), and **Accept all** plans everything in one step, which one Undo takes back. The gentlest tasks are offered first, nothing is placed in the past or on top of anything, a gap is left between things, and the trip before an appointment is kept free. A task with no length is assumed to be 30 minutes and the suggestion says so.
+- **Appointments are typed by hand.** "New event" is now **New appointment**. A new optional field, **Travel time in minutes**, is only used to say when to leave. Nothing is looked up for you, and nothing is read from any calendar.
+- **Week.** A paper page with one line per day, a few dots showing how full the day is (a rough guess from the time planned, with a word beside it), and **Move something here…** to give a waiting task to that day. The hour grid and dragging tasks onto it are gone. Nothing scrolls sideways.
+- **Month.** A paper month page with only dots, never words, so nothing can spill across days: up to three dots for how many things, a ring for an appointment, a square for a date from the Study.
+- **From your other rooms.** The Study's dates show on the Day page as small links that open where they live.
+- **Recovery mode** still hides heavier tasks without changing them, and says how many are resting.
+- **Dropped at your request:** the Gmail attention widget is no longer on the roadmap.
+- **Not in this release:** the "Start" countdown on a task (that is 0.4.6) and learned minutes (0.4.7). There is no button for them yet.
+- **Retired:** the hour-by-hour week grid and the agenda component. Old links to `#planner/agenda/…` open the Day page.
+
 ## 0.4.4
 
 **Google Calendar and calendars are removed from the Planner**, as you decided after the quiet renewal did not keep you connected. **Nothing in your data was deleted.** Signing in to Inès with Google is a separate thing and is unchanged.
