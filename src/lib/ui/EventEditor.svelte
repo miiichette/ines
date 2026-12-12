@@ -2,6 +2,7 @@
   import { app } from '../app.svelte';
   import { gsync } from '../google/google.svelte';
   import { ValidationError } from '../core/schemas';
+  import { googleNewEventUrl } from '../core/googlelink';
   import { addDaysIso, clock, dayLong, describeRepeat, occurrences, toMin, type Cal, type EventData, type Freq } from '../core/planner';
 
   export interface Target { id?: string; origDate?: string; day: string; start?: number }
@@ -37,6 +38,8 @@
   const sel = $derived((calendars as any[]).find((c) => c.id === calendar));
   const roleOk = $derived(sel?.data.g_role === 'owner' || sel?.data.g_role === 'writer');
   const toGoogle = $derived(!!sel?.data.g_id && sel.data.g_sync !== false);
+  // Google's own form handles repeats, guests and video calls. This opens it with what is typed here; nothing is sent by Inès.
+  const gForm = $derived(googleNewEventUrl({ title: title || 'New event', day: day || target?.day || '', endDay: endDay || null, allDay, start, end, where, notes }));
   const safeLink = (u: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
   function load() {
@@ -172,6 +175,9 @@
       <p class="muted small" role="note">This event lives only in Inès.</p>
     {/if}
     {#if d0.g_note}<p class="muted small" role="note">{d0.g_note}</p>{/if}
+    {#if gsync.configured && !ro && !isG && isNew}
+      <p class="muted small" role="note">Need repeats, guests or a video call? <a href={gForm} target="_blank" rel="noopener noreferrer">Make it in Google Calendar instead</a>, then close this window without saving. It appears here after the next sync.</p>
+    {/if}
 
     <label for="ev-title">Name</label>
     <input id="ev-title" type="text" bind:value={title} maxlength="300" autocomplete="off" disabled={ro} />

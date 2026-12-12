@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.3.5
+# Test report: versions 0.1.0 to 0.3.6
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 12 files | 235 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 12 files | 239 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 107 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line; 0.3.5: 1 more, one line per calendar with Edit and Remove, which also reloads after restoring a backup) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 110 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line; 0.3.5: 1 more, one line per calendar with Edit and Remove, which also reloads after restoring a backup; 0.3.6: 3 more, the dots-and-list month, the Google link in the new-event window against a simulated Google, and no Google mention when it is not set up) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -111,6 +111,13 @@ Covered by automated tests: creating a project and chapter and editing them acro
 
 **A flaky older test:** the Study test "starting a case needs only a few words" failed in two full runs and passed 16 times alone. The cause is the known race in the limitation below: it reloaded the page the moment after a change, before the write to device storage finished. I added a 500 ms wait in the test, as for the atmosphere test. This is the same class of risk as the known limitation, not a new bug, but it does show the race is real under load.
 
+## The month as a map, and the Google link (0.3.6)
+
+**Browser tests:** the month shows dots and no titles inside its grid; the cell label reports the item count ("3 items", "nothing planned"); a three-day event gives a dot on each of its days; picking a day lists its time, "Day 1 of 3" / "Day 2 of 3", tasks and Study deadlines; an item opens its editor; New event starts on the picked day; Open this day goes to the day view; the existing no-sideways-scrolling test at phone width (40 long events and 12 long tasks) found that a very long place name pushed the month 83 px wide, fixed with a wrapping rule. The Google link is checked against a **simulated** Google set-up (client id present): it appears only for a new event, opens in a new tab with `noopener`, and carries the typed title, the Paris time zone and a valid date range.
+**Unit tests (4):** the link builder: timed events use Paris wall-clock times with the zone, all-day events end on the day after their last day, an end before the start is clamped, odd characters stay data in the address, empty place and notes are left out, notes are capped.
+**By eye:** desktop and a phone-sized screen with sample data, Forest Library only. A phone list item took three lines, now two.
+**Not verified:** that Google really fills its form from this address. The format is community-documented, not an official Google specification, and I could not open Google's own page here. **Please try the link once** (manual checklist item 17).
+
 ## Phone layout (0.1.2)
 
 Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-target sizes (all at least 44 px) and screenshots. This is an emulation, **not Safari on a real iPhone**, so safe-area spacing, the on-screen keyboard and Home Screen behaviour are still unverified.
@@ -165,6 +172,7 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 14. Leave the app open for more than an hour, then make a change. Does the Planner line offer "Reconnect Google" and send your change afterwards? On the iPhone, does reconnecting work from the Home Screen app?
 15. After 7 days, does Google ask you to consent again? (I expect it to, in Testing mode.)
 16. Press Disconnect. Do all events stay in Inès and in Google?
+17. In a New event window press "Make it in Google Calendar instead". Does Google's form open in a new tab with the title, date, start and end time and place filled in, at the right Paris times? (Try one timed and one all-day event.)
 7. Sign out on one device and confirm the warning if there are unsynced changes.
 8. Try Tab and Enter only (no mouse) through Today, and tell me where focus is hard to see.
 9. Study: start a real case, paste a document list from a letter or an official page, set your own dates, and check that the Today card shows it on the day. Tell me if the wording of any line feels cold or pushy.

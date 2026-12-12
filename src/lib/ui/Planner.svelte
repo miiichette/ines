@@ -173,7 +173,9 @@
     {:else if view === 'day' || view === 'week'}
       <PlanGrid {days} {map} todayIso={app.todayIso} {nowMin} onItem={openItem} onDropTask={schedule} onDay={view === 'week' ? (d) => go('day', d) : undefined} />
     {:else if view === 'month'}
-      <PlanMonth {days} month={date.slice(0, 7)} {map} todayIso={app.todayIso} onItem={openItem} onDay={(d) => go('day', d)} />
+      {#key date.slice(0, 7)}
+        <PlanMonth {days} month={date.slice(0, 7)} {map} todayIso={app.todayIso} onItem={openItem} onDay={(d) => go('day', d)} onNew={(d) => (editing = { day: d })} />
+      {/key}
     {:else}
       <PlanAgenda {days} {map} todayIso={app.todayIso} {passed} resting={eff === 'recovery' ? restingPlanned : 0} onItem={openItem} onMove={moveTask} />
     {/if}

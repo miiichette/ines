@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.6
+
+Direction agreed with you: **Google owns the events, Inès owns the day.** This is the first half (the second half, time blocks sent to Google, waits for your decision on one permission).
+
+- **The month is a map, not a list.** Each day shows only its number and coloured dots (one per item, up to four, then "+N"). Calendar events use their calendar's colour, tasks and deadlines are hollow rings. Nothing is drawn across the cells any more, so long and multi-day events can no longer overlap or cut each other off.
+- **Pick a day to read it.** Tap a day and its full list appears below the month: time, title, what it is, place. A multi-day event shows "Day 2 of 3". **New event** starts on that day, **Open this day** goes to the day view. Today is picked by default.
+- **"Make it in Google Calendar instead"** in the New event window (only when Google is set up). It opens Google's own new-event form in a new tab with your title, date, time, place and notes filled in, for events that need repeats, guests or a video call. Close the Inès window without saving; the event shows up here after the next sync. The link is only an address: Inès sends nothing and asks Google for no new permission. Google documents no official format for this address (it is community-documented), so it could change; if it ever stops filling the form, it still opens Google Calendar.
+- No change to what syncs or how.
+
 ## 0.3.5
 
 - **Fixed: a restored backup was not saved to the device.** Restoring a backup file ("Restore into my data") showed "Restored N records", but the records were only held in memory: this device's storage refused them, so reloading the page lost them. The restore screen kept its records in a reactive wrapper that browser storage cannot copy. It now keeps plain records, and the store also copies whatever it is handed before saving. Found while testing the next change; reproduced in a real browser (the device storage stayed empty after a restore) and fixed (all records are there after a reload). A unit test models the wrapper and fails without the fix. If you restored a backup in an earlier version, check that your data is all still there; with a cloud connection, restored records were also sent to your database while the page stayed open, so they may be safe there.

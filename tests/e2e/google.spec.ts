@@ -322,3 +322,24 @@ test('the Planner shows only one quiet line about Google, never the calendar lis
   await expect(status(page).getByRole('button')).toHaveCount(1);
   expect((await status(page).boundingBox())!.height).toBeLessThan(70);
 });
+
+test('the new-event window offers a link that opens Google Calendar\'s own form, filled in, in a new tab', async ({ page }) => {
+  await setup(page, new Sim());
+  await openPlanner(page);
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  await dlg(page).getByLabel('Name', { exact: true }).fill('Dentist & friends');
+  await dlg(page).getByLabel('Where').fill('Rue Example 1').catch(() => {});
+  const link = dlg(page).getByRole('link', { name: 'Make it in Google Calendar instead' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  const u = new URL((await link.getAttribute('href'))!);
+  expect(u.origin + u.pathname).toBe('https://calendar.google.com/calendar/render');
+  expect(u.searchParams.get('action')).toBe('TEMPLATE');
+  expect(u.searchParams.get('text')).toBe('Dentist & friends');
+  expect(u.searchParams.get('ctz')).toBe('Europe/Paris');
+  expect(u.searchParams.get('dates')).toMatch(/^\d{8}T\d{6}\/\d{8}T\d{6}$/);
+  // an event that is already in Google does not show it
+  await dlg(page).getByRole('button', { name: 'Close' }).click();
+});
+

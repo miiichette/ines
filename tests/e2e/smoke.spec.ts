@@ -1712,6 +1712,54 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   });
 }
 
+test('planner: the month is a map of dots, and picking a day lists what is on it (nothing is drawn across the cells)', async ({ page }) => {
+  await open(page);
+  const today = parisToday();
+  const mid = today.slice(0, 8) + '15'; // the 15th of this month
+  await seed(page, [
+    { id: 'c1', type: 'calendar', data: { name: 'Family', slot: 1 } },
+    timed('ev1', 'Dentist', mid, '09:00', '10:00', { calendar: 'c1' }),
+    { id: 'ev2', type: 'event', data: { title: 'Winter trip', day: mid, end_day: shiftDay(mid, 2), all_day: true } },
+    { id: 'tk1', type: 'task', data: { title: 'Sort the post', shelf: 'like', tier: 'normal', minutes: 20, plan_day: mid } }
+  ]);
+  await page.goto(`/#planner/month/${mid}`);
+  const grid = page.getByRole('group', { name: 'Pick a day to see what is on it' });
+  // a day cell shows its number and dots only: no titles inside the grid
+  await expect(grid.getByText('Dentist')).toHaveCount(0);
+  await expect(grid.getByText('Winter trip')).toHaveCount(0);
+  const cell = (iso: string) => grid.getByRole('button', { name: new RegExp(`^${new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}`) });
+  await expect(cell(mid)).toHaveAttribute('aria-label', /3 items/);
+  await expect(cell(shiftDay(mid, 1))).toHaveAttribute('aria-label', /1 item/); // the trip also covers the next two days
+  await expect(cell(shiftDay(mid, 3))).toHaveAttribute('aria-label', /nothing planned/);
+  // pick the 15th: its list shows the time, the three-day trip as "Day 1 of 3", and the task
+  await cell(mid).click();
+  const list = page.getByRole('region', { name: /./ }).filter({ hasText: 'New event' });
+  await expect(list.getByText('09:00–10:00')).toBeVisible();
+  await expect(list.getByText('Day 1 of 3')).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Sort the post' })).toBeVisible();
+  // pick the next day: the trip shows as "Day 2 of 3"
+  await cell(shiftDay(mid, 1)).click();
+  await expect(list.getByText('Day 2 of 3')).toBeVisible();
+  await expect(list.getByText('Dentist')).toHaveCount(0);
+  // an item opens its editor; New event starts on the picked day
+  await list.getByRole('button', { name: 'Winter trip' }).click();
+  await expect(page.getByRole('dialog', { name: 'Event' }).getByLabel('Name', { exact: true })).toHaveValue('Winter trip');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await list.getByRole('button', { name: 'New event' }).click();
+  await expect(page.getByRole('dialog').locator('input[type="date"]').first()).toHaveValue(shiftDay(mid, 1));
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  // Open this day goes to the day view
+  await list.getByRole('button', { name: 'Open this day' }).click();
+  await expect(page).toHaveURL(new RegExp(`#planner/day/${shiftDay(mid, 1)}`));
+});
+
+test('planner: with no Google set up the new-event window does not mention Google', async ({ page }) => {
+  await open(page);
+  await page.goto('/#planner/day');
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('Make it in Google Calendar instead')).toHaveCount(0);
+});
+
 test('planner: on a phone the whole week fits on screen as a grid, with a list below, and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);

@@ -122,6 +122,8 @@ export interface PItem {
   key: string; kind: ItemKind; id: string; date: string; allDay: boolean; start: number | null; end: number | null;
   title: string; slot: number; calendar: string | null; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string; g?: boolean;
   room?: string; href?: string; minutes?: number | null; energy?: string | null; planned?: boolean;
+  /** For an event that lasts several days: its first and last day (the same day on every copy). */
+  startDate?: string; endDate?: string;
 }
 export interface Cal { id: string; data: { name: string; slot?: number; hidden?: boolean } }
 export const DEFAULT_SLOT = 2;
@@ -141,7 +143,7 @@ export function itemsByDay(
     if (ev.data.calendar && hidden.has(ev.data.calendar)) continue;
     for (const o of occurrences(ev, from, to)) {
       for (let d = o.date; d <= o.endDay; d = addDaysIso(d, 1)) {
-        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, slot: calSlot(src.calendars, o.calendar), calendar: o.calendar, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, g: !!ev.data.g_id });
+        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, slot: calSlot(src.calendars, o.calendar), calendar: o.calendar, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, g: !!ev.data.g_id, startDate: o.date, endDate: o.endDay });
       }
     }
   }
