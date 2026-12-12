@@ -1,8 +1,8 @@
 <script lang="ts">
   import { clock, dayLong, dayNum, dayRange, layoutDay, weekdayShort, type PItem } from '../core/planner';
 
-  let { days, map, todayIso, nowMin, onItem, onDropTask, onDay }: {
-    days: string[]; map: Map<string, PItem[]>; todayIso: string; nowMin: number;
+  let { days, map, todayIso, nowMin, compact = false, onItem, onDropTask, onDay }: {
+    days: string[]; map: Map<string, PItem[]>; todayIso: string; nowMin: number; compact?: boolean;
     onItem: (it: PItem) => void; onDropTask: (taskId: string, day: string, start: number) => void; onDay?: (day: string) => void;
   } = $props();
 
@@ -19,7 +19,7 @@
   /** In the week view on a narrow screen the grid scrolls sideways inside its own box: start at today. */
   $effect(() => {
     days.length;
-    if (days.length < 2 || !scroller) return;
+    if (compact || days.length < 2 || !scroller) return;
     const col = scroller.querySelector<HTMLElement>('.head.today') ?? scroller.querySelector<HTMLElement>('.head + .head, .head');
     if (col && scroller.scrollWidth > scroller.clientWidth) scroller.scrollLeft = Math.max(0, col.offsetLeft - 3.2 * 16 - 4);
   });
@@ -38,7 +38,7 @@
   const when = (i: PItem) => (i.start == null ? '' : `${clock(i.start)}${i.end != null ? '–' + clock(i.end) : ''}`);
 </script>
 
-<div class="scroller" bind:this={scroller} role="group" aria-label={days.length === 1 ? dayLong(days[0]!) : 'The week'}>
+<div class="scroller" class:compact bind:this={scroller} role="group" aria-label={days.length === 1 ? dayLong(days[0]!) : 'The week'}>
   <div class="grid" style:--cols={days.length} style:--h="{height}px">
     <div class="corner"></div>
     {#each days as d}
@@ -63,7 +63,7 @@
     {/each}
 
     <div class="hours" style:height="{height}px" aria-hidden="true">
-      {#each hours as h}<span style:top="{(h - range.from) * HOUR}px">{String(h).padStart(2, '0')}:00</span>{/each}
+      {#each hours as h}<span style:top="{(h - range.from) * HOUR}px">{String(h).padStart(2, '0')}{compact ? '' : ':00'}</span>{/each}
     </div>
     {#each days as d}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -74,12 +74,12 @@
         {#each hours as h}<i class="ln" style:top="{(h - range.from) * HOUR}px"></i>{/each}
         {#each laid(d) as l (l.item.key)}
           {@const i = l.item}
-          <button class="blk {i.kind} t" class:done={i.done} class:short={topOf(i.end ?? (i.start ?? 0)) - topOf(i.start ?? 0) < 36}
+          <button class="blk {i.kind} t" class:multi={l.lanes > 1} class:done={i.done} class:short={topOf(i.end ?? (i.start ?? 0)) - topOf(i.start ?? 0) < 36}
             style:top="{topOf(i.start ?? 0)}px" style:height="{Math.max(22, topOf(i.end ?? (i.start ?? 0)) - topOf(i.start ?? 0))}px"
             style:left="calc({(l.lane / l.lanes) * 100}% + 2px)" style:width="calc({100 / l.lanes}% - 4px)"
             style:--c={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'}
             onclick={() => onItem(i)} aria-label={`${label(i)}, ${when(i)}`}>
-            <span class="tm">{clock(i.start ?? 0)}</span> {i.title}{#if i.where} <span class="wh">· {i.where}</span>{/if}
+            {#if !compact}<span class="tm">{clock(i.start ?? 0)}</span> {/if}{i.title}{#if i.where} <span class="wh">· {i.where}</span>{/if}
           </button>
         {/each}
         {#if d === todayIso && nowMin >= range.from * 60 && nowMin <= range.to * 60}
@@ -115,6 +115,20 @@
   .k { margin-right: 0.35rem; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
   .tm { font-weight: 600; }
   .wh { color: var(--muted); }
+    /* A phone: all seven days share the width, so nothing scrolls inside the page. Text is small, so the list under the grid carries the details. */
+  .scroller.compact { overflow: hidden; overscroll-behavior: none; }
+  .compact .grid { grid-template-columns: 1.9rem repeat(var(--cols), minmax(0, 1fr)); min-width: 0; }
+  .compact .head { padding: 0.2rem 0; justify-items: center; border-left: 1px solid var(--line); }
+  .compact .dn { padding: 0; flex-direction: column; gap: 0; justify-content: center; text-align: center; min-width: 0; width: 100%; }
+  .compact .wd { font-size: 0.62rem; letter-spacing: 0.02em; }
+  .compact .num { font-size: 0.95rem; }
+  .compact .hours span { font-size: 0.66rem; right: 0.2rem; }
+  .compact .blk { font-size: 0.64rem; padding: 0 0.1rem; border-left-width: 3px; line-height: 1.2; overflow-wrap: break-word; word-break: normal; }
+  /* Side by side, a block is too narrow for words: keep the colour block (tap to open) and let the list below carry the text. */
+  .compact .blk.multi { font-size: 0; }
+  .compact .blk.t { white-space: normal; }
+  .compact .ad .blk { white-space: nowrap; text-overflow: ellipsis; }
+  .compact .k { display: none; }
   .now { position: absolute; left: 0; right: 0; border-top: 2px solid var(--link); pointer-events: none; }
   .now span { position: absolute; right: 2px; top: -1.25rem; font-size: 0.72rem; background: var(--surface); padding: 0 0.25rem; border-radius: 4px; color: var(--ink); }
 </style>

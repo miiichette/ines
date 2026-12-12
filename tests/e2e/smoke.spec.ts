@@ -1670,18 +1670,21 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
   });
 }
 
-test('planner: on a phone the week is a strip of days and a list, so nothing scrolls sideways inside the page', async ({ page }) => {
+test('planner: on a phone the whole week fits on screen as a grid, with a list below, and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const today = parisToday();
   await seed(page, [timed('e1', 'Dentist', today, '09:30', '10:15')]);
   await page.goto(`/#planner/week/${today}`);
-  const strip = page.getByRole('group', { name: /The week/ });
-  await expect(strip).toBeVisible();
-  await expect(strip.getByRole('button')).toHaveCount(7);
-  await expect(page.locator('.scroller')).toHaveCount(0); // no box that scrolls on its own
-  await expect(page.getByRole('button', { name: 'Dentist', exact: true })).toBeVisible();
-  await strip.getByRole('button').first().click();
+  const grid = page.getByRole('group', { name: 'The week' });
+  await expect(grid).toBeVisible();
+  await expect(grid.getByRole('button', { name: /^Open / })).toHaveCount(7); // seven day headings, all on screen
+  expect(await page.locator('.scroller').evaluate((el) => el.scrollWidth - el.clientWidth), 'the week grid scrolls sideways').toBeLessThanOrEqual(0);
+  await expect(grid.getByRole('button', { name: 'Dentist, 09:30–10:15' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Dentist', exact: true })).toBeVisible(); // and the same event in the list below
+  const dayHeads = await grid.getByRole('button', { name: /^Open / }).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+  expect(Math.max(...dayHeads), 'the last day is cut off').toBeLessThanOrEqual(390);
+  await grid.getByRole('button', { name: /^Open / }).first().click();
   await expect(page).toHaveURL(/#planner\/day\//);
 });
 
