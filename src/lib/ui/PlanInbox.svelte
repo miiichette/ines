@@ -13,8 +13,9 @@
   let day = $state('');
   let time = $state('');
   let err = $state<string | null>(null);
-  const FILTERS: ['all' | 'low' | 'quick', string][] = [['all', 'All'], ['low', 'Low energy'], ['quick', '10 minutes or less']];
+  const FILTERS: ['all' | 'low' | 'quick', string][] = [['all', 'All'], ['low', 'Low energy'], ['quick', '10 min or less']];
 
+  const metaOf = (t: Row) => [t.data.minutes ? `${t.data.minutes} min` : '', t.data.energy === 'low' ? 'low energy' : t.data.energy === 'high' ? 'high energy' : ''].filter(Boolean).join(' · ');
   const slotToday = (t: Row) => freeSlot(busy(todayIso), t.data.minutes ?? 30, nowMin);
   const slotTomorrow = (t: Row) => freeSlot(busy(tomorrowIso), t.data.minutes ?? 30, null);
   function openFor(t: Row) { openId = openId === t.id ? null : t.id; day = todayIso; time = ''; err = null; }
@@ -41,9 +42,11 @@
       <li>
         <div class="line">
           <input type="checkbox" aria-label={`Mark ${t.data.title} done`} onchange={() => onTick(t.id)} />
-          <button class="ttl" onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
-          <span class="meta muted">{[t.data.minutes ? `${t.data.minutes} min` : '', t.data.energy === 'low' ? 'low energy' : t.data.energy === 'high' ? 'high energy' : ''].filter(Boolean).join(' · ')}</span>
-          <button class="btn" aria-expanded={openId === t.id} onclick={() => openFor(t)}>Give it a time…</button>
+          <span class="what">
+            <button class="ttl" onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
+            {#if metaOf(t)}<span class="meta muted">{metaOf(t)}</span>{/if}
+          </span>
+          <button class="btn give" aria-expanded={openId === t.id} onclick={() => openFor(t)}>Give it a time…</button>
         </div>
         {#if openId === t.id}
           <div class="pop" role="group" aria-label={`Choose a time for ${t.data.title}`}>
@@ -73,14 +76,17 @@
 <style>
   .inbox { display: grid; gap: 0.6rem; align-content: start; }
   h2 { font-size: 1.5rem; }
-  .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+  .row { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0.35rem; }
+  .row :global(.pill) { padding-left: 0.8rem; padding-right: 0.8rem; font-size: 0.92rem; white-space: nowrap; }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-  li { border: 1px solid var(--line); border-radius: 12px; padding: 0.2rem 0.5rem; cursor: grab; }
-  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+  li { border: 1px solid var(--line); border-radius: 12px; padding: 0.35rem 0.6rem 0.5rem; }
+  .line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.1rem 0.7rem; }
   .line input[type='checkbox'] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); }
-  .ttl { background: none; border: 0; text-align: left; min-height: 44px; flex: 1 1 8rem; overflow-wrap: anywhere; padding: 0; }
+  .what { display: grid; min-width: 0; }
+  .ttl { background: none; border: 0; text-align: left; min-height: 40px; overflow-wrap: anywhere; padding: 0.2rem 0; color: var(--ink); }
   .ttl:hover { text-decoration: underline; }
-  .meta { font-size: 0.82rem; }
+  .meta { font-size: 0.84rem; padding-bottom: 0.2rem; }
+  .give { grid-column: 2; justify-self: start; }
   .pop { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; padding: 0.4rem 0 0.6rem; }
   .manual { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: end; }
   .manual label { font-size: 0.85rem; }

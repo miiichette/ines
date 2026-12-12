@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.6
+
+**A tidier "Waiting for a day" block** in the Planner. Nothing about how it works changed.
+
+- Each task is now laid out the same way: a tick box, the title with its minutes and energy underneath, and "Give it a time…" below.
+- The three filters (All, Low energy, 10 min or less) fit on one line. The last one used to say "10 minutes or less".
+- The rows no longer show a "grab" hand, which was left over from the removed drag-and-drop.
+
 ## 0.4.5
 
 **The Planner is now a space for tasks**, shaped like a paper calendar, from the mockup you approved. **Nothing in your data was changed or deleted.**
