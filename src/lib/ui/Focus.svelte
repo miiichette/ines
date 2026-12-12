@@ -59,6 +59,7 @@
             <button class="btn" onclick={() => focus.done()}>Done</button>
           </div>
           <p class="muted small" role="status">{focus.note}</p>
+          <label class="snd"><input type="checkbox" checked={focus.sound} onchange={(e) => focus.setSound(e.currentTarget.checked)} /> Chime when time’s up</label>
           <div class="row center">
             <button class="btn" onclick={() => focus.openStuck()}>I’m stuck</button>
             <button class="linkbtn" onclick={() => focus.stop()}>Stop without saving</button>
@@ -93,6 +94,8 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   .center { justify-content: center; align-items: center; }
   .small { font-size: 0.85rem; min-height: 1.3em; margin: 0; }
+  .snd { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; font-size: 0.95rem; cursor: pointer; }
+  .snd input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
   .linkbtn { background: none; border: 0; color: var(--link); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 0.6rem; }
 
   .fpill {

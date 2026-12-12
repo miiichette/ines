@@ -2606,3 +2606,115 @@ test('times: Plan a task shows her usual minutes and uses them for a new task; n
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${w}`).toBeLessThanOrEqual(1);
   }
 });
+
+// ---- the focus chime (0.4.10) ----
+// A pretend audio engine: it records each note the app asks for. It checks WHEN the app schedules sound and when it cancels it,
+// not how it sounds (that needs ears, and a real browser).
+const fakeAudio = (page: Page) => page.addInitScript(() => {
+  const w = window as any;
+  w.__chimes = [];
+  w.AudioContext = class {
+    state = 'suspended'; destination = {};
+    get currentTime() { return performance.now() / 1000; }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; }
+    createOscillator() {
+      const o: any = { type: '', frequency: { value: 0 }, onended: null, cancelled: false, connect() {}, disconnect() {},
+        start(t: number) { o.when = t; w.__chimes.push(o); }, stop(t?: number) { if (t === undefined) o.cancelled = true; } };
+      return o;
+    }
+  };
+});
+/** The chimes that are still going to sound: first note of each ring, with how many seconds from now it is due. */
+const liveChimes = (page: Page) => page.evaluate(() => (window as any).__chimes.filter((o: any) => o.frequency.value === 523.25 && !o.cancelled).map((o: any) => Math.round(o.when - performance.now() / 1000)));
+async function startDeskStep(page: Page) {
+  await morning(page);
+  await open(page);
+  await seed(page, [{ id: 'ch1', type: 'task', data: { title: 'Desk make over', shelf: 'like', tier: 'normal', plan_day: parisToday(), steps: [{ text: 'Sand the top', done: false, size: 'short' }] } }]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Desk make over', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Start a timer for step Sand the top' }).click();
+  return page.getByRole('dialog', { name: 'Focus' });
+}
+
+test('chime: it is scheduled for the end when Start is pressed, moves with Pause, Resume and Add 10 min, and is cancelled when stopped', async ({ page }) => {
+  await fakeAudio(page);
+  const dlg = await startDeskStep(page);
+  await expect(dlg.getByText(/A soft chime plays when time is up/)).toBeVisible();
+  expect(await liveChimes(page)).toEqual([]); // nothing is scheduled before Start
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  expect(await liveChimes(page)).toEqual([25 * 60]);
+  await page.clock.fastForward('05:00');
+  await dlg.getByRole('button', { name: 'Pause' }).click();
+  expect(await liveChimes(page)).toEqual([]); // paused: no chime is waiting
+  await page.clock.fastForward('30:00');
+  await dlg.getByRole('button', { name: 'Resume' }).click();
+  const [left] = await liveChimes(page);
+  expect(left).toBeGreaterThanOrEqual(20 * 60 - 3); // about 20 minutes were left
+  expect(left).toBeLessThanOrEqual(20 * 60 + 3);
+  await dlg.getByRole('button', { name: 'Add 10 min' }).click();
+  const after = await liveChimes(page);
+  expect(after).toHaveLength(1);
+  expect(after[0]).toBeGreaterThanOrEqual(30 * 60 - 3);
+  expect(after[0]).toBeLessThanOrEqual(30 * 60 + 3);
+  await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  expect(await liveChimes(page)).toEqual([]);
+});
+
+test('chime: the switch turns it off for this device, keeps the countdown, and is remembered after a reload', async ({ page }) => {
+  await fakeAudio(page);
+  const dlg = await startDeskStep(page);
+  const sw = dlg.getByRole('checkbox', { name: 'Chime when time’s up' });
+  await expect(sw).toBeChecked();
+  await sw.uncheck();
+  await expect(dlg.getByText('The countdown is quiet: no sound.')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  expect(await liveChimes(page)).toEqual([]);
+  await sw.check(); // turning it on while running schedules it for the time that is left
+  const [left] = await liveChimes(page);
+  expect(left).toBeGreaterThan(24 * 60);
+  await sw.uncheck();
+  expect(await liveChimes(page)).toEqual([]);
+  await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Desk make over', exact: true }).first().click();
+  await page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Start a timer for step Sand the top' }).click();
+  await expect(page.getByRole('dialog', { name: 'Focus' }).getByRole('checkbox', { name: 'Chime when time’s up' })).not.toBeChecked();
+});
+
+test('chime: the ticker plays it only if the scheduled one did not, and never twice', async ({ page }) => {
+  await fakeAudio(page);
+  const dlg = await startDeskStep(page);
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  // The scheduled chime really played (the pretend engine is told its last note ended): the ticker adds nothing.
+  await page.evaluate(() => { const c = (window as any).__chimes; c[c.length - 1].onended?.(); });
+  await page.clock.fastForward('25:05');
+  await expect(dlg.getByText('Time’s up. Need 10 more minutes, or are you done?')).toBeVisible();
+  const kept = await liveChimes(page);
+  expect(kept).toHaveLength(1); // still just the one that was scheduled, which was due 5 seconds ago, not a new one 'now'
+  expect(kept[0]).toBeLessThanOrEqual(-3);
+  expect(kept[0]).toBeGreaterThanOrEqual(-7);
+  // Add time and let it run out again, this time the scheduled chime never plays: the ticker steps in, once.
+  await dlg.getByRole('button', { name: 'Add 10 min' }).click();
+  await page.clock.fastForward('10:05');
+  await expect(dlg.getByText('Time’s up. Need 10 more minutes, or are you done?')).toBeVisible();
+  const live = await liveChimes(page);
+  expect(live).toHaveLength(1);
+  expect(live[0]).toBeLessThanOrEqual(1); // due now, not minutes from now
+});
+
+test('chime: "Play it once" in Settings plays a test and leaves a running countdown\'s chime alone', async ({ page }) => {
+  await fakeAudio(page);
+  const dlg = await startDeskStep(page);
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.keyboard.press('Escape'); // hides the window; the countdown goes on
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Your times' }).click();
+  await expect(page.getByText('If you hear nothing, check the volume')).toBeVisible();
+  await page.getByRole('button', { name: 'Play it once' }).click();
+  const live = (await liveChimes(page)).sort((a: number, b: number) => a - b);
+  expect(live).toHaveLength(2);
+  expect(live[0]).toBeLessThanOrEqual(1); // the test, now
+  expect(live[1]).toBeGreaterThan(20 * 60); // the countdown's own chime, untouched
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});

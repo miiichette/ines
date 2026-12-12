@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.10
+
+**A soft chime at the end of a focus countdown.** Only a sound: no notifications, nothing sent anywhere. Nothing in your data changed.
+
+- **What it sounds like.** Three gentle notes, made by the browser itself, so there is no sound file to download.
+- **It is on by default, and it is your choice.** The window has a **"Chime when time's up"** switch, and Settings → Your times has the same switch with **Play it once** so you can hear it before you rely on it. The choice is kept on each device separately, so your phone and your computer can differ.
+- **When it plays.** It is scheduled for the exact end when you press Start or Resume, so a tab in the background still chimes on time. Pause, Stop, Done and switching it off cancel it, and Add 10 min moves it. If the scheduled chime did not play, the once-a-second ticker plays it as a back-up, and never twice.
+- **Limits.** Browsers only allow sound after a tap, so it is unlocked when you press Start, Resume or the switch. Only while Inès is open: a locked phone or a page the browser has put to sleep may stay silent, and on an iPhone the silent switch may mute it. The window and the tab title still say "Time's up" either way.
+- **Roadmap.** You said you don't need notifications, so the planned "0.5 Reminders" is dropped from the roadmap.
+
 ## 0.4.9
 
 **Learned minutes.** Inès now learns what a size really means for you. Nothing is timed unless you press Start, and nothing here is a score.

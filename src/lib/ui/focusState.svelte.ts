@@ -6,6 +6,7 @@ import { toggleTask } from '../core/tasks';
 import { dayShort } from '../core/planner';
 import type { Step } from '../core/breakdown';
 import { currentTimes } from './times';
+import * as chime from './chime';
 import {
   ADD_MINUTES, MIN, STORE_KEY, addTime, clockText, firstOpenStep, isRunning, isTimeUp, leftMs, leftWords, newRun, pause, play,
   plannedFor, restore, serialize, tookMinutes, type Run
@@ -24,15 +25,20 @@ export interface Finished {
   repeatNote: string | null;
 }
 
-const IDLE_NOTE = 'The countdown is quiet: no sound. Closing this window keeps it going.';
+const QUIET_NOTE = 'The countdown is quiet: no sound. Closing this window keeps it going.';
+const CHIME_NOTE = 'A soft chime plays when time is up, while Inès is open. Closing this window keeps the countdown going.';
+const readSound = () => { try { return localStorage.getItem(chime.SOUND_KEY) !== '0'; } catch { return true; } };
 
 class FocusState {
   run = $state.raw<Run | null>(null);
   open = $state(false);
   now = $state(Date.now());
-  note = $state(IDLE_NOTE);
+  /** Whether the chime is on. It is a choice for this device only. */
+  sound = $state(readSound());
+  note = $state(this.idleNote());
   finished = $state<Finished | null>(null);
   stuck = $state(false);
+  private idleNote() { return this.sound ? CHIME_NOTE : QUIET_NOTE; }
   private handle: ReturnType<typeof setInterval> | null = null;
   private title = typeof document === 'undefined' ? 'Inès' : document.title;
   private beats = 0;
@@ -74,7 +80,7 @@ class FocusState {
     const times = currentTimes();
     const target = plannedFor(rec.data as any, step, times.minutes, times.learned);
     this.finished = null; this.stuck = false;
-    this.note = IDLE_NOTE;
+    this.note = this.idleNote();
     this.commit(newRun(taskId, step, target.minutes, Date.now()));
     this.open = true;
   }
@@ -90,6 +96,8 @@ class FocusState {
     this.run = r;
     this.now = Date.now();
     if (r) this.startTicker(); else this.stopTicker();
+    // a running countdown schedules its chime; anything else (paused, stopped, finished, off) cancels it
+    if (r && r.since != null && this.sound) chime.arm(leftMs(r, this.now)); else chime.disarm();
     this.save();
     this.retitle();
   }
@@ -114,6 +122,7 @@ class FocusState {
       // the countdown reached zero: stop counting at the planned time and say so, once
       this.run = pause(r, this.now);
       this.note = 'Time’s up. Need 10 more minutes, or are you done?';
+      if (this.sound) chime.timeUp();
       this.save();
     } else if (r.since != null && ++this.beats % 5 === 0) this.save();
     this.retitle();
@@ -129,8 +138,9 @@ class FocusState {
     if (!r || this.up) return;
     const now = Date.now();
     this.now = now;
+    if (this.sound) chime.unlock(); // pressing Start or Resume is the tap that lets the browser play sound later
     if (isRunning(r, now)) { this.commit(pause(r, now)); this.note = 'Paused. The time so far is kept.'; }
-    else { this.commit(play(r, now)); this.note = IDLE_NOTE; }
+    else { this.commit(play(r, now)); this.note = this.idleNote(); }
   }
   plusTen() {
     const r = this.run;
@@ -138,6 +148,13 @@ class FocusState {
     const wasUp = this.up;
     this.commit(addTime(r, ADD_MINUTES, Date.now()));
     this.note = wasUp ? `Added ${ADD_MINUTES} minutes. The countdown is running.` : `Added ${ADD_MINUTES} minutes.`;
+  }
+  /** The switch in the focus window and in Settings. Turning it on is a tap, so it unlocks the audio. */
+  setSound(on: boolean) {
+    this.sound = on;
+    try { localStorage.setItem(chime.SOUND_KEY, on ? '1' : '0'); } catch { /* not saved: it lasts until the page is closed */ }
+    if (on) chime.unlock();
+    if (this.run) { this.commit(this.run); if (this.note === (on ? QUIET_NOTE : CHIME_NOTE)) this.note = this.idleNote(); }
   }
   /** Stop without saving anything. */
   stop() {
@@ -213,7 +230,7 @@ class FocusState {
     const gone = !rec || rec.deleted_at || rec.data.done_at || (r.step != null && (!steps[r.step] || steps[r.step]!.done));
     if (gone) { try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ } return; }
     this.lastTaskId = r.taskId;
-    this.note = r.spentMs > 0 ? 'Paused where you left off.' : IDLE_NOTE;
+    this.note = r.spentMs > 0 ? 'Paused where you left off.' : this.idleNote();
     this.commit(r);
     this.open = true;
   }

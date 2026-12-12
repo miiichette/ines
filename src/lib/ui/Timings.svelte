@@ -4,6 +4,8 @@
   import { SIZE_LABEL } from '../core/breakdown';
   import { MIN_TIMINGS, forgetAllPatches, sizeStats, withoutTiming } from '../core/learned';
   import { currentTimings } from './times';
+  import { focus } from './focusState.svelte';
+  import { test as playChime } from './chime';
 
   const timings = $derived(currentTimings());
   const stats = $derived(sizeStats(timings));
@@ -45,6 +47,14 @@
   </tbody>
 </table>
 <p class="muted small">A size keeps its starting guess until it has {MIN_TIMINGS} timed steps. Your usual time is the middle one of them, so a timer you forgot to stop doesn’t change it much. Steps with no size, and whole tasks, are never used to learn a size.</p>
+
+<h3>Focus chime</h3>
+<p class="muted">A soft chime when a focus countdown reaches zero, played by this device while Inès is open. It is only a sound: nothing is sent, and there are no notifications. It is a choice for this device, so your phone and computer can differ.</p>
+<div class="row">
+  <label class="snd"><input type="checkbox" checked={focus.sound} onchange={(e) => focus.setSound(e.currentTarget.checked)} /> Chime when time’s up</label>
+  <button class="btn" onclick={() => playChime()}>Play it once</button>
+</div>
+<p class="muted small">If you hear nothing, check the volume, and on an iPhone the silent switch. A locked phone or a sleeping tab may stay silent; the “Time’s up” note is always there.</p>
 
 <details class="all" data-testid="all-timings">
   <summary>{timings.length ? `All timings (${timings.length})` : 'All timings'}</summary>
@@ -90,5 +100,7 @@
   .txt, .meta { overflow-wrap: anywhere; }
   .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 0.6rem; }
   h3 { margin: 1.6rem 0 0.2rem; }
+  .snd { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; }
+  .snd input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
   .small { font-size: 0.9rem; }
 </style>
