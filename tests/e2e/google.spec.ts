@@ -120,7 +120,6 @@ test('connect, choose a calendar, and its events appear, marked as synced', asyn
   await connectAndSync(page);
   await expect(status(page)).toContainText(/synced \d\d:\d\d/);
   await expect(page.getByRole('button', { name: /Dentist \(simulated\), synced with Google Calendar/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Main', exact: true }).first()).toBeVisible(); // the calendar chip
   // a second sync is a no-op: nothing duplicated
   await sync(page);
   await toSettings(page);

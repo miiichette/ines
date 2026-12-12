@@ -12,6 +12,12 @@
   const tomorrow = $derived(new Date(`${todayIso}T12:00:00Z`).getTime() + 86400000);
   const tomorrowIso = $derived(new Date(tomorrow).toISOString().slice(0, 10));
   const shown = (r: Row) => r.data.plan_day ?? r.data.due;
+  /** The same spoken name the week grid gives a block, so a screen reader hears one consistent thing in both. */
+  const spoken = (i: PItem) => {
+    const name = i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.g ? `${i.title}, synced with Google Calendar` : i.title;
+    const when = i.allDay || i.start == null ? 'all day' : `${clock(i.start)}${i.end != null ? '–' + clock(i.end) : ''}`;
+    return `${name}, ${when}`;
+  };
 </script>
 
 {#if passed.length}
@@ -33,7 +39,7 @@
 {/if}
 
 {#if !nonEmpty.length}
-  <p class="card muted empty">Nothing is planned for these days. A calm stretch is allowed.</p>
+  <p class="card muted empty">Nothing is planned for {days.length === 1 ? 'this day' : 'these days'}. A calm stretch is allowed.</p>
 {/if}
 {#each nonEmpty as d (d)}
   <section class="day" aria-label={dayLong(d)}>
@@ -45,7 +51,7 @@
           {#if i.kind === 'chip'}
             <a href={i.href}>{i.title}</a>
           {:else}
-            <button class="lnk" class:done={i.done} onclick={() => onItem(i)}>{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}</button>
+            <button class="lnk" class:done={i.done} onclick={() => onItem(i)} aria-label={spoken(i)}>{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}</button>
           {/if}
           <span class="muted small">{label(i)}{i.where ? ` · ${i.where}` : ''}</span>
         </li>

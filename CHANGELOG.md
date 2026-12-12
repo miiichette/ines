@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2
+
+The calmer Planner from the mockup (agreed with you). This is the look and the removals only; **no Google permission changed**, and nothing about syncing changed.
+
+- **The Planner opens as one calm day list.** Times down the page (all-day first), each with its title, what it is, and the place; Google events carry the small G. No grid, no hours to scroll through. Today's list also holds "Dates that have passed", with Today and Tomorrow buttons, exactly as before and still never changed for you. On other days a quiet line points to it.
+- **Plan a task** is now the main button. It plans a task you already have or one you write on the spot, with an optional rough size (starting guesses: 10, 25, 45, 90 minutes), a day, and an optional time. **Find a free gap that day** looks for the first space between your events and tasks (08:00 to 21:00, and not in the past for today). **New event** is still there, as the quieter button next to it.
+- **Week stays**, as the one extra view. On a phone it is still the grid with a list below.
+- **Month and Agenda are gone from the menu**, and the month code is removed. Your events and tasks are untouched: they appear in the day list and the week. Old links to `#planner/month/...` or `#planner/agenda/...` simply open the day.
+- **The calendars manager moved to Settings → Calendars**, with the colour dots and a **Show** tick per calendar (what the Planner's calendar chips did). The Planner no longer carries any calendar list. Calendars from Google are still chosen in Settings → Google Calendar.
+- **The "Not scheduled" list stays** beside the day (under the week), with "Give it a time…".
+- **What is lost:** the hourly time grid for a single day (the week grid keeps it), dragging a task onto a day in the day view (drag onto a day of the **week** still works, but there the list sits under the grid, so on a short screen the task and the day cannot both be seen; "Plan a task" and "Give it a time…" do the same without dragging), and the month overview.
+- Spoken names in the day list now match the week grid ("Dentist, 09:30–10:15").
 ## 0.4.1
 
 Fixes to every pop-up window (task, event, chapter, timeline event, capture, search).
