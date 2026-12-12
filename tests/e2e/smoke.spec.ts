@@ -1616,6 +1616,48 @@ test('planner: calendars colour events and can be hidden without deleting anythi
   await expect(page.getByRole('group', { name: 'Show or hide calendars' }).getByRole('button', { name: 'Friends' })).toBeVisible();
 });
 
+test('planner: each calendar is one quiet line; Edit opens only that one, and Remove asks first', async ({ page }) => {
+  await open(page);
+  await seed(page, [
+    { id: 'c1', type: 'calendar', data: { name: 'Writing', slot: 0 } },
+    { id: 'c2', type: 'calendar', data: { name: 'Family', slot: 1 } },
+    { id: 'c3', type: 'calendar', data: { name: 'A calendar with a really long name that has to wrap in the narrow column', slot: 2 } }
+  ]);
+  await page.waitForTimeout(700); // let the device-storage write finish
+  await page.reload(); // a restored backup must survive a reload, not only live in memory
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.goto('/#planner/day');
+  await page.getByText('Calendars (3)').click();
+  const box = page.locator('details.cals');
+  // closed rows: no name box, no colour menu, no Remove button
+  await expect(box.getByRole('textbox', { name: /Name of calendar/ })).toHaveCount(0);
+  await expect(box.getByRole('combobox', { name: /Colour of/ })).toHaveCount(0);
+  await expect(box.getByRole('button', { name: /^Remove calendar/ })).toHaveCount(0);
+  await box.getByRole('button', { name: 'Edit calendar Family' }).click();
+  await expect(box.getByRole('textbox', { name: /Name of calendar/ })).toHaveCount(1); // only the one being edited
+  await box.getByRole('textbox', { name: 'Name of calendar Family' }).fill('Friends and family');
+  await box.getByRole('combobox', { name: 'Colour of Family' }).selectOption({ label: 'Blue' }).catch(() => box.getByRole('combobox').first().selectOption({ index: 4 }));
+  await box.getByRole('button', { name: /Done editing/ }).click();
+  await expect(box.getByText('Friends and family', { exact: true })).toBeVisible();
+  await page.waitForTimeout(700); // let the device-storage write finish before reloading
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByText('Calendars (3)').click();
+  await expect(page.locator('details.cals').getByText('Friends and family', { exact: true })).toBeVisible(); // saved
+  // Remove asks first, and Keep changes nothing
+  await page.locator('details.cals').getByRole('button', { name: 'Edit calendar Writing' }).click();
+  await page.locator('details.cals').getByRole('button', { name: 'Remove calendar Writing' }).click();
+  await page.locator('details.cals').getByRole('button', { name: 'Keep' }).click();
+  await expect(page.getByText('Calendars (3)')).toBeVisible();
+  await page.locator('details.cals').getByRole('button', { name: 'Remove calendar Writing' }).click();
+  await page.locator('details.cals').getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(page.getByText('Calendars (2)')).toBeVisible();
+  // no sideways overflow, with the long name, at phone width
+  await page.setViewportSize({ width: 390, height: 800 });
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+});
+
 test('planner: Today shows the day\'s events, and search opens an event', async ({ page }) => {
   await open(page);
   const today = parisToday();

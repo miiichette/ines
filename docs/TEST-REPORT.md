@@ -1,4 +1,4 @@
-# Test report: versions 0.1.0 to 0.3.4
+# Test report: versions 0.1.0 to 0.3.5
 
 This report separates what was genuinely run from what was simulated and what has not been tested at all.
 Nothing here was tested against a real Supabase project, a real Google account or an iPhone.
@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 12 files | 234 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 12 files | 235 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 106 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 107 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line; 0.3.5: 1 more, one line per calendar with Edit and Remove, which also reloads after restoring a backup) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -130,6 +130,7 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 
 ## Bugs found by the tests and fixed
 
+- **A restored backup was not saved to the device (found in 0.3.5, present since 0.1.0).** The restore screen held its records in a Svelte reactive object, which IndexedDB cannot copy, so the write failed. The toast still said "Restored N records", but a reload lost them. Existing unit tests missed it because their test database copies loosely; the new one uses the strict browser-style copy and fails without the fix. The browser test now reloads after seeding. Not checked: whether any earlier restore of yours left data only in memory.
 - Choosing a backup or appearance file could silently do nothing (a file-picker handler cleared its input after waiting).
 - Several toasts each offered **Undo**, but Undo only reverses the latest change. Now only the newest toast offers it.
 - A missing space in the Recovery note ("a day.5 other things").

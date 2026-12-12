@@ -208,7 +208,8 @@ export class Store {
   }
   /** Insert or overwrite a record exactly as given (import/restore). Marked unsynced. */
   restoreRaw(rec: LocalRec): void {
-    this.commit([{ ...rec, dirty: 1 }], { silentUndo: true });
+    // A plain copy: records can arrive wrapped in a reactive proxy, which device storage cannot clone.
+    this.commit([{ ...(JSON.parse(JSON.stringify(rec)) as LocalRec), dirty: 1 }], { silentUndo: true });
   }
   dropLocal(ids: string[]): void {
     for (const id of ids) this.map.delete(id);
@@ -221,7 +222,7 @@ export class Store {
     this.map.clear();
     this.undoStack = [];
     this.enqueue(() => this.db.delete(ids));
-    this.commit(recs, { silentUndo: true });
+    this.commit(JSON.parse(JSON.stringify(recs)) as LocalRec[], { silentUndo: true });
   }
 
   // ---- change notification + persistence ----

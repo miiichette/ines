@@ -3,7 +3,8 @@
   import { applyImportMerge, previewImport, type ImportPreview } from '../core/backup';
   import { exportBackupFile } from '../download';
 
-  let preview = $state<ImportPreview | null>(null);
+  // $state.raw: the preview's records are handed to device storage, which cannot copy Svelte's reactive proxies.
+  let preview = $state.raw<ImportPreview | null>(null);
   let fileName = $state('');
   let readError = $state<string | null>(null);
   let confirmEmpty = $state(false);

@@ -92,4 +92,21 @@ describe('migrations (synthetic legacy fixtures: no real legacy data exists yet)
     expect(p.newerThanApp).toBe(1);
     expect(p.records.find((r) => r.id === 'l')!.data.title).toBe('legacy');
   });
+
+  it('a restored record is really written to this device, even when handed over wrapped in a proxy', async () => {
+    // Svelte wraps component state in proxies, and IndexedDB cannot copy a proxy. The restore screen once held
+    // its records that way: the toast said "Restored", but nothing reached the device and a reload lost them.
+    const { store, db } = await freshStore();
+    // The test database copies loosely; a real browser refuses proxies. Make it as strict as the browser.
+    const put = db.putMany.bind(db);
+    db.putMany = async (recs) => { structuredClone(recs); return put(recs); };
+    const now = '2026-12-12T10:00:00.000Z';
+    const rec = { id: 'c1', type: 'calendar', data: { name: 'Writing', slot: 0 }, schema: 1, rev: 1, created_at: now, updated_at: now, deleted_at: null, dirty: 0 as const };
+    // like Svelte's $state: every object read from it comes back wrapped in a proxy too
+    const deep = <T extends object>(o: T): T => new Proxy(o, { get: (target, k, r) => { const v = Reflect.get(target, k, r); return v && typeof v === 'object' ? deep(v as object) : v; } });
+    store.restoreRaw(deep(rec) as never);
+    await store.flush();
+    expect(store.lastWriteError).toBeNull();
+    expect((await db.all()).map((r) => r.id)).toEqual(['c1']);
+  });
 });

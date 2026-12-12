@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- **Fixed: a restored backup was not saved to the device.** Restoring a backup file ("Restore into my data") showed "Restored N records", but the records were only held in memory: this device's storage refused them, so reloading the page lost them. The restore screen kept its records in a reactive wrapper that browser storage cannot copy. It now keeps plain records, and the store also copies whatever it is handed before saving. Found while testing the next change; reproduced in a real browser (the device storage stayed empty after a restore) and fixed (all records are there after a reload). A unit test models the wrapper and fails without the fix. If you restored a backup in an earlier version, check that your data is all still there; with a cloud connection, restored records were also sent to your database while the page stayed open, so they may be safe there.
+- **The Planner's Calendars list is quiet.** Each calendar is one line: colour dot, name and an **Edit** button. **Edit** opens just that calendar's name, colour and Remove (which still asks first). The list was three lines per calendar and very tall with 13 Google calendars. The "New calendar" form is stacked and tidier, and the summary has an arrow.
+
 ## 0.3.4
 
 - **Choosing Google calendars moved to Settings.** The calendar list was too much noise in the Planner. It now lives in **Settings → Google Calendar**, together with Sync now, deletions waiting for your decision, events that cannot be shown, and Disconnect. Google's address for it is `#settings/google`.

@@ -115,6 +115,7 @@
   let newSlot = $state(0);
   let calErr = $state<string | null>(null);
   let removing = $state<string | null>(null);
+  let openCal = $state<string | null>(null);
   const nameOf = (c: Cal) => c.data.name;
   function addCalendar(e: SubmitEvent) {
     e.preventDefault();
@@ -125,7 +126,7 @@
   function patchCal(id: string, patch: Record<string, unknown>) {
     try { app.store.update(id, patch, null); calErr = null; } catch (err) { calErr = (err as Error).message; }
   }
-  function removeCal(id: string) { app.store.remove(id); removing = null; app.toast('Calendar moved to the recycle bin. Its events stay, without a calendar.', true); }
+  function removeCal(id: string) { app.store.remove(id); removing = null; openCal = null; app.toast('Calendar moved to the recycle bin. Its events stay, without a calendar.', true); }
 </script>
 
 <header class="head">
@@ -188,17 +189,25 @@
       {#if calErr}<p class="err" role="alert">{calErr}</p>{/if}
       <ul>
         {#each calendars as c (c.id)}
-          <li>
+          <li class:editing={openCal === c.id}>
             <span class="sw" style:background={`var(--cal-${c.data.slot ?? 0})`} aria-hidden="true"></span>
-            <input type="text" aria-label={`Name of calendar ${nameOf(c)}`} value={nameOf(c)} maxlength="80" onchange={(e) => patchCal(c.id, { name: e.currentTarget.value })} />
-            <select aria-label={`Colour of ${nameOf(c)}`} value={c.data.slot ?? 0} onchange={(e) => patchCal(c.id, { slot: Number(e.currentTarget.value) })}>
-              {#each CAL_COLOR_NAMES as n, k}<option value={k}>{n}</option>{/each}
-            </select>
-            {#if removing === c.id}
-              <button class="btn danger" onclick={() => removeCal(c.id)}>Yes, remove</button>
-              <button class="btn" onclick={() => (removing = null)}>Keep</button>
+            {#if openCal === c.id}
+              <input type="text" aria-label={`Name of calendar ${nameOf(c)}`} value={nameOf(c)} maxlength="80" onchange={(e) => patchCal(c.id, { name: e.currentTarget.value })} />
+              <select aria-label={`Colour of ${nameOf(c)}`} value={c.data.slot ?? 0} onchange={(e) => patchCal(c.id, { slot: Number(e.currentTarget.value) })}>
+                {#each CAL_COLOR_NAMES as n, k}<option value={k}>{n}</option>{/each}
+              </select>
+              <span class="acts">
+                {#if removing === c.id}
+                  <button class="btn danger" onclick={() => removeCal(c.id)}>Yes, remove</button>
+                  <button class="btn" onclick={() => (removing = null)}>Keep</button>
+                {:else}
+                  <button class="btn" onclick={() => (removing = c.id)} aria-label={`Remove calendar ${nameOf(c)}`}>Remove</button>
+                  <button class="btn" onclick={() => { openCal = null; removing = null; }} aria-label={`Done editing ${nameOf(c)}`}>Done</button>
+                {/if}
+              </span>
             {:else}
-              <button class="btn" onclick={() => (removing = c.id)} aria-label={`Remove calendar ${nameOf(c)}`}>Remove</button>
+              <span class="nm">{nameOf(c)}</span>
+              <button class="btn" onclick={() => { openCal = c.id; removing = null; }} aria-label={`Edit calendar ${nameOf(c)}`}>Edit</button>
             {/if}
           </li>
         {/each}
@@ -238,11 +247,22 @@
   .main { min-width: 0; }
   .small { font-size: 0.88rem; }
   .passedhint { margin-top: 0.6rem; }
-  .cals summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+  .cals summary { min-height: 44px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; list-style: none; }
+  .cals summary::-webkit-details-marker { display: none; }
+  .cals summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
+  .cals[open] > summary::before { transform: rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) { .cals summary::before { transition: none; } }
   .cals ul { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.4rem; }
-  .cals li { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-  .cals li input[type='text'] { flex: 1 1 8rem; min-width: 0; }
-  .add { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: end; }
-  .add input { min-width: 0; flex: 1 1 8rem; }
+  /* A calendar is one quiet line: colour dot, name, Edit. Editing opens that one calendar's
+     name, colour and Remove below it. The global form rule makes inputs and selects 100% wide. */
+  .cals li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: center; }
+  .cals li .nm { min-width: 0; overflow-wrap: anywhere; }
+  .cals li.editing { padding: 0.4rem 0; }
+  .cals li.editing input[type='text'] { min-width: 0; width: 100%; }
+  .cals li.editing select { grid-column: 2 / 4; min-width: 0; width: 100%; }
+  .acts { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .add { display: grid; gap: 0.3rem; margin-top: 0.6rem; }
+  .add label { font-size: 0.88rem; }
+  .add .btn { justify-self: start; margin-top: 0.3rem; }
   .err { color: var(--link); }
 </style>
