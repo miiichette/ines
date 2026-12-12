@@ -316,7 +316,7 @@ export const eventSchema = z
     }
   });
 
-/** A colour-coded calendar the owner made (for example "Writing"). `slot` picks one of six theme colours. */
+/** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
 const registry: Record<string, z.ZodType> = {

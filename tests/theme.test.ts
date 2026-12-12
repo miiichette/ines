@@ -56,22 +56,17 @@ describe('chapter stage colours', () => {
   });
 });
 
-import { CAL_SLOTS, calendarColors } from '../src/lib/theme/calendars';
+import { eventColor } from '../src/lib/theme/eventcolor';
 
-describe('calendar colours', () => {
+describe('event colour', () => {
   for (const a of BUILTIN) {
-    it(`${a.name}: every calendar colour is clearly visible (3:1) on the page and on cards`, () => {
-      const c = calendarColors(a.dark);
-      expect(c).toHaveLength(CAL_SLOTS);
-      const bad = c.flatMap((col, i) => [['page', a.tokens.pageBg], ['card', a.tokens.surface]].map(([n, bg]) => ({ i, n, r: ratio(col, bg!) }))).filter((x) => x.r < 3);
-      expect(bad).toEqual([]);
+    it(`${a.name}: the event colour is clearly visible (3:1) on the page and on cards`, () => {
+      const col = eventColor(a.dark);
+      expect(ratio(col, a.tokens.pageBg)).toBeGreaterThanOrEqual(3);
+      expect(ratio(col, a.tokens.surface)).toBeGreaterThanOrEqual(3);
     });
-    it(`${a.name}: text stays readable (4.5:1) on a block tinted with each calendar colour`, () => {
-      const bad = calendarColors(a.dark).map((col, i) => ({ i, r: ratio(a.tokens.ink, mix(col, a.tokens.pageBg, 0.2)) })).filter((x) => x.r < 4.5);
-      expect(bad).toEqual([]);
+    it(`${a.name}: text stays readable (4.5:1) on a block tinted with the event colour`, () => {
+      expect(ratio(a.tokens.ink, mix(eventColor(a.dark), a.tokens.pageBg, 0.2))).toBeGreaterThanOrEqual(4.5);
     });
   }
-  it('the six colours are distinct in both sets', () => {
-    for (const dark of [true, false]) expect(new Set(calendarColors(dark)).size).toBe(CAL_SLOTS);
-  });
 });

@@ -14,7 +14,7 @@
   const shown = (r: Row) => r.data.plan_day ?? r.data.due;
   /** The same spoken name the week grid gives a block, so a screen reader hears one consistent thing in both. */
   const spoken = (i: PItem) => {
-    const name = i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.g ? `${i.title}, synced with Google Calendar` : i.title;
+    const name = i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.title;
     const when = i.allDay || i.start == null ? 'all day' : `${clock(i.start)}${i.end != null ? '–' + clock(i.end) : ''}`;
     return `${name}, ${when}`;
   };
@@ -51,7 +51,7 @@
           {#if i.kind === 'chip'}
             <a href={i.href}>{i.title}</a>
           {:else}
-            <button class="lnk" class:done={i.done} onclick={() => onItem(i)} aria-label={spoken(i)}>{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}</button>
+            <button class="lnk" class:done={i.done} onclick={() => onItem(i)} aria-label={spoken(i)}>{i.title}</button>
           {/if}
           <span class="muted small">{label(i)}{i.where ? ` · ${i.where}` : ''}</span>
         </li>

@@ -1,6 +1,6 @@
 # Roadmap
 
-Each version is installable and usable on its own. The order was agreed with the owner: Writing first, then Calendar.
+Each version is installable and usable on its own. The order was agreed with the owner: Writing first, then the Planner.
 Health tracking was deliberately removed from the plan.
 
 | Version | Contents | Needs |
@@ -14,14 +14,15 @@ Health tracking was deliberately removed from the plan.
 | **Writing Room, part 3** | Scenes, plot threads, foreshadowing with payoffs, unresolved questions, alternative scene ideas | Nothing new |
 | **Optional Drive picker** | Pick Google Docs through Google's own file picker, with a preview. **Needs a new Google permission, which I will explain and ask you about first.** | Your approval |
 | **0.3.0 Planner, without Google** (released; 0.3.1 and 0.3.2 fixed the phone week view and iPhone date boxes) | Day, week, month and agenda views; events (all-day, timed, repeating with single-date changes); colour-coded calendars; task time blocks, deadlines, energy, repeating tasks; unscheduled list with free-gap suggestions and drag; turn a task into an event; Study dates as read-only reminders; Recovery shows appointments and rests heavier tasks | Nothing new |
-| **0.3.3 Google Calendar, calendar choice in Settings from 0.3.4** (released; needs the one-time setup in SETUP stage 5, **not yet tried against real Google**) | Two-way sync of ordinary events while Inès is open (your browser talks to Google directly; no key on a server). Repeating events from Google are read-only in Inès; repeating events made in Inès stay in Inès. Never emails guests unless you tick it. Deleting in Google needs your confirmation | Google Calendar permission. Sync only runs while the app is open, and in Google's Testing mode the permission lapses every 7 days |
+| **0.3.3 Google Calendar** (released, then **removed in 0.4.4**) | Two-way Google Calendar sync. It was never confirmed against real Google, and Google's rules (a re-approval about every 7 days in Testing mode, a tap about every hour) made it more upkeep than it was worth | Removed |
 | **Tasks and time, step 1: 0.4.0** (released) | Steps with sizes (Quick, Short, Medium, Long: starting guesses in minutes), copy-and-paste "Break it down with Claude" (nothing is sent from Inès), things to buy, waiting steps, saved templates | Nothing new |
-| **The calmer Planner: 0.4.2** (released) | One calm day list, Plan a task as the main button, Week kept, Month and Agenda removed, calendars manager moved to Settings. No Google permission change | Nothing new |
-| **Quieter Google: 0.4.3** (released) | A quiet attempt to renew the Google connection by itself (no tap) when the app opens and before the pass ends; a calm "last updated" status line with a small Reconnect link; an "Add to Google Calendar" link for planned task blocks. **No new Google permission** | Nothing new |
-| **Tasks and time, step 2: 0.4.4** (next) | "Fit these into my week": suggested slots in your free gaps around your Google events, with gaps between steps; nothing moves until you accept | Nothing new |
-| **Tasks and time, step 3: 0.4.5** | A focus view with a countdown for one step at a time (Start, Pause, "Add 10 min", Done, no shaming when time runs out); real times saved only when you used the timer | Nothing new |
-| **Tasks and time, step 4: 0.4.6** | Learned minutes: each size switches to your own usual time after at least four finished steps of that size; a page showing starting guess against your usual time; reset | Nothing new |
-| **0.5 Reminders and Gmail** | Reminders via Google Calendar first, then app notifications. A small Gmail attention widget (sender, subject, date only) | Gmail metadata permission. Notifications on iPhone need the Home Screen install |
+| **The calmer Planner: 0.4.2** (released) | One calm day list, Plan a task as the main button, Week kept, Month and Agenda removed, calendars manager moved to Settings (calendars were removed altogether in 0.4.4). No Google permission change | Nothing new |
+| **Quieter Google: 0.4.3** (released, then **removed in 0.4.4**) | A quiet renewal of the Google connection. Reported not to work on your device | Removed |
+| **Google Calendar removed: 0.4.4** (released) | All Google Calendar code, the colour-coded calendars and their Settings tabs are gone; events you typed stay; events that came from Google can be moved to the recycle bin in Settings → Data and backup | Nothing new |
+| **The Planner as a space for tasks: 0.4.5** (next; mockup first, nothing built yet) | A calendar-like planner built around tasks and time: a short "Now / Next / Later" lane for today, a strip that shows the day as blocks sized to your estimates, "Plan my day" as a suggestion you accept or change, and dates from your other rooms (Study deadlines, follow-ups) as small chips. Appointments are typed by hand. Includes the focus countdown | Nothing new |
+| **Tasks and time, step 3: 0.4.6** | A focus view with a countdown for one step at a time (Start, Pause, "Add 10 min", Done, no shaming when time runs out); real times saved only when you used the timer | Nothing new |
+| **Tasks and time, step 4: 0.4.7** | Learned minutes: each size switches to your own usual time after at least four finished steps of that size; a page showing starting guess against your usual time; reset | Nothing new |
+| **0.5 Reminders, and Gmail on hold** | Reminders from Inès itself (installed Home Screen app on iPhone, which Apple requires; needs a small server-side piece not designed yet). The Gmail attention widget is **on hold**: it needs a Google permission, and Google Calendar was just removed. Decide later | Notifications on iPhone need your tap to allow them |
 | **0.6 onward** | Friends, Library, Journal, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions

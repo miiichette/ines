@@ -12,7 +12,6 @@
   import Writing from './lib/ui/Writing.svelte';
   import Study from './lib/ui/Study.svelte';
   import Planner from './lib/ui/Planner.svelte';
-  import { gsync } from './lib/google/google.svelte';
 
   const ROUTES = ['today', 'planner', 'inbox', 'writing', 'study', 'settings'] as const;
   const parse = () => {
@@ -31,7 +30,6 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); app.paletteOpen = true; }
   }
   const NAV: [string, string][] = [['today', 'Today'], ['planner', 'Planner'], ['writing', 'Writing'], ['study', 'Study'], ['inbox', 'Inbox'], ['settings', 'Settings']];
-  $effect(() => { if (app.phase === 'ready' && app.googleClientId) gsync.init(); });
   const unsaved = $derived(app.dirtyCount > 0 || app.saving);
   function leaving(e: BeforeUnloadEvent) { if (app.store && app.store.saving) e.preventDefault(); }
 </script>

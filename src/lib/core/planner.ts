@@ -6,8 +6,8 @@ export interface Repeat { freq: Freq; interval: number; until?: string | null }
 export interface Exception { cancelled?: boolean; day?: string; title?: string; start?: string; end?: string; where?: string; notes?: string }
 export interface EventData {
   title: string; day: string; end_day?: string | null; all_day?: boolean; start?: string | null; end?: string | null;
-  calendar?: string | null; where?: string; notes?: string; repeat?: Repeat | null; exceptions?: Record<string, Exception>;
-  /** Set when the event is kept in step with a Google Calendar event. */
+  where?: string; notes?: string; repeat?: Repeat | null; exceptions?: Record<string, Exception>;
+  /** Events that once came from Google Calendar (before it was removed) still carry `g_id`; it is kept as an unknown field and used only to find them. */
   g_id?: string | null;
 }
 export interface TaskData {
@@ -92,7 +92,7 @@ export function describeRepeat(rep: Repeat | null | undefined): string {
 export interface Occurrence {
   eventId: string; /** The occurrence's original date in the series (the key for exceptions). */ origDate: string;
   date: string; endDay: string; allDay: boolean; start: number | null; end: number | null;
-  title: string; where: string; notes: string; calendar: string | null; repeating: boolean; changed: boolean;
+  title: string; where: string; notes: string; repeating: boolean; changed: boolean;
 }
 export function occurrences(rec: Row<EventData>, from: string, to: string): Occurrence[] {
   const d = rec.data;
@@ -110,7 +110,7 @@ export function occurrences(rec: Row<EventData>, from: string, to: string): Occu
     if (date > to || endDay < from) continue;
     const start = allDay ? null : toMin(ex?.start ?? d.start ?? '00:00');
     const end = allDay ? null : toMin(ex?.end ?? d.end ?? '00:00');
-    out.push({ eventId: rec.id, origDate: o, date, endDay, allDay, start, end, title: ex?.title ?? d.title, where: ex?.where ?? d.where ?? '', notes: ex?.notes ?? d.notes ?? '', calendar: d.calendar ?? null, repeating: !!d.repeat, changed: !!ex });
+    out.push({ eventId: rec.id, origDate: o, date, endDay, allDay, start, end, title: ex?.title ?? d.title, where: ex?.where ?? d.where ?? '', notes: ex?.notes ?? d.notes ?? '', repeating: !!d.repeat, changed: !!ex });
   }
   return out;
 }
@@ -120,30 +120,25 @@ export interface Chip { date: string; label: string; room: string; href: string 
 export type ItemKind = 'event' | 'task' | 'due' | 'chip';
 export interface PItem {
   key: string; kind: ItemKind; id: string; date: string; allDay: boolean; start: number | null; end: number | null;
-  title: string; slot: number; calendar: string | null; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string; g?: boolean;
+  title: string; where?: string; repeating?: boolean; changed?: boolean; done?: boolean; origDate?: string;
   room?: string; href?: string; minutes?: number | null; energy?: string | null; planned?: boolean;
   /** For an event that lasts several days: its first and last day (the same day on every copy). */
   startDate?: string; endDate?: string;
 }
-export interface Cal { id: string; data: { name: string; slot?: number; hidden?: boolean } }
-export const DEFAULT_SLOT = 2;
-export const calSlot = (cals: Cal[], id: string | null | undefined): number => cals.find((c) => c.id === id)?.data.slot ?? DEFAULT_SLOT;
 
 /** Tasks that count as "open and unscheduled" for the inbox: not done, not turned into an event, not parked for later, no planned day. */
 export const isUnscheduled = (t: Row<TaskData>, todayIso: string) => !t.data.done_at && !t.data.converted_to && !t.data.plan_day && !(t.data.parked_until && t.data.parked_until > todayIso);
 
 export function itemsByDay(
   from: string, to: string,
-  src: { events: Row<EventData>[]; tasks: Row<TaskData>[]; calendars: Cal[]; chips?: Chip[]; todayIso: string; showDone?: boolean }
+  src: { events: Row<EventData>[]; tasks: Row<TaskData>[]; chips?: Chip[]; todayIso: string; showDone?: boolean }
 ): Map<string, PItem[]> {
   const map = new Map<string, PItem[]>();
   const push = (day: string, it: PItem) => { if (day < from || day > to) return; (map.get(day) ?? map.set(day, []).get(day)!).push(it); };
-  const hidden = new Set(src.calendars.filter((c) => c.data.hidden).map((c) => c.id));
   for (const ev of src.events) {
-    if (ev.data.calendar && hidden.has(ev.data.calendar)) continue;
     for (const o of occurrences(ev, from, to)) {
       for (let d = o.date; d <= o.endDay; d = addDaysIso(d, 1)) {
-        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, slot: calSlot(src.calendars, o.calendar), calendar: o.calendar, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, g: !!ev.data.g_id, startDate: o.date, endDate: o.endDay });
+        push(d, { key: `${ev.id}@${o.origDate}@${d}`, kind: 'event', id: ev.id, date: d, allDay: o.allDay, start: o.start, end: o.end, title: o.title, where: o.where, repeating: o.repeating, changed: o.changed, origDate: o.origDate, startDate: o.date, endDate: o.endDay });
       }
     }
   }
@@ -155,11 +150,11 @@ export function itemsByDay(
     if (d.plan_day) {
       const start = d.plan_start ? toMin(d.plan_start) : null;
       const len = d.minutes ?? 30;
-      push(d.plan_day, { key: `${t.id}@plan`, kind: 'task', id: t.id, date: d.plan_day, allDay: start === null, start, end: start === null ? null : Math.min(1440, start + len), title: d.title, slot: DEFAULT_SLOT, calendar: null, done, minutes: d.minutes ?? null, energy: d.energy ?? null, planned: true });
+      push(d.plan_day, { key: `${t.id}@plan`, kind: 'task', id: t.id, date: d.plan_day, allDay: start === null, start, end: start === null ? null : Math.min(1440, start + len), title: d.title, done, minutes: d.minutes ?? null, energy: d.energy ?? null, planned: true });
     }
-    if (d.due && !done && d.due !== d.plan_day) push(d.due, { key: `${t.id}@due`, kind: 'due', id: t.id, date: d.due, allDay: true, start: null, end: null, title: d.title, slot: DEFAULT_SLOT, calendar: null });
+    if (d.due && !done && d.due !== d.plan_day) push(d.due, { key: `${t.id}@due`, kind: 'due', id: t.id, date: d.due, allDay: true, start: null, end: null, title: d.title });
   }
-  for (const c of src.chips ?? []) push(c.date, { key: `chip@${c.href}@${c.date}@${c.label}`, kind: 'chip', id: c.href, date: c.date, allDay: true, start: null, end: null, title: c.label, slot: DEFAULT_SLOT, calendar: null, room: c.room, href: c.href });
+  for (const c of src.chips ?? []) push(c.date, { key: `chip@${c.href}@${c.date}@${c.label}`, kind: 'chip', id: c.href, date: c.date, allDay: true, start: null, end: null, title: c.label, room: c.room, href: c.href });
   const rank: Record<ItemKind, number> = { chip: 0, event: 1, due: 2, task: 3 };
   for (const list of map.values()) {
     list.sort((a, b) => {

@@ -6,6 +6,7 @@ import type { SyncState } from './core/types';
 import { makeClient, supabaseAdapter, type CloudConfig } from './adapters/supabase';
 import { effectiveMode, type AdaptDecision, type Mode } from './core/modes';
 import { TZ, parisDate } from './core/dates';
+import { forgetGoogleLeftovers } from './core/legacy';
 import { BUILTIN, DEFAULT_ATMOSPHERE, DEFAULT_DISPLAY, applyAtmosphere, applyDisplay, type Atmosphere, type Display } from './theme/atmospheres';
 
 /** Fixed ids so every device shares ONE record per preference instead of creating duplicates. */
@@ -32,8 +33,6 @@ class App {
   dirtyCount = $state(0);
   writeError = $state<string | null>(null);
   cloud = $state(false);
-  /** Public OAuth client ID for Google Calendar (from config.json). Empty = Google Calendar is not set up. */
-  googleClientId = $state('');
   email = $state<string | null>(null);
   toasts = $state<Toast[]>([]);
   updateReady = $state(false);
@@ -54,6 +53,7 @@ class App {
 
   async init() {
     try {
+      try { forgetGoogleLeftovers(localStorage); } catch { /* storage not available: nothing to clear */ }
       this.db = new LocalDb();
       this.store = new Store(this.db);
       this.syncer = new Syncer(this.store, null, { get: (k) => this.db.getMeta(k), set: (k, v) => this.db.setMeta(k, v) });
@@ -67,8 +67,7 @@ class App {
         this.scheduleSync();
       });
       const raw = await readConfig();
-      // The Google client ID is public by design (it only names the app to Google). The client SECRET never goes anywhere near this file.
-      this.googleClientId = typeof raw.googleClientId === 'string' ? raw.googleClientId.trim() : '';
+      // config.json may still hold an old `googleClientId` line from the Google Calendar setup. It is ignored and can be deleted.
       const cfg: CloudConfig | null = raw.supabaseUrl && raw.supabaseAnonKey ? { supabaseUrl: raw.supabaseUrl, supabaseAnonKey: raw.supabaseAnonKey } : null;
       if (!cfg) {
         await this.store.load();
@@ -216,10 +215,10 @@ class App {
   }
 }
 
-async function readConfig(): Promise<Partial<CloudConfig> & { googleClientId?: string }> {
+async function readConfig(): Promise<Partial<CloudConfig>> {
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}config.json`, { cache: 'no-store' });
-    return res.ok ? ((await res.json()) as Partial<CloudConfig> & { googleClientId?: string }) : {};
+    return res.ok ? ((await res.json()) as Partial<CloudConfig>) : {};
   } catch {
     return {};
   }

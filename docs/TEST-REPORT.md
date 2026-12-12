@@ -7,10 +7,10 @@ Nothing here was tested against a real Supabase project, a real Google account o
 
 | Check | Result | What it really exercises |
 |---|---|---|
-| Unit tests (Vitest), 14 files | 259 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
+| Unit tests (Vitest), 12 files | 207 passed | Records engine, undo, recycle bin, energy-mode filtering, backup and restore validation, atmosphere contrast |
 | Type check (`svelte-check`) | 0 errors, 0 warnings | The whole app |
 | Production build | Succeeded | Includes the service worker (23 precached files) |
-| Browser tests (Playwright, real Chromium, production build) | 122 passed (0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line; 0.3.5: 1 more, one line per calendar with Edit and Remove, which also reloads after restoring a backup; 0.3.6: 3 more, the dots-and-list month, the Google link in the new-event window against a simulated Google, and no Google mention when it is not set up; 0.4.0: 3 more, breaking a task into steps, templates, and no sideways scrolling with long steps; 0.4.1: 3 more for the pop-up windows; 0.4.2: the Planner tests reworked for the day list, calendars moved to Settings, 3 new, 1 retired; 0.4.3: 4 more, quiet renewal and the Add to Google Calendar link, against a simulated Google) | See list below. Local-only mode, no cloud |
+| Browser tests (Playwright, real Chromium, production build) | 101 passed (0.4.4: the 22 Google tests and 3 calendar tests were removed with those features, and 4 new ones cover the removal; before that, 0.1.0: 13; 0.1.2: phone layout; 0.2.x: 11 for the Writing Room; 0.2.6 to 0.2.8: 12 for Characters; 0.2.9: 7 for Threads; 0.2.10: 6 for the Timeline; 0.2.11: 7 for multi-chapter threads and the chapter timeline; 0.2.12: 6 for Ask Claude; 0.2.13: 11 for the Study; 0.3.0: 13 for the Planner; 0.3.1 and 0.3.2: 2 for the phone and tablet week; 0.3.3: 16 against a simulated Google; 0.3.4: 1 more, that the Planner shows only one quiet Google line; 0.3.5: 1 more, one line per calendar with Edit and Remove, which also reloads after restoring a backup; 0.3.6: 3 more, the dots-and-list month, the Google link in the new-event window against a simulated Google, and no Google mention when it is not set up; 0.4.0: 3 more, breaking a task into steps, templates, and no sideways scrolling with long steps; 0.4.1: 3 more for the pop-up windows; 0.4.2: the Planner tests reworked for the day list, calendars moved to Settings, 3 new, 1 retired; 0.4.3: 4 more, quiet renewal and the Add to Google Calendar link, against a simulated Google) | See list below. Local-only mode, no cloud |
 
 Browser tests cover: opening on Today with an honest "This device only" badge; adding, ticking and reloading a task; Recovery hiding things without changing them and High energy bringing them back; a task added during Recovery staying visible; quick capture to Inbox, turning a note into a task, delete and undo; an unfinished capture draft surviving a reload; Ctrl/Cmd+K search opening the matching record; switching atmosphere and surviving a reload; backup download, wipe and restore; a broken backup refused with a clear message; no horizontal overflow at 390, 820 and 1440 px on Today, Inbox and Settings.
 
@@ -24,7 +24,9 @@ I also looked at screenshots of the real app (Forest Library, High energy, Recov
 | Database setup file run on a local PostgreSQL 16 with a hand-written stand-in for Supabase's `auth` tables | Passed: first sign-up claims ownership, second refused, one user cannot see another's records, conflicts reported, purge only touches deleted rows, anonymous access denied, safe to run twice | Not a real Supabase project. The stand-in could differ from the real thing in ways I cannot see |
 | Data upgrades (migrations) | Passed on **synthetic** old data written by me | No real legacy data exists yet, so I cannot call upgrades proven safe |
 
-## Google Calendar (0.3.3): SIMULATED ONLY
+## Google Calendar (0.3.3 to 0.4.3): REMOVED in 0.4.4
+
+> **History only.** Google Calendar sync, the quiet renewal and the colour-coded calendars were removed in 0.4.4, with their tests. The text below describes what existed and how it was tested; none of that code is in the app any more.
 
 **Nothing in this section was tested against real Google.** I could not sign in to your Google account, and I could not open Google's documentation pages from this session (only search summaries of them). Every result below proves how Inès behaves when Google answers the way I understand its documentation, not that Google answers that way.
 
@@ -139,12 +141,22 @@ Covered by automated tests: creating a project and chapter and editing them acro
 **By eye:** the day list and the Plan a task window at desktop width, the day list at phone width, Settings → Calendars at phone width, Forest Library only. No console errors, no sideways scroll.
 **Not tested:** the Google read-only marker in the new list against real Google events (the simulated Google tests pass and show the G in the list); other atmospheres; Safari and a real iPhone; "Find a free gap" on a day with many events near 21:00 (it says there is no gap, which the test shows only for the morning case); hundreds of events in one day. Drag-and-drop remains mouse-only, as before.
 
-## Quieter Google (0.4.3): SIMULATED ONLY
+## Quieter Google (0.4.3): REMOVED in 0.4.4 (history only)
+
+> The owner reported that reopening the app still asked to reconnect, so the quiet renewal did not work on their device, and Google Calendar was then removed entirely. This section is kept as the record of what was tested and what was never confirmed.
 
 - **Run (automated):** type check 0 errors; 273 unit tests (14 new: the quiet renewal and a "how long ago" helper) and 122 browser tests (4 new) pass.
 - **What the tests show.** Against a **simulated** Google (my own stand-in for Google's sign-in script, not Google): a quiet request is made with `prompt: none` and never through the tap-based path; the new pass is held in memory and found in neither localStorage nor sessionStorage; if Google refuses, no error is shown, the status becomes "last updated … · Reconnect Google", only one quiet attempt is made, and tapping Reconnect works; a request that never gets an answer is given up after ten seconds and can be retried; a renewal that comes back without both Calendar permissions is refused; two calls at once share one request. The Add to Google Calendar link has the right title, Paris start and end, a new tab and `noopener`, makes no call, and is hidden without a time or without Google set up.
 - **By eye:** the new status line on a desktop and a phone-sized screen, in Forest Library only. On the phone the Reconnect link wraps under the text; I fixed a small misalignment after seeing it.
 - **NOT tested, and unknown:** whether **real Google** accepts `prompt: none` when a pass is requested this way, what exact answer it gives when it refuses, and whether **Safari on a Mac or iPhone** allows a quiet renewal at all. I could not check Google's own documentation pages from here beyond search results. The tests only prove that Inès handles both outcomes safely. Also untested: two Google accounts signed in at once, the Google form link filling in correctly on the real site (checklist 17), and the other atmospheres.
+
+## Google Calendar removed (0.4.4)
+
+- **Run (automated):** type check 0 errors; 207 unit tests and 101 browser tests pass. All Google code, its tests (the sync engine, the mapping, the quiet renewal, the link builder and the 22 simulated-Google browser tests), the colour-coded calendars and their two Settings tabs were removed.
+- **What the new tests cover:** Settings shows only Appearance, Data and backup, Account and sync, and About; old `#settings/google` and `#settings/calendars` links open Settings without an error; the Planner and the new-event window show nothing about Google or calendars and have no Calendar choice; an event that once came from Google, or sat in a hidden calendar, now shows and edits like any other event; a task window has no Google link; the section "Events that came from Google Calendar" asks first, moves only those events to the recycle bin (an event you typed stays), and a moved event can be restored; the old Google flags in the browser's storage are cleared when the app opens and nothing else is. Unit tests cover the storage cleanup, finding the Google-origin events, and the single event colour's contrast on every built-in atmosphere.
+- **Data safety:** nothing was deleted from your data by this release. Old calendar records and the extra Google fields on events stay in the database as unknown fields, and old backup files that contain them still restore. A backup made before this release still restores into this one (the records are kept as they are), but I have **not** tested restoring one made by a real Google-connected version, only hand-made records that carry the same fields.
+- **By eye:** I did not look at the new screens in this release, because the visual change is only the removal of the status line, the calendar choice and the "G" markers. I did not re-check the other atmospheres or a real phone.
+- **Not tested:** the real upgrade on your own database, which only you can try.
 
 ## Phone layout (0.1.2)
 
@@ -189,22 +201,9 @@ Checked with Chromium emulating an iPhone 13 (390 px wide): page height, tap-tar
 5. Switch to each atmosphere and each energy mode on your phone and look for unreadable text.
 6. Download a backup, then restore it on another device. Confirm the counts shown before restoring are plausible.
 
-**Google Calendar (SETUP stage 5 first). Please do these with a test calendar, not your main one, the first time:**
-7. Press Connect Google Calendar. Does the Google window open on the Mac? On the iPhone? Is "unverified app" shown, and can you continue? Which permission names does Google list on its screen?
-8. Tick one calendar. Do its events appear, at the right times? Check one event made in another time zone, one all-day event and one on a clock-change weekend (last Sundays of March and October).
-9. Create an event in Inès in that calendar, press Sync now, and find it in Google Calendar (web and phone app). Is it there exactly once? Press Sync now again: still once?
-10. Edit that event's title in Google; sync; does Inès show it? Edit its time in Inès; sync; does Google show it? Edit the same event in both places before syncing: do you get Google's version plus a "(my version)" copy?
-11. Make an event in Google with a guest, change its time in Inès, sync. Was the guest emailed? (It should not be.) Repeat with the "Let the guest know" box ticked: was the guest emailed this time?
-12. Delete a synced event in Inès with "Delete here only": is it still in Google? Delete another with "Delete here and in Google": is it gone from Google? Delete one in Google: is it in Inès's recycle bin after a sync?
-13. Look at a weekly repeating event from Google (with one date changed and one cancelled): are the dates right in Inès? Is it read-only?
-14. Leave the app open for more than an hour, then make a change. Does the Planner line offer "Reconnect Google" and send your change afterwards? On the iPhone, does reconnecting work from the Home Screen app?
-15. After 7 days, does Google ask you to consent again? (I expect it to, in Testing mode.)
-16. Press Disconnect. Do all events stay in Inès and in Google?
-17. In a New event window press "Make it in Google Calendar instead". Does Google's form open in a new tab with the title, date, start and end time and place filled in, at the right Paris times? (Try one timed and one all-day event.)
-18. Quiet renewal (the main thing to try in 0.4.3): connect Google, then close the app completely and open it again on your Mac, then on your iPhone (Safari, and the Home Screen app). Does the Planner line say "synced" by itself, without you tapping? Or does it say "last updated … Reconnect Google"? Tell me which, on which device. Either result is useful: it tells me whether to keep this approach.
-19. Give a task a day and a start time, open it, and press "Add to Google Calendar". Does Google's form open in a new tab with the right title, day, start and end? Press Save there: does it appear in Google, and does your phone remind you the way you expect?
 7. Sign out on one device and confirm the warning if there are unsynced changes.
 8. Try Tab and Enter only (no mouse) through Today, and tell me where focus is hard to see.
 9. Study: start a real case, paste a document list from a letter or an official page, set your own dates, and check that the Today card shows it on the day. Tell me if the wording of any line feels cold or pushy.
 11. Steps: make a real task, press "Break it down with Claude", copy the prompt on your iPhone, paste it into Claude, paste the answer back. Did the steps come in with sensible sizes? Did Claude follow the line format, or did the reader have to guess? Tell me what it got wrong.
 10. Study on your iPhone: type in a case page with the keyboard open, use the date pickers, and press Copy on a reference number to see whether it copies.
+12. (0.4.4) Open the app on your Mac and iPhone after updating. Is anything about Google Calendar or calendars still visible in the Planner or Settings? In Settings → Data and backup, does the section "Events that came from Google Calendar" show a sensible number, and does moving them to the recycle bin (and restoring one) work?

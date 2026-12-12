@@ -2,8 +2,8 @@
 
 A private, personal sanctuary for life, writing and rest. One person, one account, your data in your own database.
 
-**Version 0.4.3.** Today, Inbox, search, appearance, energy modes, backup and restore work, and the Writing Room has projects,
-chapters, a reference shelf, word counts, characters (canon characters can be filled in from a wiki you choose) threads for foreshadowing and plot, and a timeline by arcs. The Study has administrative cases (who needs to move next, documents, history, reference numbers). The Planner has day, week, month and agenda views, events (repeating ones too), colour-coded calendars, task time blocks and an unscheduled-tasks list; it can also keep Google Calendar in step both ways while the app is open (after the one-time setup in stage 5 of the setup guide). The other rooms (Celestial, and so on) are not built yet.
+**Version 0.4.4.** Today, Inbox, search, appearance, energy modes, backup and restore work, and the Writing Room has projects,
+chapters, a reference shelf, word counts, characters (canon characters can be filled in from a wiki you choose) threads for foreshadowing and plot, and a timeline by arcs. The Study has administrative cases (who needs to move next, documents, history, reference numbers). The Planner has a calm day list and a week view, events you type by hand (repeating ones too), task time blocks and an unscheduled-tasks list, and tasks can be broken into steps with sizes. There is no Google Calendar connection (it existed in 0.3.3 to 0.4.3 and was removed in 0.4.4). The other rooms (Celestial, and so on) are not built yet.
 
 This repository holds only the app's code. It contains no personal data: your records live in your own private database
 and on your own devices.

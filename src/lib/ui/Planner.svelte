@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import {
     addDaysIso, dayLong, dayShort, fromMin, inboxFilter, isUnscheduled, itemsByDay, mondayOf, tierShown,
-    type Cal, type Chip, type EventData, type PItem, type TaskData
+    type Chip, type EventData, type PItem, type TaskData
   } from '../core/planner';
   import { studyDates } from '../core/study';
   import { parisMinutes } from '../core/dates';
@@ -10,7 +10,6 @@
   import PlanGrid from './PlanGrid.svelte';
   import PlanAgenda from './PlanAgenda.svelte';
   import PlanInbox from './PlanInbox.svelte';
-  import GoogleStatus from './GoogleStatus.svelte';
   import PlanTask from './PlanTask.svelte';
   import EventEditor, { type Target } from './EventEditor.svelte';
 
@@ -45,7 +44,6 @@
   const eff = $derived(app.effective);
   const events = $derived.by(() => { app.tick; return app.store.list('event') as unknown as Row<EventData>[]; });
   const allTasks = $derived.by(() => { app.tick; return app.store.list('task') as unknown as Row<TaskData>[]; });
-  const calendars = $derived.by(() => { app.tick; return (app.store.list('calendar') as unknown as Cal[]).slice().sort((a, b) => a.data.name.localeCompare(b.data.name)); });
   const cases = $derived.by(() => { app.tick; return app.store.list('case') as any[]; });
   /** The energy rule is a view filter only: tasks above today's mode are hidden here and counted, never changed. */
   const tasks = $derived(allTasks.filter((t) => tierShown(t.data.tier as string | undefined, eff)));
@@ -53,8 +51,8 @@
   const restingPlanned = $derived(allTasks.filter((t) => isOpen(t) && !tierShown(t.data.tier as string | undefined, eff) && ((t.data.plan_day && t.data.plan_day >= range[0] && t.data.plan_day <= range[1]) || (t.data.due && t.data.due >= range[0] && t.data.due <= range[1]))).length);
   const restingInbox = $derived(allTasks.filter((t) => isUnscheduled(t, app.todayIso) && !tierShown(t.data.tier as string | undefined, eff)).length);
   const chips = $derived<Chip[]>(studyDates(cases, eff));
-  const map = $derived(itemsByDay(range[0], range[1], { events, tasks, calendars, chips, todayIso: app.todayIso }));
-  const busy = (day: string): PItem[] => itemsByDay(day, day, { events, tasks, calendars, todayIso: app.todayIso }).get(day) ?? [];
+  const map = $derived(itemsByDay(range[0], range[1], { events, tasks, chips, todayIso: app.todayIso }));
+  const busy = (day: string): PItem[] => itemsByDay(day, day, { events, tasks, todayIso: app.todayIso }).get(day) ?? [];
   const passed = $derived(tasks.filter((t) => isOpen(t) && ((t.data.plan_day && t.data.plan_day < app.todayIso) || (!t.data.plan_day && t.data.due && t.data.due < app.todayIso))).sort((a, b) => String(a.data.plan_day ?? a.data.due).localeCompare(String(b.data.plan_day ?? b.data.due))));
   let filter = $state<'all' | 'low' | 'quick'>('all');
   const inbox = $derived(inboxFilter(tasks.filter((t) => isUnscheduled(t, app.todayIso)), filter));
@@ -138,8 +136,6 @@
   <p class="card soft rec">Recovery day: appointments and the lightest tasks only.{#if restingPlanned > 0} {restingPlanned} planned {restingPlanned === 1 ? 'task is' : 'tasks are'} resting. Nothing was moved or changed.{/if}</p>
 {/if}
 
-<GoogleStatus />
-
 <div class="layout" class:wide={view === 'week'}>
   <div class="main">
     {#if view === 'week' && narrow}
@@ -161,7 +157,7 @@
 </div>
 
 <PlanTask open={planning} day={view === 'day' ? date : app.todayIso} tasks={inbox} {nowMin} {busy} onSchedule={schedule} onclose={() => (planning = false)} />
-<EventEditor target={editing} {calendars} onclose={closeEditor} />
+<EventEditor target={editing} onclose={closeEditor} />
 
 <style>
   .head { margin-bottom: 0.8rem; }

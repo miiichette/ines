@@ -2,16 +2,26 @@
   import { app } from '../app.svelte';
   import { applyImportMerge, previewImport, type ImportPreview } from '../core/backup';
   import { exportBackupFile } from '../download';
+  import { cameFromGoogle } from '../core/legacy';
 
   // $state.raw: the preview's records are handed to device storage, which cannot copy Svelte's reactive proxies.
   let preview = $state.raw<ImportPreview | null>(null);
   let fileName = $state('');
   let readError = $state<string | null>(null);
   let confirmEmpty = $state(false);
+  let confirmGoogle = $state(false);
   let eraseText = $state('');
   let busy = $state(false);
   let purgeError = $state<string | null>(null);
 
+  /** Events copied from Google Calendar in earlier versions. They are ordinary events now; this lets you clear them in one go. */
+  const fromGoogle = $derived.by(() => { app.tick; return cameFromGoogle(app.store.list('event') as unknown as { id: string; data: Record<string, unknown> }[]); });
+  function clearGoogleCopies() {
+    const rows = fromGoogle.slice();
+    for (const r of rows) app.store.remove(r.id);
+    confirmGoogle = false;
+    app.toast(`${rows.length} event${rows.length === 1 ? '' : 's'} moved to the recycle bin. You can restore them from there.`);
+  }
   const trash = $derived.by(() => { app.tick; return app.store.trash().filter((r) => r.type !== 'link' && r.type !== 'pref'); });
   const label = (r: { type: string; data: Record<string, unknown> }) =>
     String(r.type === 'case' ? [r.data.org, r.data.subject].filter(Boolean).join(' · ') : r.data.title ?? r.data.name ?? r.data.text ?? r.type).split('\n')[0]!.slice(0, 80);
@@ -76,6 +86,16 @@
       <button class="btn" onclick={() => (preview = null)}>Close</button>
     {/if}
   </div>
+{/if}
+
+{#if fromGoogle.length > 0}
+  <h2>Events that came from Google Calendar</h2>
+  <p class="muted">Google Calendar is no longer connected. {fromGoogle.length} event{fromGoogle.length === 1 ? '' : 's'} copied from it earlier {fromGoogle.length === 1 ? 'is' : 'are'} still here as {fromGoogle.length === 1 ? 'an ordinary event' : 'ordinary events'}, and nothing in Google was touched. Keep them, or move them all to the recycle bin (you can restore them from there).</p>
+  {#if confirmGoogle}
+    <div class="row"><span class="small">Move {fromGoogle.length} event{fromGoogle.length === 1 ? '' : 's'} to the recycle bin?</span><button class="btn danger" onclick={clearGoogleCopies}>Yes, move them</button><button class="btn" onclick={() => (confirmGoogle = false)}>Keep them</button></div>
+  {:else}
+    <button class="btn" onclick={() => (confirmGoogle = true)}>Move them to the recycle bin…</button>
+  {/if}
 {/if}
 
 <h2>Recycle bin</h2>

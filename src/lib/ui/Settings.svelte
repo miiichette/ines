@@ -2,16 +2,14 @@
   import { app } from '../app.svelte';
   import Appearance from './Appearance.svelte';
   import DataPanel from './DataPanel.svelte';
-  import GooglePanel from './GooglePanel.svelte';
-  import CalendarsPanel from './CalendarsPanel.svelte';
   import { SCHEMA_VERSION } from '../core/types';
 
-  type Tab = 'appearance' | 'calendars' | 'google' | 'data' | 'account' | 'about';
+  type Tab = 'appearance' | 'data' | 'account' | 'about';
   let { sub = '' }: { sub?: string } = $props();
   let tab = $state<Tab>('appearance');
-  $effect(() => { if (sub === 'google') tab = 'google'; else if (sub === 'calendars') tab = 'calendars'; });
+  // Old links to the Google or Calendars tabs (removed in 0.4.4) simply open Appearance.
   let confirmOut = $state(false);
-  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['calendars', 'Calendars'], ['google', 'Google Calendar'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
+  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
 
   const counts = $derived.by(() => {
     app.tick;
@@ -35,10 +33,6 @@
 <div class="panel">
   {#if tab === 'appearance'}
     <Appearance />
-  {:else if tab === 'calendars'}
-    <CalendarsPanel />
-  {:else if tab === 'google'}
-    <GooglePanel plain />
   {:else if tab === 'data'}
     <DataPanel />
   {:else if tab === 'account'}

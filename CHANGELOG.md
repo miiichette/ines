@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.4
+
+**Google Calendar and calendars are removed from the Planner**, as you decided after the quiet renewal did not keep you connected. **Nothing in your data was deleted.** Signing in to Inès with Google is a separate thing and is unchanged.
+
+- **Gone:** the Google Calendar connection, its Settings tab, the status line in the Planner, the "G" marks, the "Make it in Google Calendar instead" and "Add to Google Calendar" links, the quiet renewal, and the colour-coded calendars (the Calendars tab and the Calendar choice in the event window). Events now all share one colour, the one the default used to have.
+- **What stays:** events you typed, repeating ones included, the day list, the week, Plan a task and the steps with sizes.
+- **Events that came from Google** stay as ordinary events you can edit. In **Settings → Data and backup**, a new section "Events that came from Google Calendar" shows how many there are and can move them all to the recycle bin in one step (it asks first; you can restore them from the bin; nothing in Google is touched). It disappears when there are none.
+- **Old links** to `#settings/google` or `#settings/calendars` open Settings. A few small flags the Google connection left in your browser's storage are cleared when the app opens.
+- **Your old backup files still restore.** The old calendar records and the extra Google fields are kept as unknown fields.
+- **A line you can delete (optional):** `public/config.json` may still contain a `googleClientId` line. It is ignored now. SETUP.md explains the optional tidy-up in Google Cloud and your Google Account; none of it is required.
+- **Dropped:** the earlier roadmap items that depended on Google Calendar ("Fit these into my week" around your Google events, a separate Inès calendar). The Gmail attention widget is on hold, because it needs a Google permission. Next is a mockup of the Planner as a space for tasks.
+
 ## 0.4.3
 
 Quieter Google. **No new Google permission, and no change to what is synced.**

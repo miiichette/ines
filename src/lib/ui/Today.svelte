@@ -3,7 +3,7 @@
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
   import { toggleTask } from '../core/tasks';
-  import { clock, dayShort, itemsByDay, type Cal, type EventData } from '../core/planner';
+  import { clock, dayShort, itemsByDay, type EventData } from '../core/planner';
   import { ROOM_LIST, SHELF_ORDER, SHELF_TITLES, roomById, type RoomId } from '../rooms';
 
   const now = new Date();
@@ -73,8 +73,7 @@
   const todayEvents = $derived.by(() => {
     app.tick;
     const events = app.store.list('event') as unknown as { id: string; data: EventData }[];
-    const calendars = app.store.list('calendar') as unknown as Cal[];
-    return (itemsByDay(app.todayIso, app.todayIso, { events, tasks: [], calendars, todayIso: app.todayIso }).get(app.todayIso) ?? []).filter((i) => i.kind === 'event');
+    return (itemsByDay(app.todayIso, app.todayIso, { events, tasks: [], todayIso: app.todayIso }).get(app.todayIso) ?? []).filter((i) => i.kind === 'event');
   });
   function addRoomNote() {
     const text = roomDraft.trim();

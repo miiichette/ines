@@ -15,7 +15,6 @@ Allow about an hour. Each stage works on its own, so you can stop after any of t
 | 2. Database | Your data is stored in your private database. Not yet linked to the app. |
 | 3. Google sign-in | You sign in with Google. Only your account can ever enter. |
 | 4. Connect | The app syncs between your Mac, Windows PC and iPhone. |
-| 5. Google Calendar (optional) | The Planner shows the Google calendars you choose and keeps them in step with Inès while the app is open. |
 
 ## Stage 1: Publish the app (GitHub Pages)
 
@@ -77,38 +76,15 @@ The Client secret goes only into Supabase. **Never put it in GitHub.**
 
 If the badge shows an error, click it. It says what failed in plain words.
 
-## Stage 5: Google Calendar (optional, about 15 minutes)
+## Stage 5 no longer exists: Google Calendar was removed in 0.4.4
 
-> I could not open Google's documentation pages while writing this, so the menu names below come from memory and search results. If a label differs from what you see, stop and tell me what you see.
+Earlier versions (0.3.3 to 0.4.3) could connect to Google Calendar. That connection, and the colour-coded calendars in the Planner, were removed in 0.4.4. You type your appointments in Inès instead. Signing in with Google (stage 3) is unchanged and still needed.
 
-**What you are agreeing to.** Inès asks Google for two permissions: to list your calendars, and to view and edit events on your calendars. It cannot read your email or files. It only syncs the calendars you tick in the Planner. Events you sync are copied into your own private database, so they appear on all your devices; guests' email addresses are not copied (only how many guests there are).
-
-**The catches.**
-- Google shows an "unverified app" screen. Press **Advanced**, then **Continue**.
-- While your Google project is in "Testing", Google ends this permission after **7 days**. You tap **Reconnect Google** about once a week.
-- Google's passes last about an hour. After that, the Planner shows **Reconnect Google**. Changes you make meanwhile are kept and sent afterwards.
-- Syncing only happens while Inès is open. Google's own reminders still reach your iPhone when it is closed.
-
-**Steps.**
-1. In console.cloud.google.com, with your `ines` project selected, search for **Google Calendar API** and press **Enable**.
-2. Open **Google Auth Platform → Data Access** (older name: OAuth consent screen → Scopes), press **Add or remove scopes**, and add these two (paste each into the filter box):
-   - `https://www.googleapis.com/auth/calendar.events`
-   - `https://www.googleapis.com/auth/calendar.calendarlist.readonly`
-
-   Save. Google may label them "sensitive". Tell me what label you see.
-3. Open **Clients → Create client → Web application**. Name it `ines-calendar` (a separate key from the one Supabase uses, so the working sign-in is not touched). Under **Authorized JavaScript origins** add `https://miiichette.github.io` (no slash and no path at the end). Leave redirect URIs empty. Press **Create**.
-4. Copy the **Client ID** only. It ends in `.apps.googleusercontent.com` and is public by design. Ignore the client secret: this key does not use it, and it must never go into GitHub.
-5. On GitHub, edit `public/config.json` and add the line, keeping the commas right:
-   ```json
-   {
-     "supabaseUrl": "https://YOUR-PROJECT-REF.supabase.co",
-     "supabaseAnonKey": "YOUR-ANON-KEY",
-     "googleClientId": "YOUR-CLIENT-ID.apps.googleusercontent.com"
-   }
-   ```
-6. Wait for the green tick in **Actions**, reload the app, open **Settings → Google Calendar**, and press **Connect Google Calendar**. Tick the calendars you want to sync. Calendars you can edit are listed first; holidays, birthdays and calendars shared with you are under "Read-only calendars".
-
-**Turning it off.** In **Settings → Google Calendar**, **Disconnect** stops syncing on that device. Nothing is deleted in Inès or in Google. To remove the permission everywhere, remove Inès from the third-party access list in your Google Account's security settings.
+If you set Google Calendar up before, you can tidy up. **None of this is required, and nothing here deletes your data in Inès or in Google:**
+1. **Your `googleClientId` line in `public/config.json`** is now ignored. You can leave it, or delete that line (keep the commas right). Never touch the other two lines.
+2. **In Google Cloud (console.cloud.google.com), project `ines`:** you can delete the `ines-calendar` client under **Clients**, and disable the **Google Calendar API**. Leave the client Supabase uses for sign-in alone.
+3. **In your Google Account's security settings,** you can remove Inès's access to your calendars from the third-party access list. Do this only for the Calendar permission; the sign-in permission is separate. I could not check Google's current menu names, so a label may differ.
+4. **Events already copied into Inès** stay as ordinary events. In **Settings → Data and backup**, a section "Events that came from Google Calendar" lets you move them all to the recycle bin in one step, if you would rather not keep them.
 
 ## Your data: back up, restore, recover
 

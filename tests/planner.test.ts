@@ -111,7 +111,6 @@ describe('occurrences of an event', () => {
 });
 
 describe('what is on each day', () => {
-  const cals = [{ id: 'cw', data: { name: 'Writing', slot: 1 } }, { id: 'ch', data: { name: 'Hidden', slot: 4, hidden: true } }];
   const tasks = [
     { id: 't1', data: { title: 'Plan', plan_day: '2026-12-12', plan_start: '11:00', minutes: 45 } },
     { id: 't2', data: { title: 'Deadline task', due: '2026-12-15' } },
@@ -119,36 +118,35 @@ describe('what is on each day', () => {
     { id: 't4', data: { title: 'Done', plan_day: '2026-12-12', done_at: '2026-12-11T10:00:00Z' } },
     { id: 't5', data: { title: 'Converted', plan_day: '2026-12-12', converted_to: 'e9' } }
   ];
-  const events = [ev({ title: 'Mine', day: '2026-12-12', calendar: 'cw' }, 'e1'), ev({ title: 'Secret', day: '2026-12-12', calendar: 'ch' }, 'e2'), ev({ title: 'Birthday', day: '2026-12-12', all_day: true, start: null, end: null }, 'e3')];
-  const map = itemsByDay('2026-12-07', '2026-12-20', { events, tasks, calendars: cals, todayIso: '2026-12-12', chips: [{ date: '2026-12-12', label: 'Deadline: X', room: 'From the Study', href: '#study/1' }] });
+  // 'Old' carries the leftover fields of an event that once came from a Google calendar (hidden then): it is now an ordinary event.
+  const leftovers = { calendar: 'ch', g_id: 'abc', g_readonly: true } as object;
+  const events = [ev({ title: 'Mine', day: '2026-12-12' }, 'e1'), ev({ title: 'Old', day: '2026-12-12', ...leftovers }, 'e2'), ev({ title: 'Birthday', day: '2026-12-12', all_day: true, start: null, end: null }, 'e3')];
+  const map = itemsByDay('2026-12-07', '2026-12-20', { events, tasks, todayIso: '2026-12-12', chips: [{ date: '2026-12-12', label: 'Deadline: X', room: 'From the Study', href: '#study/1' }] });
   it('puts events, time blocks, deadlines and other rooms\' dates on the right day', () => {
     const day = map.get('2026-12-12')!;
-    expect(day.map((i) => `${i.kind}:${i.title}`)).toEqual(['chip:Deadline: X', 'event:Birthday', 'event:Mine', 'task:Plan']); // all-day first, then by time
+    expect(day.map((i) => `${i.kind}:${i.title}`)).toEqual(['chip:Deadline: X', 'event:Birthday', 'event:Mine', 'event:Old', 'task:Plan']); // all-day first, then by time
     expect(day.find((i) => i.title === 'Plan')).toMatchObject({ start: 660, end: 705, allDay: false });
     expect(map.get('2026-12-15')!.map((i) => i.kind)).toEqual(['due']);
   });
-  it('hides a hidden calendar, finished tasks (unless asked) and tasks turned into events', () => {
+  it('hides finished tasks (unless asked) and tasks turned into events', () => {
     const titles = [...map.values()].flat().map((i) => i.title);
-    expect(titles).not.toContain('Secret');
     expect(titles).not.toContain('Done');
     expect(titles).not.toContain('Converted');
   });
   it('a task with both a planned day and the same deadline appears once', () => {
     expect(map.get('2026-12-14')!.filter((i) => i.title === 'Both')).toHaveLength(1);
   });
-  it('calendar colours come from the calendar, with a default for events that have none', () => {
-    const day = map.get('2026-12-12')!;
-    expect(day.find((i) => i.title === 'Mine')!.slot).toBe(1);
-    expect(day.find((i) => i.title === 'Birthday')!.slot).toBe(2);
+  it('an event that once came from Google, or from a hidden calendar, is shown like any other event', () => {
+    expect(map.get('2026-12-12')!.find((i) => i.title === 'Old')).toMatchObject({ kind: 'event', start: 600 });
   });
   it('finished tasks can be shown when asked', () => {
-    const m = itemsByDay('2026-12-12', '2026-12-12', { events: [], tasks, calendars: [], todayIso: '2026-12-12', showDone: true });
+    const m = itemsByDay('2026-12-12', '2026-12-12', { events: [], tasks, todayIso: '2026-12-12', showDone: true });
     expect(m.get('2026-12-12')!.find((i) => i.title === 'Done')).toMatchObject({ done: true });
   });
 });
 
 describe('a day on the timeline', () => {
-  const it_ = (key: string, s: number, e: number): PItem => ({ key, kind: 'event', id: key, date: 'd', allDay: false, start: s, end: e, title: key, slot: 0, calendar: null });
+  const it_ = (key: string, s: number, e: number): PItem => ({ key, kind: 'event', id: key, date: 'd', allDay: false, start: s, end: e, title: key });
   it('overlapping items sit side by side; others keep the full width', () => {
     const laid = layoutDay([it_('a', 600, 660), it_('b', 630, 700), it_('c', 900, 960)]);
     const by = Object.fromEntries(laid.map((l) => [l.item.key, l]));

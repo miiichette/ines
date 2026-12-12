@@ -1597,74 +1597,91 @@ test('planner: in Recovery appointments stay and heavier tasks rest, with nothin
   await expect(page.getByRole('button', { name: 'Task: Usual thing, 13:00–14:00' })).toBeVisible(); // it was never changed
 });
 
-test('calendars: they colour events, can be hidden in the Planner from Settings without deleting anything, and new ones can be added', async ({ page }) => {
+test('Google Calendar and calendars are gone: no Settings tabs, no Planner line, no calendar choice; old links still open', async ({ page }) => {
+  await open(page);
+  await page.goto('/#settings');
+  await expect(page.getByRole('group', { name: 'Settings sections' }).getByRole('button')).toHaveText(['Appearance', 'Data and backup', 'Account and sync', 'About']);
+  for (const old of ['google', 'calendars']) {
+    await page.goto(`/#settings/${old}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible(); // an old link opens Settings, not an error
+  }
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('group', { name: 'Google Calendar status' })).toHaveCount(0);
+  await expect(page.getByText(/Google/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'New event' });
+  await expect(dlg.getByLabel('Calendar', { exact: true })).toHaveCount(0);
+  await expect(dlg.getByText(/Google|calendar/i)).toHaveCount(0);
+  await dlg.getByLabel('Name', { exact: true }).fill('Typed by hand');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Typed by hand/ })).toBeVisible();
+});
+
+test('events that came from Google, or sat in a hidden calendar, show like any other event; a task has no Google link', async ({ page }) => {
   await open(page);
   const today = parisToday();
   await seed(page, [
-    { id: 'c1', type: 'calendar', data: { name: 'Writing', slot: 0 } },
-    timed('ev1', 'Writing session', today, '09:00', '10:00', { calendar: 'c1' }),
-    timed('ev2', 'No calendar event', today, '11:00', '12:00')
+    { id: 'c1', type: 'calendar', data: { name: 'Old calendar', slot: 0, hidden: true } },
+    timed('ev1', 'Came from Google', today, '09:00', '10:00', { calendar: 'c1', g_id: 'abc', g_readonly: true, g_why: 'Read-only in Google.' }),
+    timed('ev2', 'Typed by hand', today, '11:00', '12:00'),
+    { id: 't1', type: 'task', data: { title: 'Sand the desk', shelf: 'holds', plan_day: today, plan_start: '14:00', minutes: 45 } }
   ]);
   await page.goto('/#planner/day');
-  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toBeVisible();
-  // the Planner itself carries no calendar manager or colour chips any more
-  await expect(page.getByText(/^Calendars/)).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Show or hide calendars' })).toHaveCount(0);
-  await page.goto('/#settings/calendars');
-  await page.getByLabel('Show Writing in the Planner').uncheck();
-  await page.goto('/#planner/day');
-  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'No calendar event, 11:00–12:00' })).toBeVisible();
-  await page.goto('/#settings/calendars');
-  await page.getByLabel('Show Writing in the Planner').check();
-  await page.goto('/#planner/day');
-  await expect(page.getByRole('button', { name: 'Writing session, 09:00–10:00' })).toBeVisible();
-  await page.goto('/#settings/calendars');
-  await page.getByLabel('New calendar', { exact: true }).fill('Friends');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.locator('section.cals li').getByText('Friends', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Came from Google, 09:00–10:00' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Typed by hand, 11:00–12:00' })).toBeVisible();
+  await page.getByRole('button', { name: 'Came from Google, 09:00–10:00' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Event' });
+  await expect(dlg.getByLabel('Name', { exact: true })).toBeEnabled(); // no longer read-only
+  await expect(dlg.getByText(/Google/)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Sand the desk/ }).click();
+  await expect(page.getByRole('dialog').getByText(/Google/)).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('link', { name: /Google/ })).toHaveCount(0);
 });
 
-test('calendars: in Settings each one is a quiet line; Edit opens only that one, and Remove asks first', async ({ page }) => {
+test('Data and backup: events that came from Google can be moved to the recycle bin in one go, and restored', async ({ page }) => {
   await open(page);
+  const today = parisToday();
   await seed(page, [
-    { id: 'c1', type: 'calendar', data: { name: 'Writing', slot: 0 } },
-    { id: 'c2', type: 'calendar', data: { name: 'Family', slot: 1 } },
-    { id: 'c3', type: 'calendar', data: { name: 'A calendar with a really long name that has to wrap in the narrow column', slot: 2 } }
+    timed('ev1', 'Holiday one', today, '09:00', '10:00', { g_id: 'a' }),
+    timed('ev2', 'Holiday two', today, '10:00', '11:00', { g_id: 'b' }),
+    timed('ev3', 'Typed by hand', today, '11:00', '12:00')
   ]);
-  await page.waitForTimeout(700); // let the device-storage write finish
-  await page.reload(); // a restored backup must survive a reload, not only live in memory
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.goto('/#settings/calendars');
-  const box = page.locator('section.cals');
-  await expect(box.locator('li')).toHaveCount(3);
-  // closed rows: no name box, no colour menu, no Remove button
-  await expect(box.getByRole('textbox', { name: /Name of calendar/ })).toHaveCount(0);
-  await expect(box.getByRole('combobox', { name: /Colour of/ })).toHaveCount(0);
-  await expect(box.getByRole('button', { name: /^Remove calendar/ })).toHaveCount(0);
-  await box.getByRole('button', { name: 'Edit calendar Family' }).click();
-  await expect(box.getByRole('textbox', { name: /Name of calendar/ })).toHaveCount(1); // only the one being edited
-  await box.getByRole('textbox', { name: 'Name of calendar Family' }).fill('Friends and family');
-  await box.getByRole('combobox', { name: 'Colour of Family' }).selectOption({ index: 4 });
-  await box.getByRole('button', { name: /Done editing/ }).click();
-  await expect(box.getByText('Friends and family', { exact: true })).toBeVisible();
-  await page.waitForTimeout(700); // let the device-storage write finish before reloading
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('section.cals').getByText('Friends and family', { exact: true })).toBeVisible(); // saved
-  // Remove asks first, and Keep changes nothing
-  await box.getByRole('button', { name: 'Edit calendar Writing' }).click();
-  await box.getByRole('button', { name: 'Remove calendar Writing' }).click();
-  await box.getByRole('button', { name: 'Keep' }).click();
-  await expect(box.locator('li')).toHaveCount(3);
-  await box.getByRole('button', { name: 'Remove calendar Writing' }).click();
-  await box.getByRole('button', { name: 'Yes, remove' }).click();
-  await expect(box.locator('li')).toHaveCount(2);
-  // no sideways overflow, with the long name, at phone width
-  await page.setViewportSize({ width: 390, height: 800 });
-  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(over).toBeLessThanOrEqual(0);
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await expect(page.getByRole('heading', { name: 'Events that came from Google Calendar' })).toBeVisible();
+  await expect(page.getByText(/2 events copied from it earlier are still here/)).toBeVisible();
+  await page.getByRole('button', { name: 'Move them to the recycle bin…' }).click();
+  await page.getByRole('button', { name: 'Keep them' }).click(); // asks first, and can be declined
+  await expect(page.getByText(/2 events copied from it/)).toBeVisible();
+  await page.getByRole('button', { name: 'Move them to the recycle bin…' }).click();
+  await page.getByRole('button', { name: 'Yes, move them' }).click();
+  await expect(page.getByRole('heading', { name: 'Events that came from Google Calendar' })).toHaveCount(0); // nothing left to offer
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('button', { name: /Holiday one/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Typed by hand, 11:00–12:00' })).toBeVisible(); // your own event is untouched
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Holiday one' }).getByRole('button', { name: 'Restore' }).click();
+  await page.goto('/#planner/day');
+  await expect(page.getByRole('button', { name: /Holiday one/ })).toBeVisible();
 });
+
+test('the old Google flags in this browser are cleared when the app opens, and nothing else is', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('seeded')) {
+      localStorage.setItem('seeded', '1');
+      localStorage.setItem('ines.google.connected', '1');
+      localStorage.setItem('ines.google.lastsync', '2026-12-12T10:00:00Z');
+      localStorage.setItem('ines.gsync.cal1', 'tok5');
+    }
+  });
+  await open(page);
+  const keys = await page.evaluate(() => Object.keys(localStorage).sort());
+  expect(keys.filter((k) => k.startsWith('ines.google.') || k.startsWith('ines.gsync.'))).toEqual([]);
+  expect(keys).toContain('seeded'); // only the Google leftovers are removed
+});
+
 
 test('planner: Today shows the day\'s events, and search opens an event', async ({ page }) => {
   await open(page);
@@ -1705,8 +1722,8 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
     await open(page);
     const today = parisToday();
     const long = 'A very long title that goes on and on without any sensible place to stop ' + 'x'.repeat(60);
-    const recs: SeedRec[] = [{ id: 'c1', type: 'calendar', data: { name: 'Calendar with a rather long name indeed', slot: 3 } }];
-    for (let i = 0; i < 40; i++) recs.push(timed(`e${i}`, `${long} ${i}`, shiftDay(today, i % 6), `${String(8 + (i % 10)).padStart(2, '0')}:00`, `${String(9 + (i % 10)).padStart(2, '0')}:30`, { calendar: 'c1', where: long }));
+    const recs: SeedRec[] = [];
+    for (let i = 0; i < 40; i++) recs.push(timed(`e${i}`, `${long} ${i}`, shiftDay(today, i % 6), `${String(8 + (i % 10)).padStart(2, '0')}:00`, `${String(9 + (i % 10)).padStart(2, '0')}:30`, { where: long }));
     for (let i = 0; i < 12; i++) recs.push({ id: `t${i}`, type: 'task', data: { title: `${long} task ${i}`, shelf: 'like', tier: 'normal', minutes: 10 } });
     await seed(page, recs);
     for (const v of ['day', 'week']) {
@@ -1721,13 +1738,6 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['tablet', {
     expect(over, 'the editor overflows').toBeLessThanOrEqual(0);
   });
 }
-
-test('planner: with no Google set up the new-event window does not mention Google', async ({ page }) => {
-  await open(page);
-  await page.goto('/#planner/day');
-  await page.getByRole('button', { name: 'New event', exact: true }).click();
-  await expect(page.getByRole('dialog').getByText('Make it in Google Calendar instead')).toHaveCount(0);
-});
 
 test('planner: on a phone the whole week fits on screen as a grid, with a list below, and nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

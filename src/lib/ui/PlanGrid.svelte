@@ -34,7 +34,7 @@
     const snapped = Math.max(range.from * 60, Math.min(range.to * 60 - 15, Math.round(minutes / 15) * 15));
     onDropTask(raw.slice('ines-task:'.length), day, snapped);
   }
-  const label = (i: PItem) => (i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.g ? `${i.title}, synced with Google Calendar` : i.title);
+  const label = (i: PItem) => (i.kind === 'task' ? `Task: ${i.title}` : i.kind === 'due' ? `Deadline: ${i.title}` : i.title);
   const when = (i: PItem) => (i.start == null ? '' : `${clock(i.start)}${i.end != null ? '–' + clock(i.end) : ''}`);
 </script>
 
@@ -53,8 +53,8 @@
             {#if i.kind === 'chip'}
               <a class="blk chip" href={i.href} title={i.room}><span class="k">{i.room}</span> {i.title}</a>
             {:else}
-              <button class="blk {i.kind}" class:done={i.done} style:--c={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'} onclick={() => onItem(i)} aria-label={label(i) + ', all day'}>
-                {#if i.kind === 'due'}<span class="k">Deadline</span> {:else if i.kind === 'task'}<span class="k">Task</span> {/if}{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}
+              <button class="blk {i.kind}" class:done={i.done} style:--c={i.kind === 'event' ? 'var(--event)' : 'var(--muted)'} onclick={() => onItem(i)} aria-label={label(i) + ', all day'}>
+                {#if i.kind === 'due'}<span class="k">Deadline</span> {:else if i.kind === 'task'}<span class="k">Task</span> {/if}{i.title}
               </button>
             {/if}
           {/each}
@@ -77,9 +77,9 @@
           <button class="blk {i.kind} t" class:multi={l.lanes > 1} class:done={i.done} class:short={topOf(i.end ?? (i.start ?? 0)) - topOf(i.start ?? 0) < 36}
             style:top="{topOf(i.start ?? 0)}px" style:height="{Math.max(22, topOf(i.end ?? (i.start ?? 0)) - topOf(i.start ?? 0))}px"
             style:left="calc({(l.lane / l.lanes) * 100}% + 2px)" style:width="calc({100 / l.lanes}% - 4px)"
-            style:--c={i.kind === 'event' ? `var(--cal-${i.slot})` : 'var(--muted)'}
+            style:--c={i.kind === 'event' ? 'var(--event)' : 'var(--muted)'}
             onclick={() => onItem(i)} aria-label={`${label(i)}, ${when(i)}`}>
-            {#if !compact}<span class="tm">{clock(i.start ?? 0)}</span> {/if}{#if i.g}<span class="gm" title="Synced with Google Calendar" aria-hidden="true">G</span>{/if}{i.title}{#if i.where} <span class="wh">· {i.where}</span>{/if}
+            {#if !compact}<span class="tm">{clock(i.start ?? 0)}</span> {/if}{i.title}{#if i.where} <span class="wh">· {i.where}</span>{/if}
           </button>
         {/each}
         {#if d === todayIso && nowMin >= range.from * 60 && nowMin <= range.to * 60}

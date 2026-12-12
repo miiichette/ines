@@ -1,13 +1,11 @@
 <script lang="ts">
   import { backdropClose } from './dialog';
   import { app } from '../app.svelte';
-  import { gsync } from '../google/google.svelte';
   import { ValidationError } from '../core/schemas';
-  import { googleNewEventUrl } from '../core/googlelink';
-  import { addDaysIso, clock, dayLong, describeRepeat, occurrences, toMin, type Cal, type EventData, type Freq } from '../core/planner';
+  import { addDaysIso, clock, dayLong, describeRepeat, occurrences, toMin, type EventData, type Freq } from '../core/planner';
 
   export interface Target { id?: string; origDate?: string; day: string; start?: number }
-  let { target, calendars, onclose }: { target: Target | null; calendars: Cal[]; onclose: () => void } = $props();
+  let { target, onclose }: { target: Target | null; onclose: () => void } = $props();
 
   let dlg: HTMLDialogElement;
   let loadedKey = '';
@@ -20,7 +18,6 @@
   let endDay = $state('');
   let start = $state('10:00');
   let end = $state('11:00');
-  let calendar = $state('');
   let where = $state('');
   let notes = $state('');
   let freq = $state<'none' | Freq>('none');
@@ -31,17 +28,6 @@
   let confirmDelete = $state(false);
 
   const isNew = $derived(!target?.id);
-  let notify = $state(false);
-  let busyDel = $state(false);
-  const d0 = $derived((rec?.data ?? {}) as Record<string, any>);
-  const isG = $derived(!!d0.g_id);
-  const ro = $derived(!!d0.g_readonly);
-  const sel = $derived((calendars as any[]).find((c) => c.id === calendar));
-  const roleOk = $derived(sel?.data.g_role === 'owner' || sel?.data.g_role === 'writer');
-  const toGoogle = $derived(!!sel?.data.g_id && sel.data.g_sync !== false);
-  // Google's own form handles repeats, guests and video calls. This opens it with what is typed here; nothing is sent by Inès.
-  const gForm = $derived(googleNewEventUrl({ title: title || 'New event', day: day || target?.day || '', endDay: endDay || null, allDay, start, end, where, notes }));
-  const safeLink = (u: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : '');
 
   function load() {
     error = null; confirmDelete = false;
@@ -49,7 +35,7 @@
     if (!rec) {
       const s = target.start != null ? Math.min(target.start, 22 * 60 + 30) : 10 * 60;
       title = ''; allDay = false; day = target.day; endDay = ''; start = clock(s); end = clock(s + 60);
-      calendar = ''; where = ''; notes = ''; freq = 'none'; interval = 1; until = ''; scope = 'all';
+      where = ''; notes = ''; freq = 'none'; interval = 1; until = ''; scope = 'all';
       return;
     }
     const d = rec.data;
@@ -60,12 +46,10 @@
     endDay = d.end_day ?? '';
     start = occ?.start != null ? clock(occ.start) : d.start ?? '10:00';
     end = occ?.end != null ? clock(occ.end) : d.end ?? '11:00';
-    calendar = d.calendar && calendars.some((c) => c.id === d.calendar) ? d.calendar : '';
     where = occ?.where ?? d.where ?? '';
     notes = occ?.notes ?? d.notes ?? '';
     freq = d.repeat?.freq ?? 'none'; interval = d.repeat?.interval ?? 1; until = d.repeat?.until ?? '';
     scope = d.repeat ? 'one' : 'all';
-    notify = !!(d as unknown as Record<string, unknown>).g_notify;
   }
 
   $effect(() => {
@@ -75,9 +59,9 @@
   });
 
   // Closing the window keeps what was typed: it saves, or says what is missing and stays open. Nothing typed is lost silently.
-  const snap = () => JSON.stringify([title, allDay, day, endDay, start, end, calendar, where, notes, freq, interval, until, scope, notify]);
+  const snap = () => JSON.stringify([title, allDay, day, endDay, start, end, where, notes, freq, interval, until, scope]);
   let loadedSnap = $state('');
-  const dirty = $derived(!!target && !ro && snap() !== loadedSnap);
+  const dirty = $derived(!!target && snap() !== loadedSnap);
   function leave(e?: Event) {
     if (dirty) { e?.preventDefault(); save(e ?? new Event('submit')); }
     else if (!e) onclose();
@@ -96,7 +80,7 @@
   }
 
   function build(): Record<string, unknown> {
-    const d: Record<string, unknown> = { title: title.trim(), day, all_day: allDay, calendar: calendar || null, where: where.trim(), notes };
+    const d: Record<string, unknown> = { title: title.trim(), day, all_day: allDay, where: where.trim(), notes };
     if (allDay) { d.start = null; d.end = null; d.end_day = endDay && endDay > day ? endDay : null; }
     else { d.start = start; d.end = end; d.end_day = null; }
     d.repeat = freq === 'none' ? null : { freq, interval: Math.max(1, Math.min(99, Math.round(interval) || 1)), until: until || null };
@@ -106,7 +90,6 @@
   function save(e: Event) {
     e.preventDefault();
     error = null;
-    if (ro) return;
     try {
       if (!title.trim()) throw new Error('Give it a short name first.');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('Choose a date.');
@@ -123,14 +106,12 @@
       } else if (rec) {
         const d = build();
         if (repeating) { d.day = rec.data.day; d.end_day = rec.data.end_day ?? null; } // the series keeps its first date
-        if (isG) d.g_notify = notify;
         app.store.update(rec.id, d, 'Edit event');
         app.toast('Event saved', true);
       } else {
         app.store.create('event', build(), { label: 'Add event' });
         app.toast('Event added', true);
       }
-      gsync.queue();
       onclose();
     } catch (err) { error = nice(err); }
   }
@@ -145,24 +126,10 @@
   }
   function removeAll() {
     if (!rec) return;
-    if (isG && !ro) app.store.update(rec.id, { g_keep: true }, null); // deleted here on purpose: Google keeps it, and Inès does not ask again
     app.store.remove(rec.id);
-    app.toast(isG ? 'Deleted here. It is still in Google Calendar.' : 'Event moved to the recycle bin', true);
+    app.toast('Event moved to the recycle bin', true);
     onclose();
   }
-  /** Delete in Google first. If that fails, nothing changes here either. */
-  async function removeBoth() {
-    if (!rec) return;
-    busyDel = true; error = null;
-    try {
-      await gsync.deleteThere(rec.id);
-      app.store.remove(rec.id);
-      app.toast('Deleted here and in Google Calendar', true);
-      onclose();
-    } catch (e) { error = (e as Error).message; confirmDelete = false; }
-    busyDel = false;
-  }
-  const slots = [0, 1, 2, 3, 4, 5];
 </script>
 
 <dialog bind:this={dlg} aria-labelledby="ev-h" use:backdropClose oncancel={leave} onclose={() => { if (target) onclose(); }}>
@@ -175,57 +142,31 @@
       </span>
     </div>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
-    {#if ro}
-      <p class="muted small" role="note">{d0.g_why} {#if safeLink(d0.g_link)}<a href={safeLink(d0.g_link)} target="_blank" rel="noopener noreferrer">Open in Google Calendar</a>{/if}</p>
-    {:else if isG}
-      <p class="muted small" role="note">Synced with Google Calendar. {#if safeLink(d0.g_link)}<a href={safeLink(d0.g_link)} target="_blank" rel="noopener noreferrer">Open in Google Calendar</a>{/if}</p>
-    {:else if toGoogle && freq !== 'none'}
-      <p class="muted small" role="note">Repeating events made in Inès are not sent to Google yet. This one stays here.</p>
-    {:else if toGoogle && !roleOk}
-      <p class="muted small" role="note">That Google calendar is read-only for you, so this event stays here.</p>
-    {:else if toGoogle}
-      <p class="muted small" role="note">This event will be sent to Google Calendar while Inès is open and connected.</p>
-    {:else}
-      <p class="muted small" role="note">This event lives only in Inès.</p>
-    {/if}
-    {#if d0.g_note}<p class="muted small" role="note">{d0.g_note}</p>{/if}
-    {#if gsync.configured && !ro && !isG && isNew}
-      <p class="muted small" role="note">Need repeats, guests or a video call? <a href={gForm} target="_blank" rel="noopener noreferrer">Make it in Google Calendar instead</a>, then close this window without saving. It appears here after the next sync.</p>
-    {/if}
-
     <label for="ev-title">Name</label>
-    <input id="ev-title" type="text" bind:value={title} maxlength="300" autocomplete="off" disabled={ro} />
+    <input id="ev-title" type="text" bind:value={title} maxlength="300" autocomplete="off" />
 
     {#if rec && repeating}
       <fieldset>
         <legend>This event repeats ({describeRepeat(rec.data.repeat)})</legend>
-        <label class="chk"><input type="radio" name="scope" value="one" bind:group={scope} disabled={ro} /> Change this one only ({dayLong(target?.origDate ?? rec.data.day)})</label>
-        <label class="chk"><input type="radio" name="scope" value="all" bind:group={scope} disabled={ro} /> Change all of them</label>
+        <label class="chk"><input type="radio" name="scope" value="one" bind:group={scope} /> Change this one only ({dayLong(target?.origDate ?? rec.data.day)})</label>
+        <label class="chk"><input type="radio" name="scope" value="all" bind:group={scope} /> Change all of them</label>
       </fieldset>
     {/if}
 
-    <label class="chk"><input type="checkbox" bind:checked={allDay} disabled={ro} /> All day</label>
+    <label class="chk"><input type="checkbox" bind:checked={allDay} /> All day</label>
     <div class="grid">
-      <div><label for="ev-day">{allDay ? 'First day' : 'Date'}</label><input id="ev-day" type="date" bind:value={day} disabled={ro || (repeating && scope === 'all')} /></div>
+      <div><label for="ev-day">{allDay ? 'First day' : 'Date'}</label><input id="ev-day" type="date" bind:value={day} disabled={repeating && scope === 'all'} /></div>
       {#if allDay}
-        <div><label for="ev-endday">Last day (if it lasts several days)</label><input id="ev-endday" type="date" bind:value={endDay} min={day} disabled={ro || (repeating && scope === 'one')} /></div>
+        <div><label for="ev-endday">Last day (if it lasts several days)</label><input id="ev-endday" type="date" bind:value={endDay} min={day} disabled={repeating && scope === 'one'} /></div>
       {:else}
-        <div><label for="ev-start">From</label><input id="ev-start" type="time" value={start} onchange={startChanged} disabled={ro} /></div>
-        <div><label for="ev-end">To</label><input id="ev-end" type="time" bind:value={end} disabled={ro} /></div>
+        <div><label for="ev-start">From</label><input id="ev-start" type="time" value={start} onchange={startChanged} /></div>
+        <div><label for="ev-end">To</label><input id="ev-end" type="time" bind:value={end} /></div>
       {/if}
     </div>
     {#if repeating && scope === 'all'}<p class="muted small">The date follows the series. To move a single date, choose “Change this one only”.</p>{/if}
 
-    <div class="grid">
-      <div>
-        <label for="ev-cal">Calendar</label>
-        <select id="ev-cal" bind:value={calendar} disabled={ro || isG || (repeating && scope === 'one')}>
-          <option value="">No calendar</option>
-          {#each calendars as c}<option value={c.id}>{c.data.name}</option>{/each}
-        </select>
-      </div>
-      <div><label for="ev-where">Where</label><input id="ev-where" type="text" bind:value={where} maxlength="300" autocomplete="off" disabled={ro} /></div>
-    </div>
+    <label for="ev-where">Where</label>
+    <input id="ev-where" type="text" bind:value={where} maxlength="300" autocomplete="off" />
 
     {#if !(repeating && scope === 'one')}
       <fieldset>
@@ -233,14 +174,14 @@
         <div class="grid">
           <div>
             <label for="ev-freq">How often</label>
-            <select id="ev-freq" bind:value={freq} disabled={ro || isG}>
+            <select id="ev-freq" bind:value={freq}>
               <option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option>
               <option value="monthly">Every month</option><option value="yearly">Every year</option>
             </select>
           </div>
           {#if freq !== 'none'}
-            <div><label for="ev-int">Every how many?</label><input id="ev-int" type="number" min="1" max="99" bind:value={interval} disabled={ro} /></div>
-            <div><label for="ev-until">Until (optional)</label><input id="ev-until" type="date" bind:value={until} disabled={ro} /></div>
+            <div><label for="ev-int">Every how many?</label><input id="ev-int" type="number" min="1" max="99" bind:value={interval} /></div>
+            <div><label for="ev-until">Until (optional)</label><input id="ev-until" type="date" bind:value={until} /></div>
           {/if}
         </div>
         {#if freq === 'monthly' || freq === 'yearly'}<p class="muted small">If a month does not have that date (the 31st, or 29 February), that month is skipped, not moved.</p>{/if}
@@ -248,30 +189,20 @@
     {/if}
 
     <label for="ev-notes">Notes</label>
-    <textarea id="ev-notes" rows="3" bind:value={notes} disabled={ro}></textarea>
-    {#if isG && !ro && (d0.g_guests ?? 0) > 0}
-      <label class="chk"><input type="checkbox" bind:checked={notify} /> Let the {d0.g_guests === 1 ? 'guest' : `${d0.g_guests} guests`} know about my next change (Google will email them)</label>
-      <p class="muted small">Without this, guests are not emailed when you change the event here.</p>
-    {/if}
-    {#if isG}<p class="muted small">An event that is in Google stays in its Google calendar, and cannot be turned into a repeating one here.</p>{/if}
+    <textarea id="ev-notes" rows="3" bind:value={notes}></textarea>
 
     <div class="foot">
       <div class="row">
         {#if rec && !confirmDelete}
-          {#if repeating && !ro}<button type="button" class="btn" onclick={skipOne}>Skip this date</button>{/if}
-          <button type="button" class="btn danger" onclick={() => (confirmDelete = true)}>{ro ? 'Remove this copy…' : repeating ? 'Delete the whole series…' : 'Delete…'}</button>
-        {:else if rec && confirmDelete && isG && !ro}
-          <span class="small">This event is also in Google Calendar. Delete it there too?</span>
-          <button type="button" class="btn danger" onclick={removeBoth} disabled={busyDel}>Delete here and in Google</button>
-          <button type="button" class="btn" onclick={removeAll} disabled={busyDel}>Delete here only</button>
-          <button type="button" class="btn" onclick={() => (confirmDelete = false)} disabled={busyDel}>Keep it</button>
+          {#if repeating}<button type="button" class="btn" onclick={skipOne}>Skip this date</button>{/if}
+          <button type="button" class="btn danger" onclick={() => (confirmDelete = true)}>{repeating ? 'Delete the whole series…' : 'Delete…'}</button>
         {:else if rec && confirmDelete}
-          <span class="small">{ro ? 'Remove the copy in Inès? Google keeps the event.' : `Move ${repeating ? 'every date of this series' : 'this event'} to the recycle bin?`}</span>
+          <span class="small">Move {repeating ? 'every date of this series' : 'this event'} to the recycle bin?</span>
           <button type="button" class="btn danger" onclick={removeAll}>Yes, move it</button>
           <button type="button" class="btn" onclick={() => (confirmDelete = false)}>Keep it</button>
         {/if}
       </div>
-      {#if !ro}<button type="submit" class="btn primary">Save</button>{/if}
+      <button type="submit" class="btn primary">Save</button>
     </div>
   </form>
 </dialog>
