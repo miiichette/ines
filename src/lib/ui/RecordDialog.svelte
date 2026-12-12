@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { app } from '../app.svelte';
   import { ROOM_LIST } from '../rooms';
   import { SHELVES, TIERS, ValidationError } from '../core/schemas';
@@ -94,10 +95,10 @@
   const TIER_LABEL: Record<string, string> = { recovery: 'Shown on every day, even Recovery days', normal: 'Shown on Normal and High-energy days', high: 'Shown on High-energy days only' };
 </script>
 
-<dialog bind:this={dlg} aria-labelledby="rec-h" onclose={() => { flush(); app.openRecordId = null; }}>
+<dialog bind:this={dlg} aria-labelledby="rec-h" use:backdropClose onclose={() => { flush(); app.openRecordId = null; }}>
   {#if rec}
     <div class="f">
-      <div class="top">
+      <div class="top sticky-head">
         <h2 id="rec-h">{rec.type === 'task' ? 'Task' : rec.type === 'note' ? 'Note' : rec.type === 'affirmation' ? 'A line for Today' : 'Record'}</h2>
         <button class="btn" onclick={close}>Done</button>
       </div>
@@ -173,7 +174,7 @@
 </dialog>
 
 <style>
-  .f { padding: 1.4rem; display: grid; gap: 0.7rem; max-height: 90dvh; overflow: auto; }
+  .f { padding: 1.4rem; display: grid; gap: 0.7rem;  }
   .top, .foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
   h2 { font-size: 2rem; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; }

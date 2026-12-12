@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+Fixes to every pop-up window (task, event, chapter, timeline event, capture, search).
+
+- **One scrollbar, not two.** Long windows showed two nested scrollbars, and the outer one scrolled empty space. The window itself no longer scrolls; only its content does, in one place.
+- **The title bar stays in view.** In the task, event, chapter and timeline-event windows, the heading and the **Done** / **Close** button stay at the top while you scroll, so you never have to scroll back up to leave.
+- **Click outside a window to close it,** in every window. It works exactly like pressing Escape. In the task, chapter and timeline windows everything is already saved as you type, so nothing is lost. Quick Capture keeps its draft. A press that starts inside a window and ends outside (selecting text) does not close it.
+- **The event window keeps what you typed.** It has a Save button, so closing it (outside click, Escape or **Close**) now **saves your changes** if there are any, instead of throwing them away. If it cannot be saved (no name yet, an end before the start) it stays open and says why. A quiet **Discard changes** link next to Close appears only when you have changed something, and leaves without saving. A window you opened and did not change closes at once, creating nothing. This changes what Escape and Close did before for events (they used to discard).
+- Not changed: Delete in these windows still asks first, and the editable-then-Save behaviour of Google read-only events (they have nothing to save).
 ## 0.4.0
 
 First of five steps towards planning around tasks and time (agreed with you: copy-and-paste breakdown, sizes with learned minutes, a countdown timer, events demoted in favour of tasks). This one is only the steps. Nothing is scheduled or timed yet.

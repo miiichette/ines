@@ -1504,7 +1504,11 @@ test('planner: an event that ends before it starts is refused with a plain messa
   const dlg = await newEvent(page, { name: 'Backwards', date: parisToday(), from: '10:00', to: '09:00' });
   await dlg.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dlg.getByRole('alert')).toContainText('end must be after the start');
+  // Close tries to keep what was typed, so it cannot close a form that cannot be saved; Discard changes is the way out
   await dlg.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(dlg).toBeHidden();
   await expect(page.getByRole('button', { name: /Backwards/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'New event', exact: true }).click();
   await page.getByRole('dialog', { name: 'New event' }).getByRole('button', { name: 'Save', exact: true }).click();
@@ -1897,4 +1901,90 @@ test('steps: a long step and a long answer never scroll the page sideways; old s
     expect(dw, `dialog fits at ${w}px`).toBeLessThanOrEqual(0);
     await dlg.getByRole('button', { name: 'Done', exact: true }).click();
   }
+});
+
+// ---------------- Windows: one scrollbar, a header that stays, click outside to close ----------------
+test('windows: a long task has one scrollbar, its header stays in view, and clicking outside closes and keeps what was typed', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await open(page);
+  const steps = Array.from({ length: 40 }, (_, i) => ({ text: `Step number ${i} with some words to make it wrap onto more lines than one if it is narrow`, done: false, size: 'short' }));
+  await seed(page, [{ id: 't1', type: 'task', data: { title: 'A long task', steps } }]);
+  const dlg = await openTaskFromInbox(page, 'A long task');
+  // the window itself never scrolls; its content does
+  expect(await dlg.evaluate((d) => getComputedStyle(d).overflowY)).toBe('hidden');
+  const inner = await dlg.locator('.f').evaluate((el) => ({ scrolls: el.scrollHeight > el.clientHeight, fits: el.clientHeight <= el.parentElement!.clientHeight }));
+  expect(inner, 'only the content scrolls, and it fits inside the window').toEqual({ scrolls: true, fits: true });
+  await dlg.locator('.f').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const done = dlg.getByRole('button', { name: 'Done', exact: true });
+  await expect(done).toBeInViewport(); // reachable without scrolling back up
+  // type in the notes, then click outside: closed, and the note is kept
+  await dlg.getByLabel('Notes').fill('kept by clicking outside');
+  await page.mouse.click(5, 5);
+  await expect(dlg).toBeHidden();
+  const again = await openTaskFromInbox(page, 'A long task');
+  await expect(again.getByLabel('Notes')).toHaveValue('kept by clicking outside');
+  // a press that starts inside and ends outside (selecting text) does not close it
+  const box = (await again.boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(again).toBeVisible();
+  // Escape still works too
+  await page.keyboard.press('Escape');
+  await expect(again).toBeHidden();
+});
+
+test('windows: the chapter window closes from outside and keeps its edit, and quick capture keeps its draft', async ({ page }) => {
+  await open(page);
+  await seed(page, [
+    { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+    { id: 'c1', type: 'chapter', data: { project: 'p1', title: 'Opening', status: 'drafting', order: 1 } }
+  ]);
+  await page.goto('/#writing/p1/c1');
+  const ch = page.getByRole('dialog', { name: 'Chapter' });
+  await expect(ch).toBeVisible();
+  await ch.getByLabel('Title').fill('Opening, renamed');
+  await page.mouse.click(5, 5);
+  await expect(ch).toBeHidden();
+  await expect(page).toHaveURL(/#writing\/p1$/);
+  await expect(page.getByText('Opening, renamed').first()).toBeVisible();
+
+  await page.goto('/#today');
+  await page.keyboard.press('Control+Shift+Space').catch(() => {});
+  await page.getByRole('button', { name: 'Capture' }).click();
+  const cap = page.getByRole('dialog', { name: 'Capture' });
+  await cap.locator('textarea').fill('half a thought');
+  await page.mouse.click(5, 5);
+  await expect(cap).toBeHidden();
+  await page.getByRole('button', { name: 'Capture' }).click();
+  await expect(page.getByRole('dialog', { name: 'Capture' }).locator('textarea')).toHaveValue('half a thought');
+});
+
+test('windows: the event window saves on close, refuses to lose typing silently, and offers a quiet way to discard', async ({ page }) => {
+  await open(page);
+  await page.goto('/#planner/day');
+  const today = parisToday();
+  // nothing typed: closes at once, nothing is created
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  await page.mouse.click(5, 5);
+  await expect(page.getByRole('dialog', { name: 'New event' })).toBeHidden();
+  await expect(page.getByText('Event added')).toHaveCount(0);
+  // a name typed, then click outside: the event is saved
+  let dlg = await newEvent(page, { name: 'Saved by closing', date: today, from: '09:00', to: '10:00' });
+  await expect(dlg.getByRole('button', { name: 'Discard changes' })).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(dlg).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Saved by closing, 09:00–10:00' })).toBeVisible();
+  // typing without a name cannot be saved: the window stays open and says why
+  await page.getByRole('button', { name: 'New event', exact: true }).click();
+  dlg = page.getByRole('dialog', { name: 'New event' });
+  await dlg.getByLabel('Where', { exact: true }).fill('Somewhere');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByText('Give it a short name first.')).toBeVisible();
+  // and the quiet link throws it away on purpose
+  await dlg.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(dlg).toBeHidden();
+  await expect(page.getByText('Somewhere')).toHaveCount(0);
 });

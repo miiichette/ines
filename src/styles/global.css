@@ -48,6 +48,11 @@ label { font-weight: 500; }
 
 dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-card); padding: 0; max-width: min(640px, 94vw); width: 100%; }
 dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+/* One scrollbar per window, never two: the window itself never scrolls, its content does. The header stays in view. */
+dialog { max-height: calc(100dvh - 1.5rem); overflow: hidden; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog[open] > .f, dialog[open] > .dlg { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.sticky-head { position: sticky; top: -1.4rem; z-index: 5; background: var(--surface); margin: -1.4rem -1.4rem 0.3rem; padding: 1rem 1.4rem 0.7rem; border-bottom: 1px solid var(--line); }
 
 /* Quiet scrollbars: present but slim */
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }

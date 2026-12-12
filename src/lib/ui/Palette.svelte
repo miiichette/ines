@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { app } from '../app.svelte';
   import { exportBackupFile } from '../download';
   import type { Mode } from '../core/modes';
@@ -99,7 +100,7 @@
   }
 </script>
 
-<dialog bind:this={dlg} aria-label="Search and commands" onclose={() => (app.paletteOpen = false)}>
+<dialog bind:this={dlg} aria-label="Search and commands" use:backdropClose onclose={() => (app.paletteOpen = false)}>
   <div class="p">
     <label class="sr" for="pal-q">Search your tasks and notes, or type a command</label>
     <input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={results[active] ? `pal-${results[active]!.id}` : undefined}

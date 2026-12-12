@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { onDestroy } from 'svelte';
   import { app } from '../app.svelte';
   import StageDisc from './StageDisc.svelte';
@@ -369,10 +370,10 @@
   {/if}
 {/if}
 
-<dialog bind:this={dlg} aria-labelledby="chd-h" onclose={() => { if (chapterId) closeChapter(); }}>
+<dialog bind:this={dlg} aria-labelledby="chd-h" use:backdropClose onclose={() => { if (chapterId) closeChapter(); }}>
   {#if chapter}
     <div class="dlg">
-      <div class="dhead"><h2 id="chd-h">Chapter</h2><button class="btn" onclick={closeChapter}>Close</button></div>
+      <div class="dhead sticky-head"><h2 id="chd-h">Chapter</h2><button class="btn" onclick={closeChapter}>Close</button></div>
       <div><label for="chd-title">Title</label><input id="chd-title" type="text" value={chapter.data.title} maxlength="300" oninput={(e) => edit({ title: e.currentTarget.value })} /></div>
       <div class="grid">
         <div><label for="chd-status">Stage</label>

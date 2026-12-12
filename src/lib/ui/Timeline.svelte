@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { onDestroy } from 'svelte';
   import { app } from '../app.svelte';
   import { EVENT_SIDES } from '../core/schemas';
@@ -248,11 +249,11 @@
 
 <p class="muted foot">This page is <strong>story time</strong>. Because your story is an AU from the start, there is no divergence marker: each arc shows canon beside what happens in your version. When you wrote each chapter lives in the Words tab.</p>
 
-<dialog bind:this={dlg} aria-labelledby="ev-h" onclose={() => { if (openId) closeEvent(); }}>
+<dialog bind:this={dlg} aria-labelledby="ev-h" use:backdropClose onclose={() => { if (openId) closeEvent(); }}>
   {#if current}
     {@const d = current.data}
     <div class="dlg">
-      <div class="dhead"><h2 id="ev-h">Event</h2><button class="btn" onclick={closeEvent}>Close</button></div>
+      <div class="dhead sticky-head"><h2 id="ev-h">Event</h2><button class="btn" onclick={closeEvent}>Close</button></div>
       <div><label for="ev-text">What happens</label>
         <textarea id="ev-text" rows="2" value={d.text} maxlength="500" onchange={(e) => saveEvent({ text: e.currentTarget.value })}></textarea></div>
       <div class="grid">

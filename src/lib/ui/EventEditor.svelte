@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { app } from '../app.svelte';
   import { gsync } from '../google/google.svelte';
   import { ValidationError } from '../core/schemas';
@@ -69,9 +70,19 @@
 
   $effect(() => {
     const key = target ? `${target.id ?? 'new'}|${target.origDate ?? ''}|${target.day}|${target.start ?? ''}` : '';
-    if (target && key !== loadedKey) { loadedKey = key; load(); if (!dlg.open) dlg.showModal(); }
+    if (target && key !== loadedKey) { loadedKey = key; load(); loadedSnap = snap(); if (!dlg.open) dlg.showModal(); }
     if (!target) { loadedKey = ''; if (dlg?.open) dlg.close(); }
   });
+
+  // Closing the window keeps what was typed: it saves, or says what is missing and stays open. Nothing typed is lost silently.
+  const snap = () => JSON.stringify([title, allDay, day, endDay, start, end, calendar, where, notes, freq, interval, until, scope, notify]);
+  let loadedSnap = $state('');
+  const dirty = $derived(!!target && !ro && snap() !== loadedSnap);
+  function leave(e?: Event) {
+    if (dirty) { e?.preventDefault(); save(e ?? new Event('submit')); }
+    else if (!e) onclose();
+  }
+  function discard() { loadedSnap = snap(); onclose(); }
 
   function nice(e: unknown): string {
     if (e instanceof ValidationError) return e.issues.map((i) => i.replace(/^[\w.[\]]+: /, '')).join(' ');
@@ -92,7 +103,7 @@
     return d;
   }
 
-  function save(e: SubmitEvent) {
+  function save(e: Event) {
     e.preventDefault();
     error = null;
     if (ro) return;
@@ -154,11 +165,14 @@
   const slots = [0, 1, 2, 3, 4, 5];
 </script>
 
-<dialog bind:this={dlg} aria-labelledby="ev-h" onclose={() => { if (target) onclose(); }}>
+<dialog bind:this={dlg} aria-labelledby="ev-h" use:backdropClose oncancel={leave} onclose={() => { if (target) onclose(); }}>
   <form class="f" onsubmit={save}>
-    <div class="top">
+    <div class="top sticky-head">
       <h2 id="ev-h">{isNew ? 'New event' : 'Event'}</h2>
-      <button type="button" class="btn" onclick={onclose}>Close</button>
+      <span class="hbtns">
+        {#if dirty}<button type="button" class="linkbtn" onclick={discard}>Discard changes</button>{/if}
+        <button type="button" class="btn" onclick={() => leave()}>Close</button>
+      </span>
     </div>
     {#if error}<p class="err" role="alert">{error}</p>{/if}
     {#if ro}
@@ -263,9 +277,10 @@
 </dialog>
 
 <style>
-  .f { padding: 1.4rem; display: grid; gap: 0.7rem; max-height: 90dvh; overflow: auto; }
+  .f { padding: 1.4rem; display: grid; gap: 0.7rem;  }
   .top, .foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
   h2 { font-size: 2rem; }
+  .hbtns { display: inline-flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; justify-content: flex-end; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; }
   fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 1rem; display: grid; gap: 0.3rem; margin: 0; }
   legend { padding: 0 0.4rem; font-weight: 500; }

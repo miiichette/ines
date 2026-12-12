@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backdropClose } from './dialog';
   import { app } from '../app.svelte';
   const KEY = 'ines.draft.capture';
   let dlg: HTMLDialogElement;
@@ -30,7 +31,7 @@
   }
 </script>
 
-<dialog bind:this={dlg} aria-labelledby="cap-h" onclose={() => (app.captureOpen = false)} oncancel={keep}>
+<dialog bind:this={dlg} aria-labelledby="cap-h" use:backdropClose onclose={() => (app.captureOpen = false)} oncancel={keep}>
   <form onsubmit={(e) => { e.preventDefault(); save(); }} class="f">
     <h2 id="cap-h">Capture</h2>
     <label class="sr" for="cap-t">What is on your mind?</label>
