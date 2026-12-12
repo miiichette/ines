@@ -204,10 +204,11 @@
   .item.fixed { border-left: 6px solid var(--event); }
   .item.nowitem { border: 2px solid var(--accent); }
   .tm { font-variant-numeric: tabular-nums; font-weight: 700; padding-top: 0.55rem; }
-  .body { display: grid; min-width: 0; }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   .ttl { background: none; border: 0; text-align: left; padding: 0.35rem 0; min-height: 44px; font-size: 1.02rem; color: var(--ink); overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
   .ttl.done { text-decoration: line-through; color: var(--muted); }
-  .meta { display: flex; gap: 0.2rem 0.6rem; flex-wrap: wrap; font-size: 0.88rem; align-items: center; }
+  .meta { display: flex; gap: 0.2rem 0.6rem; flex-wrap: wrap; font-size: 0.88rem; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+  .meta > span { min-width: 0; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 0.02rem 0.6rem; font-size: 0.82rem; }
   .leave b { color: var(--ink); }
   .act { padding-top: 0.2rem; display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }

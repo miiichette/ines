@@ -22,7 +22,7 @@ export const ROOM_LIST: Room[] = [
   { id: 'library', name: 'Library', sub: 'Books and screens', icon: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z', tint: 4, planned: 'Later', blurb: 'Shelves, spines, VHS tapes and posters for books, anime, films and series.' },
   { id: 'kitchen', name: 'Kitchen', sub: 'Cookbook and groceries', icon: 'M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z M3 10h18 M9 6c0-2 3-2 3 0', tint: 5, planned: 'Later', blurb: 'Recipes, weekly planning and a grocery list built from your plan.' },
   { id: 'dressing', name: 'Dressing Room', sub: 'Beauty and style', icon: 'M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M12 15v6 M8 21h8', tint: 6, planned: 'Later', blurb: 'Routines by energy level, a product shelf with opened dates, perfumes and style notes.' },
-  { id: 'garden', name: 'Private Garden', sub: 'Journal and growth', icon: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14z M5 19l8-8', tint: 7, planned: 'Later', blurb: 'Journal, gratitude, intentions, letters to your future self, reflections.' }
+  { id: 'garden', name: 'Private Garden', sub: 'Journal and growth', icon: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14z M5 19l8-8', tint: 7, planned: 'Open now', blurb: 'A page for each day, small good things and intentions. Seeds, letters to your future self and looking back come next.' }
 ];
 
 export const roomById = (id: string | null | undefined) => ROOM_LIST.find((r) => r.id === id) ?? null;

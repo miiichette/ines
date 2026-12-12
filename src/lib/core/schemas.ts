@@ -274,6 +274,22 @@ export const wordlogSchema = z
   })
   .loose();
 
+/** A page of the journal. One per sitting; usually one a day. `hide_search` is true unless she turns it off for the page. */
+export const journalSchema = z
+  .object({
+    day: isoDate,
+    text: z.string().max(200000).default(''),
+    mood: z.enum(['low', 'okay', 'good']).nullable().optional(),
+    hide_search: z.boolean().default(true)
+  })
+  .loose();
+/** One small good thing she noticed. */
+export const goodthingSchema = z.object({ day: isoDate, text: z.string().trim().min(1).max(500) }).loose();
+/** A few words for a day, a week or a season. `from` is the day it was set; whether it is current follows from that. */
+export const intentionSchema = z
+  .object({ text: z.string().trim().min(1).max(300), span: z.enum(['day', 'week', 'season']).default('day'), from: isoDate })
+  .loose();
+
 export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
 
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
@@ -342,6 +358,9 @@ const registry: Record<string, z.ZodType> = {
   casenote: casenoteSchema,
   event: eventSchema,
   calendar: calendarSchema,
+  journal: journalSchema,
+  goodthing: goodthingSchema,
+  intention: intentionSchema,
   link: linkSchema,
   pref: prefSchema
 };

@@ -1,0 +1,99 @@
+// The Private Garden: pure logic for journal pages, good things and intentions.
+// Nothing here counts days, keeps a streak or compares one day with another. It only answers "which of these is current?".
+
+export const MOODS = ['low', 'okay', 'good'] as const;
+export type Mood = (typeof MOODS)[number];
+export const MOOD_LABEL: Record<Mood, string> = { low: 'Low', okay: 'Okay', good: 'Good' };
+
+export const SPANS = ['day', 'week', 'season'] as const;
+export type Span = (typeof SPANS)[number];
+
+export const PROMPTS = [
+  'What was one small good thing today?',
+  'What is taking up room in your head?',
+  'What do you want to remember about today?',
+  'What would be kind to do for yourself tonight?',
+  'Write about anything. Nothing needs a point.'
+];
+
+const utc = (iso: string) => new Date(`${iso}T12:00:00Z`);
+const isoOf = (d: Date) => d.toISOString().slice(0, 10);
+
+/** The Monday of the week that contains `iso` (weeks start on Monday). */
+export function weekStart(iso: string): string {
+  const d = utc(iso);
+  const back = (d.getUTCDay() + 6) % 7; // Monday = 0
+  d.setUTCDate(d.getUTCDate() - back);
+  return isoOf(d);
+}
+
+const SEASONS = ['winter', 'spring', 'summer', 'autumn'] as const;
+/** Meteorological seasons in the northern hemisphere (winter is December to February, and belongs to the year it starts in). */
+export function seasonOf(iso: string): { key: string; name: string } {
+  const y = Number(iso.slice(0, 4));
+  const m = Number(iso.slice(5, 7));
+  const idx = m === 12 || m <= 2 ? 0 : m <= 5 ? 1 : m <= 8 ? 2 : 3;
+  const year = idx === 0 && m <= 2 ? y - 1 : y;
+  const name = idx === 0 ? `winter ${year}–${String(year + 1).slice(2)}` : `${SEASONS[idx]} ${year}`;
+  return { key: `${year}-${idx}`, name };
+}
+
+/** What period an intention set on `iso` belongs to. Two days with the same key share an intention's period. */
+export function periodKey(span: Span, iso: string): string {
+  return span === 'day' ? iso : span === 'week' ? weekStart(iso) : seasonOf(iso).key;
+}
+
+export interface IntentionLike { id: string; created_at: string; data: { text: string; span: Span; from: string } }
+
+export const isCurrent = (i: IntentionLike, today: string) => periodKey(i.data.span, i.data.from) === periodKey(i.data.span, today);
+
+/** The newest intention still in its day, week or season. Older ones are not removed, only no longer current. */
+export function currentIntentions<T extends IntentionLike>(list: readonly T[], today: string): Record<Span, T | null> {
+  const out: Record<Span, T | null> = { day: null, week: null, season: null };
+  const newest = [...list].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+  for (const i of newest) if (isCurrent(i, today) && !out[i.data.span]) out[i.data.span] = i;
+  return out;
+}
+
+/** Intentions whose time has passed, newest first. */
+export function pastIntentions<T extends IntentionLike>(list: readonly T[], today: string): T[] {
+  return list
+    .filter((i) => !isCurrent(i, today))
+    .sort((a, b) => (a.data.from < b.data.from ? 1 : a.data.from > b.data.from ? -1 : a.created_at < b.created_at ? 1 : -1));
+}
+
+/** Everything except what is shown as current, newest set first: shadowed and finished intentions both stay findable. */
+export function earlierIntentions<T extends IntentionLike>(list: readonly T[], today: string): T[] {
+  const shown = new Set(Object.values(currentIntentions(list, today)).filter(Boolean).map((i) => i!.id));
+  return list
+    .filter((i) => !shown.has(i.id))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+}
+
+export const SPAN_LABEL: Record<Span, string> = { day: 'Today', week: 'This week', season: 'This season' };
+export const spanWhen = (i: IntentionLike) =>
+  i.data.span === 'day' ? i.data.from : i.data.span === 'week' ? `week of ${weekStart(i.data.from)}` : seasonOf(i.data.from).name;
+
+/** Pages written on this calendar day (month and day) in an earlier year. */
+export function sameDayEarlier<T extends { data: { day: string } }>(list: readonly T[], today: string): T[] {
+  const md = today.slice(5);
+  return list.filter((p) => p.data.day.slice(5) === md && p.data.day < today).sort((a, b) => (a.data.day < b.data.day ? 1 : -1));
+}
+
+/** The page for a day: the newest one written on it. */
+export function pageOfDay<T extends { created_at: string; data: { day: string } }>(list: readonly T[], day: string): T | null {
+  const mine = list.filter((p) => p.data.day === day).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return mine[0] ?? null;
+}
+
+/** A short plain-text look at a page, for search and lists. */
+export function snippet(text: string, max = 90): string {
+  const one = text.replace(/\s+/g, ' ').trim();
+  return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}…`;
+}
+
+export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean }
+export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false };
+
+/** Whether a journal page may appear in search: only if she allowed everything, or took this page off the "keep out" switch. */
+export const pageSearchable = (hideSearch: boolean | undefined, prefs: GardenPrefs) => prefs.search || hideSearch === false;

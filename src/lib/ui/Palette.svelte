@@ -3,6 +3,8 @@
   import { app } from '../app.svelte';
   import { exportBackupFile } from '../download';
   import type { Mode } from '../core/modes';
+  import { pageSearchable, snippet } from '../core/garden';
+  import { dayShort } from '../core/planner';
 
   let dlg: HTMLDialogElement;
   let q = $state('');
@@ -18,6 +20,8 @@
       { id: 'c-planner', label: 'Go to the Planner', hint: 'Page', run: go('planner') },
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
+      { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
+      { id: 'c-page', label: 'Garden: write today’s page', hint: 'Garden', run: () => { location.hash = 'garden/page'; } },
       { id: 'c-settings', label: 'Go to Settings', hint: 'Page', run: go('settings') },
       { id: 'c-capture', label: 'Capture something', hint: 'Action', run: () => (app.captureOpen = true) },
       ...(['recovery', 'normal', 'high', 'adaptive'] as Mode[]).map((m) => ({ id: `m-${m}`, label: `Set today to ${m === 'high' ? 'High energy' : m[0]!.toUpperCase() + m.slice(1)}`, hint: 'Mode', run: () => { app.setMode(m); location.hash = 'today'; } })),
@@ -74,6 +78,19 @@
       const d = cs.data;
       const hay = [d.org, d.subject, d.summary, d.next, d.notes, d.contact, d.stage, ...((d.refs as { v: string }[] | undefined) ?? []).map((r) => r.v)].filter(Boolean).join(' ').toLowerCase();
       if (hay.includes(s)) recs.push({ id: cs.id, label: [d.org, d.subject].filter(Boolean).join(' · ') || 'A case', hint: 'Study case', run: () => { location.hash = `study/${cs.id}`; } });
+    }
+    const gp = app.garden;
+    for (const pg of app.store.list<{ day: string; text: string; hide_search?: boolean }>('journal')) {
+      if (!pageSearchable(pg.data.hide_search, gp) || !pg.data.text.toLowerCase().includes(s)) continue;
+      recs.push({ id: pg.id, label: snippet(pg.data.text), hint: `Journal, ${dayShort(pg.data.day)} ${pg.data.day.slice(0, 4)}`, run: () => { location.hash = `garden/page/${pg.data.day}`; } });
+    }
+    if (gp.search) {
+      for (const g of app.store.list<{ day: string; text: string }>('goodthing')) {
+        if (g.data.text.toLowerCase().includes(s)) recs.push({ id: g.id, label: g.data.text, hint: 'Good thing', run: () => { location.hash = 'garden/good'; } });
+      }
+      for (const n of app.store.list<{ text: string }>('intention')) {
+        if (n.data.text.toLowerCase().includes(s)) recs.push({ id: n.id, label: n.data.text, hint: 'Intention', run: () => { location.hash = 'garden/good'; } });
+      }
     }
     for (const ev of app.store.list<{ title: string; day: string; where?: string; notes?: string }>('event')) {
       if ((ev.data.title + ' ' + (ev.data.where ?? '') + ' ' + (ev.data.notes ?? '')).toLowerCase().includes(s)) recs.push({ id: ev.id, label: ev.data.title, hint: 'Event', run: () => { location.hash = `planner/day/${ev.data.day}/${ev.id}`; } });

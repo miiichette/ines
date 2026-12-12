@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+**The Private Garden, first part.** A quiet place for a page each day, small good things and intentions. Nothing is scored, counted or graded, and nothing is sent anywhere.
+
+- **A page for each day.** A plain text page that saves as you type, with an optional mood (Low, Okay, Good) and an optional gentle prompt. An empty page is never created. You can step to the day before or after, and delete a page (it goes to the recycle bin, which shows only its date, never its words).
+- **Good things.** One to three small lines a day, with Remove and undo. Earlier ones are listed under a fold.
+- **Intentions.** A few words for today, this week or this season. They step aside quietly when the period is over, and nothing is marked as failed. A new one for the same period replaces the old one on screen, and the old one stays under "Earlier intentions". **Make it a task** turns an intention into a task, and nothing becomes a task until you press it.
+- **Private by default.** Journal pages are kept **out of search** (Ctrl/Cmd+K) unless you allow it, for one page or for the whole Garden. Good things and intentions are also out of search until you allow the Garden in search. The "Earlier pages" list shows dates and moods, never text.
+- **Optional extras, all off to begin with.** Show your current intention on Today, show your latest good thing on Today (not in Recovery mode), and "A year ago today" on a page, which shows only the good things from that date in earlier years and a link, never your old words. In Recovery mode Today shows at most the intention.
+- **It is not encrypted.** The Garden is protected by your sign-in like the rest of Inès, but it is not end-to-end encrypted. A backup file contains your journal, so treat it like a diary. The Garden page says this plainly.
+- **Navigation.** There is a new Garden link in the top menu (two even rows on a phone, because seven places do not fit one row), the Garden door on Today now opens it, and "Garden: write today's page" is in the command palette.
+- **A bug fixed on the Day page.** A very long place name on an appointment could push the Day page sideways on a phone. The text now wraps.
+- **Coming next:** seeds, letters to your future self and a page for looking back (0.5.1 to 0.5.3).
 ## 0.4.10
 
 **A soft chime at the end of a focus countdown.** Only a sound: no notifications, nothing sent anywhere. Nothing in your data changed.

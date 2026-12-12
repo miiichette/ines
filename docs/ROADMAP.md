@@ -24,7 +24,11 @@ Health tracking was deliberately removed from the plan.
 | **Tasks and time, step 3: 0.4.8** (released) | A focus window with a countdown for one step (or a whole task) at a time: Start, Pause, Resume, "Add 10 min", Done, "I'm stuck"; no sound; it stops by itself at zero and never counts overtime; the real time is saved only when the timer was used for at least a minute | Nothing new |
 | **Tasks and time, step 4: 0.4.9** (released) | Learned minutes: each size switches to your own usual time after at least four finished steps of that size; Settings, Your times shows the starting guess against your usual time, lists every timing with Forget, and can forget them all (undoable) | Nothing new |
 | ~~0.5 Reminders~~ **dropped** | You said you don't need notifications, so Inès will not send any. A soft chime at the end of a focus countdown was added instead (0.4.10). Pushing items into Apple's Reminders app is not planned: a web app cannot create them by itself. The Gmail attention widget was **dropped** at your request in 0.4.5 | Nothing |
-| **0.6 onward** | Friends, Library, Journal, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **The Private Garden, part 1: 0.5.0** (released) | A page for each day (saves as you type, optional mood and prompt), good things, intentions with "Make it a task", optional strip on Today, "A year ago today" (off). Journal pages stay out of search unless you allow it. Not end-to-end encrypted | Nothing new |
+| **The Private Garden, part 2: 0.5.1** | Seeds: things you want to grow in your life, with a stage (Seed, Sprouting, In bloom, Resting) and "Plant a first step" that creates a linked task | Nothing new |
+| **The Private Garden, part 3: 0.5.2** | Letters to your future self (sealed until a date you choose; this is not encryption) and an optional "closing the day" evening step that only writes what you choose and never moves or deletes a task | Nothing new |
+| **The Private Garden, part 4: 0.5.3** | Looking back: a month page of your own words (good things, passed intentions, seeds that moved). Numbers off by default, never a score | Nothing new |
+| **0.6 onward** | Friends, Library, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions
 

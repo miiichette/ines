@@ -2718,3 +2718,242 @@ test('chime: "Play it once" in Settings plays a test and leaves a running countd
   expect(live[1]).toBeGreaterThan(20 * 60); // the countdown's own chime, untouched
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
+
+// ---- the Private Garden (0.5.0) ----
+const palette = async (page: Page, q: string) => {
+  await page.keyboard.press('Control+k');
+  const box = page.getByRole('combobox');
+  await box.fill(q);
+  return page.getByRole('listbox', { name: 'Results' });
+};
+
+test('garden: write a page, it saves as you type and survives a reload; it stays out of search until she lets it in', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#garden');
+  await expect(page.getByRole('heading', { level: 1, name: 'The Private Garden' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Today’s page/ })).toContainText('nothing written yet today');
+  await page.getByRole('link', { name: /Today’s page/ }).click();
+  const box = page.getByRole('textbox', { name: /Your page for/ });
+  await box.fill('The light in the kitchen was lovely this morning.');
+  await page.getByRole('button', { name: 'Good', exact: true }).click();
+  await page.clock.fastForward(1000);
+  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('The light in the kitchen was lovely this morning.');
+  await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('checkbox', { name: 'Keep this page out of search' })).toBeChecked();
+  // kept out of search by default
+  let results = await palette(page, 'kitchen');
+  await expect(results.getByText('The light in the kitchen')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // taking this one page off the switch lets it in
+  await page.getByRole('checkbox', { name: 'Keep this page out of search' }).uncheck();
+  await page.clock.fastForward(1000);
+  results = await palette(page, 'kitchen');
+  await expect(results.getByRole('option', { name: /The light in the kitchen/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // and the setting lets everything in
+  await page.getByRole('checkbox', { name: 'Keep this page out of search' }).check();
+  await page.clock.fastForward(1000);
+  await page.goto('/#garden');
+  await page.getByTestId('garden-settings').getByText('Garden settings').click();
+  await page.getByRole('checkbox', { name: /Allow the Garden in search/ }).check();
+  results = await palette(page, 'lovely');
+  const hit = results.getByRole('option', { name: /The light in the kitchen/ });
+  await expect(hit).toBeVisible();
+  await hit.click();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue(/lovely/);
+  // the stored page: keeps its text exactly, hidden from search by default
+  const b = await readBackup(page);
+  const j = b.records.find((r) => r.type === 'journal')!;
+  expect(j.data).toMatchObject({ day: parisToday(), text: 'The light in the kitchen was lovely this morning.', mood: 'good', hide_search: true });
+  expect(b.records.filter((r) => r.type === 'journal')).toHaveLength(1); // one page, not one per keystroke
+});
+
+test('garden: an empty page is never made, deleting asks first, goes to the recycle bin without showing its words, and can be undone or restored', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#garden/page');
+  await page.getByRole('button', { name: 'Done', exact: true }).click(); // wrote nothing
+  expect((await readBackup(page)).records.filter((r) => r.type === 'journal')).toHaveLength(0);
+  await page.goto('/#garden/page');
+  await page.getByRole('textbox', { name: /Your page for/ }).fill('A private line nobody else needs to see.');
+  await page.clock.fastForward(1000);
+  await page.getByRole('button', { name: 'Delete this page…' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete this page…' }).click();
+  await page.getByRole('button', { name: 'Yes, move this page to the recycle bin' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Private Garden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.goto('/#garden/page');
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('A private line nobody else needs to see.');
+  await page.getByRole('button', { name: 'Delete this page…' }).click();
+  await page.getByRole('button', { name: 'Yes, move this page to the recycle bin' }).click();
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await expect(page.getByText(`Journal page, ${parisToday()}`)).toBeVisible();
+  await expect(page.getByText('A private line')).toHaveCount(0); // the bin never shows what was written
+  await page.getByRole('button', { name: 'Restore', exact: true }).first().click();
+  await page.goto('/#garden/page');
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('A private line nobody else needs to see.');
+});
+
+test('garden: earlier pages are listed by date only; older and later days open; "a year ago" is off until she turns it on', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  const lastYear = `${Number(t.slice(0, 4)) - 1}${t.slice(4)}`;
+  await seed(page, [
+    { id: 'j1', type: 'journal', data: { day: shiftDay(t, -3), text: 'Secret words from three days ago.', hide_search: true, mood: 'low' } },
+    { id: 'j2', type: 'journal', data: { day: lastYear, text: 'Secret words from a year ago.', hide_search: true } },
+    { id: 'j3', type: 'journal', data: { day: shiftDay(t, -5), text: '', hide_search: true } }, // an empty page is not listed
+    { id: 'g1', type: 'goodthing', data: { day: lastYear, text: 'A walk by the river.' } }
+  ]);
+  await page.goto('/#garden');
+  const earlier = page.getByTestId('earlier-pages');
+  await earlier.getByText(/Earlier pages \(2\)/).click();
+  await expect(earlier.getByRole('link')).toHaveCount(2);
+  await expect(earlier.getByText('Low')).toBeVisible();
+  await expect(page.getByText('Secret words')).toHaveCount(0); // dates only: the list never shows the words
+  await earlier.getByRole('link').first().click();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('Secret words from three days ago.');
+  // a page for yesterday and tomorrow links: the next day only exists up to today
+  await expect(page.getByRole('link', { name: new RegExp('→') })).toBeVisible();
+  await page.goto('/#garden/page');
+  await expect(page.getByRole('link', { name: new RegExp('→') })).toHaveCount(0);
+  await expect(page.getByText('A year ago today')).toHaveCount(0); // off by default
+  await page.goto('/#garden');
+  await page.getByTestId('garden-settings').getByText('Garden settings').click();
+  await page.getByRole('checkbox', { name: /A year ago today/ }).check();
+  await page.goto('/#garden/page');
+  await page.getByText('A year ago today').click();
+  await expect(page.getByText('A walk by the river.')).toBeVisible();
+  await expect(page.getByText('Secret words from a year ago.')).toHaveCount(0); // only a link to the page, never its words
+  await page.getByRole('link', { name: /You wrote a page on/ }).click();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('Secret words from a year ago.');
+});
+
+test('garden: good things add, persist and remove with undo; intentions are current only inside their day, week or season', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  await seed(page, [
+    { id: 'i-old-day', type: 'intention', data: { text: 'Yesterday’s words', span: 'day', from: shiftDay(t, -1) } },
+    { id: 'i-old-week', type: 'intention', data: { text: 'Words from two weeks ago', span: 'week', from: shiftDay(t, -14) } },
+    { id: 'g-old', type: 'goodthing', data: { day: shiftDay(t, -2), text: 'An older good thing' } }
+  ]);
+  await page.goto('/#garden/good');
+  const now = page.getByTestId('intentions-now');
+  await expect(now.getByText('None set')).toHaveCount(3); // the old ones are not current
+  await page.getByText(/Earlier intentions \(2\)/).click();
+  await expect(page.getByText('Yesterday’s words')).toBeVisible();
+  await expect(page.getByText('Words from two weeks ago')).toBeVisible();
+  // good things
+  await page.getByRole('textbox', { name: 'Add a good thing' }).fill('The tea was exactly right.');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Add a good thing' }).fill('A friend answered my message.');
+  await page.keyboard.press('Enter');
+  const list = page.getByTestId('good-today');
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Add', exact: true }).click(); // empty: asks for words
+  await expect(page.getByText('Write a few words first.')).toBeVisible();
+  await page.getByText(/Earlier good things \(1\)/).click();
+  await expect(page.getByText('An older good thing')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('good-today').getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Remove: The tea was exactly right.' }).click();
+  await expect(page.getByTestId('good-today').getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('good-today').getByRole('listitem')).toHaveCount(2);
+  // intentions for each span
+  for (const [span, words] of [['Today', 'Drink water. Be kind about the rest.'], ['This week', 'Go gently.'], ['This season', 'Rest, and read more.']] as const) {
+    await page.getByLabel('A new intention').fill(words);
+    await page.getByRole('group', { name: 'For how long' }).getByRole('button', { name: span }).click();
+    await page.getByRole('button', { name: 'Set it' }).click();
+  }
+  await expect(now.getByText('Drink water. Be kind about the rest.')).toBeVisible();
+  await expect(now.getByText('Go gently.')).toBeVisible();
+  await expect(now.getByText('Rest, and read more.')).toBeVisible();
+  // replacing today's keeps the old one findable (a moment later, so the new one is clearly the newest)
+  await page.clock.fastForward(2000);
+  await page.getByLabel('A new intention').fill('A different day intention');
+  await page.getByRole('group', { name: 'For how long' }).getByRole('button', { name: 'Today' }).click();
+  await page.getByRole('button', { name: 'Set it' }).click();
+  await expect(now.getByText('A different day intention')).toBeVisible();
+  await expect(now.getByText('Drink water. Be kind about the rest.')).toHaveCount(0);
+  await expect(now.getByText('Rest, and read more.')).toBeVisible(); // the season one is untouched
+  await page.getByText(/Earlier intentions \(3\)/).click();
+  await expect(page.getByText('Drink water. Be kind about the rest.').last()).toBeVisible();
+  // an intention can become a task, and is not a task until she says so
+  await now.locator('div', { hasText: 'A different day intention' }).first().getByRole('button', { name: 'Make it a task' }).click();
+  await page.goto('/#today');
+  await showLater(page);
+  await expect(page.getByText('A different day intention').first()).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'intention' && r.data.text === 'A different day intention')).toHaveLength(1);
+  expect(b.records.find((r) => r.type === 'task' && r.data.title === 'A different day intention')?.data.room).toBe('garden');
+});
+
+test('garden: Today shows nothing from the Garden until she turns it on, and in Recovery only the intention', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  await seed(page, [
+    { id: 'i1', type: 'intention', data: { text: 'Go gently this week', span: 'week', from: t } },
+    { id: 'g1', type: 'goodthing', data: { day: shiftDay(t, -1), text: 'The tea was exactly right.' } }
+  ]);
+  await page.goto('/#today');
+  await expect(page.getByTestId('garden-strip')).toHaveCount(0); // off by default
+  await page.goto('/#garden');
+  await page.getByTestId('garden-settings').getByText('Garden settings').click();
+  await page.getByRole('checkbox', { name: 'Show my current intention on Today' }).check();
+  await page.getByRole('checkbox', { name: /Show my latest good thing on Today/ }).check();
+  await page.goto('/#today');
+  const strip = page.getByTestId('garden-strip');
+  await expect(strip.getByText('Go gently this week')).toBeVisible();
+  await expect(strip.getByText('This week’s intention')).toBeVisible();
+  await expect(strip.getByText('The tea was exactly right.')).toBeVisible();
+  await strip.getByRole('link', { name: 'Today’s page' }).click();
+  await expect(page.getByRole('textbox', { name: /Your page for/ })).toBeVisible();
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(page.getByTestId('garden-strip').getByText('Go gently this week')).toBeVisible();
+  await expect(page.getByTestId('garden-strip').getByText('The tea was exactly right.')).toHaveCount(0);
+  // turning the intention off leaves only what is allowed
+  await page.goto('/#garden');
+  await page.getByTestId('garden-settings').getByText('Garden settings').click();
+  await page.getByRole('checkbox', { name: 'Show my current intention on Today' }).uncheck();
+  await page.goto('/#today');
+  await expect(page.getByTestId('garden-strip')).toHaveCount(0); // in Recovery the good thing stays hidden, so nothing is left
+});
+
+test('garden: the door on Today opens it, the nav and palette reach it, and nothing overflows at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  const long = 'Averyveryveryveryveryverylongwordthatneverends '.repeat(5); // under the 300-character limit of an intention
+  await seed(page, [
+    { id: 'j1', type: 'journal', data: { day: shiftDay(t, -1), text: long, hide_search: true, mood: 'okay' } },
+    { id: 'g1', type: 'goodthing', data: { day: t, text: long } },
+    { id: 'i1', type: 'intention', data: { text: long, span: 'day', from: t } }
+  ]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: /Private Garden/ }).click();
+  await page.getByRole('link', { name: 'Open the Garden' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'The Private Garden' })).toBeVisible();
+  await page.goto('/#today');
+  const results = await palette(page, 'garden');
+  await expect(results.getByRole('option', { name: /Go to the Garden/ })).toBeVisible();
+  await expect(results.getByRole('option', { name: /Garden: write today’s page/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['garden', 'garden/page', `garden/page/${shiftDay(t, -1)}`, 'garden/good']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Garden' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${w} on ${hash}`).toBeLessThanOrEqual(1);
+    }
+  }
+});

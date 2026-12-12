@@ -1,3 +1,4 @@
+import { DEFAULT_GARDEN_PREFS, type GardenPrefs } from './core/garden';
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
 import { LocalDb } from './core/db';
 import { Store } from './core/store';
@@ -15,7 +16,8 @@ const PREF_IDS = {
   atmospheres: '00000000-0000-4000-8000-00000000f002',
   display: '00000000-0000-4000-8000-00000000f003',
   mode: '00000000-0000-4000-8000-00000000f004',
-  adapt: '00000000-0000-4000-8000-00000000f005'
+  adapt: '00000000-0000-4000-8000-00000000f005',
+  garden: '00000000-0000-4000-8000-00000000f006'
 } as const;
 type PrefKey = keyof typeof PREF_IDS;
 
@@ -149,6 +151,13 @@ class App {
     const id = PREF_IDS[key];
     if (this.store.get(id)) this.store.update(id, { value }, null);
     else this.store.create('pref', { value }, { id, undoable: false });
+  }
+  /** The Garden's choices (what search may show, what appears on Today). Everything is off until she turns it on. */
+  get garden(): GardenPrefs {
+    return { ...DEFAULT_GARDEN_PREFS, ...this.pref<Partial<GardenPrefs>>('garden', {}) };
+  }
+  setGarden(patch: Partial<GardenPrefs>) {
+    this.setPref('garden', { ...this.garden, ...patch });
   }
   resetAppearance() {
     for (const k of ['atmosphere', 'display'] as const) {

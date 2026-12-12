@@ -2,6 +2,7 @@
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
+  import { SPAN_LABEL, currentIntentions } from '../core/garden';
   import { toggleTask } from '../core/tasks';
   import StuckPanel from './StuckPanel.svelte';
   import { focus } from './focusState.svelte';
@@ -22,6 +23,17 @@
   const studyDue = $derived.by(() => {
     app.tick;
     return dueItems(app.store.list('case') as any, app.todayIso, eff);
+  });
+  /** The Garden's quiet strip: only what she switched on, and in Recovery only the intention. */
+  const garden = $derived.by(() => {
+    app.tick;
+    const g = app.garden;
+    if (!g.todayIntention && !g.todayGood) return null;
+    const c = g.todayIntention ? currentIntentions(app.store.list('intention') as any, app.todayIso) : null;
+    const span = c ? (c.day ? 'day' : c.week ? 'week' : c.season ? 'season' : null) : null;
+    const intention = c && span ? (c[span] as { data: { text: string } }).data.text : null;
+    const good = g.todayGood && eff !== 'recovery' ? ((app.store.list('goodthing')[0]?.data.text as string | undefined) ?? null) : null;
+    return intention || good ? { intention, label: span ? SPAN_LABEL[span] : '', good } : null;
   });
   const openVisible = $derived(day.visible.filter((t) => !t.data.done_at));
 
@@ -187,6 +199,13 @@
           <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day. Nothing was changed.</p>
         {/if}
       </div>
+      {#if garden}
+        <div class="card studycard" aria-labelledby="garden-h" data-testid="garden-strip">
+          <div class="head"><h2 id="garden-h">From your garden</h2><a href="#garden/page" class="small">Today’s page</a></div>
+          {#if garden.intention}<p class="gline">{garden.intention}</p><p class="muted small gcap">{garden.label}’s intention</p>{/if}
+          {#if garden.good}<p class="gline sm">{garden.good}</p><p class="muted small gcap">A good thing you noticed</p>{/if}
+        </div>
+      {/if}
       {#if todayEvents.length}
         <div class="card studycard" aria-labelledby="ev-today-h">
           <div class="head"><h2 id="ev-today-h">Today’s events</h2><a href={`#planner/day/${app.todayIso}`} class="small">Open the Planner</a></div>
@@ -228,6 +247,7 @@
           <p class="planned"><strong>{cur.planned}.</strong> {cur.blurb}</p>
           {#if cur.id === 'writing'}<p><a class="btn primary go" href="#writing">Open the Writing Room</a></p>{/if}
           {#if cur.id === 'study'}<p><a class="btn primary go" href="#study">Open the Study</a></p>{/if}
+          {#if cur.id === 'garden'}<p><a class="btn primary go" href="#garden">Open the Garden</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}
@@ -295,6 +315,9 @@
   .rtitle { font-size: 2.6rem; margin-top: 1rem; }
   .planned { margin: 0.8rem 0 1rem; }
   .studycard { margin-top: 1rem; }
+  .gline { font-family: var(--display); font-size: 1.5rem; line-height: 1.3; margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+  .gline.sm { font-size: 1.2rem; margin-top: 0.8rem; }
+  .gcap { margin: 0.1rem 0 0; }
   .sdue { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
   .sdue a { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; border-radius: var(--r-card); border: 1px solid var(--line); border-left: 4px solid var(--accent); color: var(--ink); text-decoration: none; min-height: 44px; overflow-wrap: anywhere; }
   .sdue .stitle { font-weight: 600; }
