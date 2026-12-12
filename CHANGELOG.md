@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.3
+
+Quieter Google. **No new Google permission, and no change to what is synced.**
+
+- **A quiet renewal.** Google's access pass lives in memory only, so after a reload or after about an hour it used to need a tap. Now, when the app opens and again shortly before the pass ends, Inès asks Google for a new one **without showing anything** (Google's documented `prompt: none` option). If Google still remembers your approval and you are still signed in to Google in that browser, the pass is renewed by itself and your calendar syncs. If Google refuses, nothing is shown: the status line offers Reconnect, and Inès **makes no more quiet attempts until you reload the page or tap Reconnect** (and never more than one every five minutes), so it cannot loop. A quiet attempt gives up after ten seconds.
+- **What this cannot fix.** While your Google project is in Testing mode, Google makes you approve again about every 7 days. A quiet renewal cannot get past that. Whether Safari on your iPhone lets a quiet renewal through is **not known**: it is on your checklist to try.
+- **A calmer status line.** Instead of "Google needs a tap to refresh" with a big button, the Planner shows one muted line, "Google Calendar · last updated 3 days ago", with a small **Reconnect Google** link. The time of the last sync is kept on the device (a plain time, nothing from Google). Real problems, such as changes that could not be sent, still show as before.
+- **Add to Google Calendar** for a planned task. When a task has a planned day **and** a start time, its window shows a link that opens Google Calendar's own new-event form with the title, day, start, end (the task's minutes, or 30) and notes filled in. It asks Google for no permission and sends nothing from Inès. Press Save in Google; whether Google then reminds you on your phone depends on your Google Calendar's own notification settings. It is hidden when Google is not set up, or when the task has no time.
+- **Dropped plan.** The earlier idea of a separate "Inès" calendar for time blocks (to push reminders to your phone) is no longer planned: it would only work while connected, so it would often fail quietly. The link above replaces it.
+
 ## 0.4.2
 
 The calmer Planner from the mockup (agreed with you). This is the look and the removals only; **no Google permission changed**, and nothing about syncing changed.

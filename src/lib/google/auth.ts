@@ -5,6 +5,10 @@ import { GOOGLE_SCOPES } from './map';
 
 interface TokenResponse { access_token?: string; expires_in?: number; scope?: string; error?: string; error_description?: string }
 interface TokenClient { requestAccessToken(o?: { prompt?: string }): void }
+/** How long a quiet renewal may take before it is treated as refused. Google shows nothing during it, so there is nothing to wait for. */
+const QUIET_LIMIT_MS = 10_000;
+/** A new pass is asked for this long before the old one ends, so the connection never visibly lapses while the app is open. */
+const RENEW_AHEAD_MS = 10 * 60_000;
 interface GisWindow { google?: { accounts?: { oauth2?: { initTokenClient(c: Record<string, unknown>): TokenClient; revoke(t: string, done?: () => void): void } } } }
 
 const SRC = 'https://accounts.google.com/gsi/client';
@@ -33,7 +37,11 @@ export class GoogleAuth {
   expiresAt = 0;
   private client: TokenClient | null = null;
   private waiting: { ok: (t: string) => void; fail: (e: Error) => void } | null = null;
+  private quiet: Promise<boolean> | null = null;
   constructor(readonly clientId: string) {}
+
+  /** True when there is no pass, or it ends within ten minutes: the moment to ask for a new one quietly. */
+  get needsRenewal() { return !this.token || Date.now() > this.expiresAt - RENEW_AHEAD_MS; }
 
   /** True while the pass is good for at least another minute. */
   get valid() { return !!this.token && Date.now() < this.expiresAt - 60_000; }
@@ -54,6 +62,23 @@ export class GoogleAuth {
   request(): Promise<string> {
     if (!this.client) return Promise.reject(new Error("Google's sign-in code is still loading. Try again in a moment."));
     return new Promise((ok, fail) => { this.waiting = { ok, fail }; this.client!.requestAccessToken(); });
+  }
+
+  /**
+   * Ask Google for a new pass without showing anything (`prompt: 'none'`). It works only if Google still remembers the approval and the
+   * person is still signed in to Google in this browser; otherwise it answers with an error and nothing is shown.
+   * Never throws: it returns whether a new pass arrived. It runs without a tap, so it must never open a window and never wait for one.
+   */
+  renew(): Promise<boolean> {
+    if (!this.client || this.waiting || this.quiet) return this.quiet ?? Promise.resolve(false);
+    this.quiet = new Promise<boolean>((done) => {
+      let over = false;
+      const end = (ok: boolean) => { if (over) return; over = true; clearTimeout(timer); this.waiting = null; this.quiet = null; done(ok); };
+      const timer = setTimeout(() => end(false), QUIET_LIMIT_MS);
+      this.waiting = { ok: () => end(true), fail: () => end(false) };
+      try { this.client!.requestAccessToken({ prompt: 'none' }); } catch { end(false); }
+    });
+    return this.quiet;
   }
 
   private got(r: TokenResponse) {

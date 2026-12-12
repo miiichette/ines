@@ -8,6 +8,10 @@ import type { GCal } from './map';
 import { deleteInGoogle, linkCalendar, pendingDeletes, syncCalendar, syncedCalendars, unlinkCalendar, type CalSummary, type SyncDeps } from './sync';
 
 const FLAG = 'ines.google.connected';
+/** When the last sync finished. A plain time, nothing from Google itself; it only lets the status line say how old the calendar view is. */
+const LAST = 'ines.google.lastsync';
+/** Quiet renewals are tried at most this often, so a refusal can never turn into a loop. */
+const QUIET_GAP_MS = 5 * 60_000;
 const tokenKey = (c: string) => `ines.gsync.${c}`;
 const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
@@ -20,6 +24,11 @@ class GoogleSync {
   tokenOk = $state(false);
   loadingScript = $state(false);
   busy = $state(false);
+  /** True while a quiet renewal is under way. */
+  renewing = $state(false);
+  /** Set when Google refused a quiet renewal: no more quiet attempts until the page is reloaded or the person taps Reconnect. */
+  private silentFailed = false;
+  private lastQuietAt = 0;
   error = $state<string | null>(null);
   lastRun = $state<string | null>(null);
   totals = $state<Totals | null>(null);
@@ -35,11 +44,33 @@ class GoogleSync {
     if (this.auth || !app.googleClientId) return;
     this.auth = new GoogleAuth(app.googleClientId);
     this.connected = lsGet(FLAG) === '1';
+    this.lastRun = lsGet(LAST);
     this.loadingScript = true;
-    this.auth.prepare().then(() => (this.loadingScript = false), (e: Error) => { this.loadingScript = false; if (this.connected) this.error = e.message; });
-    this.timers.push(setInterval(() => { this.tokenOk = !!this.auth?.valid; }, 15_000));
+    this.auth.prepare().then(() => { this.loadingScript = false; void this.renewQuietly(); }, (e: Error) => { this.loadingScript = false; if (this.connected) this.error = e.message; });
+    this.timers.push(setInterval(() => { this.tokenOk = !!this.auth?.valid; if (document.visibilityState === 'visible') void this.renewQuietly(); }, 15_000));
     this.timers.push(setInterval(() => { if (document.visibilityState === 'visible' && this.auth?.valid) void this.syncAll(); }, 5 * 60_000));
-    window.addEventListener('focus', () => { if (this.auth?.valid && Date.now() - this.lastAt > 60_000) void this.syncAll(); });
+    window.addEventListener('focus', () => {
+      if (this.auth?.valid && Date.now() - this.lastAt > 60_000) void this.syncAll();
+      else void this.renewQuietly();
+    });
+  }
+
+  /**
+   * Ask Google for a new pass without any tap or window, when there is none or it is about to end. If Google refuses, nothing is shown:
+   * the status line just offers "Reconnect", and no more quiet attempts are made until the page is reloaded or the person reconnects.
+   * Whether Google accepts this on a given browser (Safari in particular) is not something the code can know in advance.
+   */
+  async renewQuietly(): Promise<void> {
+    const a = this.auth;
+    if (!a || !a.ready || !this.connected || this.renewing || this.silentFailed || !a.needsRenewal) return;
+    if (Date.now() - this.lastQuietAt < QUIET_GAP_MS) return;
+    this.lastQuietAt = Date.now();
+    this.renewing = true;
+    let ok = false;
+    try { ok = await a.renew(); } finally { this.renewing = false; }
+    if (!ok) { this.silentFailed = true; this.tokenOk = a.valid; return; }
+    this.tokenOk = true; this.error = null;
+    await this.syncAll();
   }
 
   private api() { return makeApi(() => (this.auth?.valid ? this.auth.token : null)); }
@@ -57,7 +88,7 @@ class GoogleSync {
     this.error = null;
     return this.auth.request().then(
       async () => {
-        this.connected = true; this.tokenOk = true; lsSet(FLAG, '1');
+        this.connected = true; this.tokenOk = true; this.silentFailed = false; lsSet(FLAG, '1');
         await this.refreshCalendars();
         await this.syncAll();
       },
@@ -76,7 +107,7 @@ class GoogleSync {
   /** Stop using Google on this device. Events stay in Inès; nothing is deleted in Google. */
   async disconnect() {
     await this.auth?.revoke();
-    this.connected = false; this.tokenOk = false; lsSet(FLAG, null);
+    this.connected = false; this.tokenOk = false; lsSet(FLAG, null); lsSet(LAST, null); this.lastRun = null;
     for (const c of app.store.list('calendar')) lsSet(tokenKey(c.id), null);
     this.gcals = []; this.totals = null; this.error = null;
   }
@@ -91,7 +122,7 @@ class GoogleSync {
         const r: CalSummary = await syncCalendar(this.deps(), cal);
         t.imported += r.imported; t.updated += r.updated; t.removed += r.removed; t.pushed += r.pushed; t.conflicts += r.conflicts; t.skipped += r.skipped.length; t.failures.push(...r.failures);
       }
-      this.totals = t; this.lastRun = new Date().toISOString(); this.lastAt = Date.now();
+      this.totals = t; this.lastRun = new Date().toISOString(); this.lastAt = Date.now(); lsSet(LAST, this.lastRun);
       if (t.failures.length) this.error = t.failures[0]!;
     } catch (e) { this.fail(e); }
     finally { this.busy = false; this.tokenOk = !!this.auth.valid; }

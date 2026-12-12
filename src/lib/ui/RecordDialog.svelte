@@ -7,6 +7,8 @@
   import { clock, dayShort, fromMin, toMin, type Freq } from '../core/planner';
   import { ENERGIES } from '../core/schemas';
   import TaskSteps from './TaskSteps.svelte';
+  import { googleNewEventUrl } from '../core/googlelink';
+  import { gsync } from '../google/google.svelte';
 
   let dlg: HTMLDialogElement;
   let error = $state<string | null>(null);
@@ -80,6 +82,13 @@
       app.toast('Turned into an event in the Planner.', true);
     } catch (e) { error = e instanceof ValidationError ? e.issues.map((i) => i.replace(/^[\w.[\]]+: /, '')).join(' ') : (e as Error).message; }
   }
+  /** Google's own "new event" form, filled in from the planned block. Opening it sends nothing and needs no Google permission. */
+  const googleForm = $derived.by(() => {
+    const d = rec?.data as Record<string, any> | undefined;
+    if (!d?.plan_day || !d.plan_start) return null;
+    const s = toMin(d.plan_start);
+    return googleNewEventUrl({ title: d.title, day: d.plan_day, allDay: false, start: d.plan_start, end: clock(Math.min(1439, s + (d.minutes ?? 30))), notes: d.notes ?? '' });
+  });
   function close() { flush(); app.openRecordId = null; }
   function remove() {
     if (!rec) return;
@@ -144,7 +153,11 @@
             {/if}
           </div>
           {#if rFreq !== 'none'}<p class="muted small">When you tick it, the next one appears on its day. Nothing piles up if you are late.</p>{/if}
-          <div class="row"><button class="btn" onclick={toEvent}>Turn into an event</button></div>
+          <div class="row">
+            <button class="btn" onclick={toEvent}>Turn into an event</button>
+            {#if gsync.configured && googleForm}<a class="btn" href={googleForm} target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>{/if}
+          </div>
+          {#if gsync.configured && googleForm}<p class="muted small">Opens Google Calendar in a new tab with this block filled in. Press Save there. Whether Google reminds you on your phone depends on your Google Calendar's own notification settings. If this calendar is synced, the event also shows up here after the next sync.</p>{/if}
         </fieldset>
         <TaskSteps id={rec.id} />
         <label for="t-notes">Notes</label>

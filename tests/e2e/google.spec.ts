@@ -62,17 +62,20 @@ class Sim {
   }
 }
 
-async function setup(page: Page, sim: Sim, opts: { client?: boolean; consent?: 'ok' | 'denied' | 'partial' | 'closed' } = {}) {
+/** `silent` is how the simulated Google answers a quiet (prompt: none) renewal. It defaults to refusing, which is what the older tests were written against. */
+async function setup(page: Page, sim: Sim, opts: { client?: boolean; consent?: 'ok' | 'denied' | 'partial' | 'closed'; silent?: 'ok' | 'refuse' } = {}) {
   const client = opts.client !== false;
   await page.route('**/config.json', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ supabaseUrl: '', supabaseAnonKey: '', ...(client ? { googleClientId: 'sim-client.apps.googleusercontent.com' } : {}) }) }));
   await page.route('https://www.googleapis.com/calendar/v3/**', (r) => sim.handle(r));
-  await page.addInitScript(({ mode, scope }) => {
-    (window as any).__gis = { mode, requests: 0, revoked: 0 };
+  await page.addInitScript(({ mode, scope, silent }) => {
+    (window as any).__gis = { mode, silent, requests: 0, quiet: 0, revoked: 0 };
     (window as any).google = { accounts: { oauth2: {
-      initTokenClient: (cfg: any) => ({ requestAccessToken: () => {
-        (window as any).__gis.requests++;
+      initTokenClient: (cfg: any) => ({ requestAccessToken: (o?: { prompt?: string }) => {
+        const quiet = o?.prompt === 'none';
+        (window as any).__gis[quiet ? 'quiet' : 'requests']++;
         setTimeout(() => {
           const m = (window as any).__gis.mode;
+          if (quiet && (window as any).__gis.silent === 'refuse') { cfg.callback({ error: 'interaction_required' }); return; }
           if (m === 'closed') cfg.error_callback({ type: 'popup_closed' });
           else if (m === 'denied') cfg.callback({ error: 'access_denied' });
           else cfg.callback({ access_token: 'sim-token', expires_in: 3600, scope: m === 'partial' ? 'https://www.googleapis.com/auth/calendar.calendarlist.readonly' : scope });
@@ -80,7 +83,7 @@ async function setup(page: Page, sim: Sim, opts: { client?: boolean; consent?: '
       } }),
       revoke: (_t: string, done: () => void) => { (window as any).__gis.revoked++; done(); }
     } } };
-  }, { mode: opts.consent ?? 'ok', scope: SC });
+  }, { mode: opts.consent ?? 'ok', scope: SC, silent: opts.silent ?? 'refuse' });
 }
 async function openPlanner(page: Page) { await page.goto('/#planner/day/' + today()); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); }
 const toPlanner = async (page: Page) => { await page.evaluate((d) => { location.hash = `planner/day/${d}`; }, today()); await expect(page.getByRole('button', { name: 'New event' })).toBeVisible(); };
@@ -342,3 +345,85 @@ test('the new-event window offers a link that opens Google Calendar\'s own form,
   await dlg(page).getByRole('button', { name: 'Close' }).click();
 });
 
+
+// ---- 0.4.3: quieter reconnecting ----
+const gis = (page: Page) => page.evaluate(() => (window as any).__gis as { requests: number; quiet: number });
+
+test('after a reload, Google is renewed quietly with no tap, and nothing is stored (simulated Google)', async ({ page }) => {
+  const sim = new Sim(); sim.put(timed('e1', 'Dentist (simulated)'));
+  await setup(page, sim, { silent: 'ok' }); await openPlanner(page); await connectAndSync(page);
+  await page.reload();
+  await expect(status(page)).toContainText(/synced \d\d:\d\d/);
+  await expect(page.getByRole('button', { name: /Dentist \(simulated\)/ })).toBeVisible();
+  await expect(status(page).getByRole('button', { name: 'Reconnect Google' })).toHaveCount(0);
+  const g = await gis(page);
+  expect(g.quiet).toBe(1);      // asked quietly once
+  expect(g.requests).toBe(0);   // and never through the tap-based path
+  const hits = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) { const k = s.key(i)!; if ((s.getItem(k) ?? '').includes('sim-token') || k.includes('sim-token')) out.push(k); }
+    return out;
+  });
+  expect(hits).toEqual([]);
+});
+
+test('when Google refuses a quiet renewal, the status is a calm line with a small Reconnect link, and it asks only once', async ({ page }) => {
+  const sim = new Sim(); sim.put(timed('e1', 'Dentist (simulated)'));
+  await setup(page, sim, { silent: 'refuse' }); await openPlanner(page); await connectAndSync(page);
+  await page.reload();
+  await expect(status(page)).toContainText(/last updated (just now|\d+ minutes? ago|today at \d\d:\d\d)/);
+  await expect(status(page)).not.toContainText('needs a tap');
+  await expect(status(page).getByRole('alert')).toHaveCount(0);        // a refused quiet renewal is not an error
+  await expect(page.getByRole('button', { name: /Dentist \(simulated\)/ })).toBeVisible(); // events are still shown
+  await page.waitForTimeout(800);
+  expect((await gis(page)).quiet).toBe(1);
+  await status(page).getByRole('button', { name: 'Reconnect Google' }).click();
+  await expect(status(page)).toContainText(/synced \d\d:\d\d/);
+  expect((await gis(page)).requests).toBe(1);
+});
+
+test('a planned task block gets a permission-free "Add to Google Calendar" link with the right fields', async ({ page }) => {
+  const sim = new Sim(); await setup(page, sim);
+  const now = new Date().toISOString(); const d = today();
+  const rec = (id: string, data: object) => ({ id, type: 'task', schema: 1, rev: 1, created_at: now, updated_at: now, deleted_at: null, data: { shelf: 'holds', ...data } });
+  const file = { format: 'ines-backup', version: 1, schema: 1, exportedAt: now, app: 'test', counts: {}, records: [
+    rec('t1', { title: 'Sand the desk (simulated)', plan_day: d, plan_start: '14:00', minutes: 45 }),
+    rec('t2', { title: 'No time yet (simulated)', plan_day: d })
+  ] };
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.locator('#bk-file').setInputFiles({ name: 'seed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await page.getByRole('button', { name: 'Restore into my data' }).click();
+  await expect(page.getByText(/Restored \d+ records?/)).toBeVisible();
+  await page.goto('/#planner/day/' + d);
+  await page.getByRole('button', { name: /Sand the desk \(simulated\)/ }).click();
+  const link = dlg(page).getByRole('link', { name: 'Add to Google Calendar' });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  const u = new URL((await link.getAttribute('href'))!);
+  expect(u.origin + u.pathname).toBe('https://calendar.google.com/calendar/render');
+  expect(u.searchParams.get('text')).toBe('Sand the desk (simulated)');
+  expect(u.searchParams.get('dates')).toBe(`${d.replaceAll('-', '')}T140000/${d.replaceAll('-', '')}T144500`);
+  expect(u.searchParams.get('ctz')).toBe('Europe/Paris');
+  expect(sim.calls).toHaveLength(0); // opening the form needs no Google permission and makes no call
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /No time yet \(simulated\)/ }).click();
+  await expect(dlg(page).getByRole('link', { name: 'Add to Google Calendar' })).toHaveCount(0); // no start time, no block to add
+});
+
+test('without a Google client ID, a planned task offers no Google link', async ({ page }) => {
+  const sim = new Sim(); await setup(page, sim, { client: false });
+  const now = new Date().toISOString(); const d = today();
+  const file = { format: 'ines-backup', version: 1, schema: 1, exportedAt: now, app: 'test', counts: {}, records: [
+    { id: 't1', type: 'task', schema: 1, rev: 1, created_at: now, updated_at: now, deleted_at: null, data: { shelf: 'holds', title: 'Sand the desk (simulated)', plan_day: d, plan_start: '14:00' } }
+  ] };
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.locator('#bk-file').setInputFiles({ name: 'seed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await page.getByRole('button', { name: 'Restore into my data' }).click();
+  await expect(page.getByText(/Restored \d+ records?/)).toBeVisible();
+  await page.goto('/#planner/day/' + d);
+  await page.getByRole('button', { name: /Sand the desk \(simulated\)/ }).click();
+  await expect(dlg(page).getByRole('link', { name: 'Add to Google Calendar' })).toHaveCount(0);
+});
