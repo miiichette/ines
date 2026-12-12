@@ -28,11 +28,13 @@ describe('what to focus on and how long to plan', () => {
     expect(plannedFor({ steps, minutes: 120 }, 2)).toMatchObject({ minutes: 45, guessed: true });
     expect(plannedFor({ minutes: 90 }, null)).toMatchObject({ minutes: 90, guessed: false });
     expect(plannedFor({ minutes: 90, steps: [{ text: 'x', done: false }] }, 0)).toMatchObject({ minutes: 90, guessed: false });
-    expect(plannedFor({ steps: [{ text: 'x', done: false }] }, 0)).toEqual({ minutes: DEFAULT_MINUTES, guessed: true, label: 'No length set' });
+    expect(plannedFor({ steps: [{ text: 'x', done: false }] }, 0)).toEqual({ minutes: DEFAULT_MINUTES, guessed: true, learned: false, label: 'No length set' });
     expect(plannedFor({}, null).minutes).toBe(DEFAULT_MINUTES);
   });
-  it('lets learned minutes replace the starting guess for a size', () => {
-    expect(plannedFor({ steps }, 2, { quick: 10, short: 25, medium: 38, long: 90 }).minutes).toBe(38);
+  it('lets learned minutes replace the starting guess for a size, and says so', () => {
+    const t = plannedFor({ steps }, 2, { quick: 10, short: 25, medium: 38, long: 90 }, { medium: true });
+    expect(t).toMatchObject({ minutes: 38, guessed: false, learned: true });
+    expect(plannedFor({ steps }, 2, { quick: 10, short: 25, medium: 38, long: 90 }, { short: true })).toMatchObject({ minutes: 38, guessed: true, learned: false });
   });
 });
 

@@ -2,14 +2,15 @@
   import { app } from '../app.svelte';
   import Appearance from './Appearance.svelte';
   import DataPanel from './DataPanel.svelte';
+  import Timings from './Timings.svelte';
   import { SCHEMA_VERSION } from '../core/types';
 
-  type Tab = 'appearance' | 'data' | 'account' | 'about';
+  type Tab = 'appearance' | 'times' | 'data' | 'account' | 'about';
   let { sub = '' }: { sub?: string } = $props();
   let tab = $state<Tab>('appearance');
   // Old links to the Google or Calendars tabs (removed in 0.4.4) simply open Appearance.
   let confirmOut = $state(false);
-  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
+  const TABS: [Tab, string][] = [['appearance', 'Appearance'], ['times', 'Your times'], ['data', 'Data and backup'], ['account', 'Account and sync'], ['about', 'About']];
 
   const counts = $derived.by(() => {
     app.tick;
@@ -33,6 +34,8 @@
 <div class="panel">
   {#if tab === 'appearance'}
     <Appearance />
+  {:else if tab === 'times'}
+    <Timings />
   {:else if tab === 'data'}
     <DataPanel />
   {:else if tab === 'account'}

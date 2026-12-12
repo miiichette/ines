@@ -5,6 +5,7 @@ import { app } from '../app.svelte';
 import { toggleTask } from '../core/tasks';
 import { dayShort } from '../core/planner';
 import type { Step } from '../core/breakdown';
+import { currentTimes } from './times';
 import {
   ADD_MINUTES, MIN, STORE_KEY, addTime, clockText, firstOpenStep, isRunning, isTimeUp, leftMs, leftWords, newRun, pause, play,
   plannedFor, restore, serialize, tookMinutes, type Run
@@ -44,7 +45,11 @@ class FocusState {
   get stepIndex() { return this.run?.step ?? null; }
   get step(): Step | null { return this.stepIndex != null ? this.steps[this.stepIndex] ?? null : null; }
   get what() { return this.step?.text ?? String(this.task?.data.title ?? ''); }
-  get guessed() { return this.task && this.run ? plannedFor(this.task.data as any, this.run.step).guessed : false; }
+  private get planned() { if (!this.task || !this.run) return null; const t = currentTimes(); return plannedFor(this.task.data as any, this.run.step, t.minutes, t.learned); }
+  /** True while the length is only a starting guess. */
+  get guessed() { return this.planned?.guessed ?? false; }
+  /** True when the length is her own usual time for that size. */
+  get learned() { return this.planned?.learned ?? false; }
   get left() { return this.run ? leftMs(this.run, this.now) : 0; }
   get up() { return this.run ? isTimeUp(this.run, this.now) : false; }
   get running() { return this.run ? isRunning(this.run, this.now) : false; }
@@ -66,7 +71,8 @@ class FocusState {
     const steps = (rec.data.steps as Step[] | undefined) ?? [];
     if (step != null && (!steps[step] || steps[step]!.done)) step = null;
     this.lastTaskId = taskId;
-    const target = plannedFor(rec.data as any, step);
+    const times = currentTimes();
+    const target = plannedFor(rec.data as any, step, times.minutes, times.learned);
     this.finished = null; this.stuck = false;
     this.note = IDLE_NOTE;
     this.commit(newRun(taskId, step, target.minutes, Date.now()));

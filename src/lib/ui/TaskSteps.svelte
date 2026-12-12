@@ -2,17 +2,20 @@
   import { app } from '../app.svelte';
   import { SIZES } from '../core/schemas';
   import {
-    KIND_LABEL, MAX_STEPS, SIZE_LABEL, SIZE_MIN, buildBreakdownPrompt, durationLabel, mergeSteps, parseBreakdown, summarize,
+    KIND_LABEL, MAX_STEPS, SIZE_LABEL, buildBreakdownPrompt, durationLabel, mergeSteps, parseBreakdown, summarize,
     type Size, type Step
   } from '../core/breakdown';
   import { copyText } from './clipboard';
+  import { MIN_TIMINGS } from '../core/learned';
   import { focus } from './focusState.svelte';
+  import { currentTimes } from './times';
 
   let { id }: { id: string } = $props();
 
   const rec = $derived.by(() => { app.tick; return app.store.get(id) ?? null; });
   const steps = $derived(((rec?.data.steps as Step[] | undefined) ?? []));
-  const sum = $derived(summarize(steps));
+  const times = $derived(currentTimes());
+  const sum = $derived(summarize(steps, times.minutes));
   const templates = $derived.by(() => { app.tick; return app.store.list<{ title: string; steps: Step[] }>('steptemplate').sort((a, b) => a.data.title.localeCompare(b.data.title)); });
 
   const summaryText = $derived.by(() => {
@@ -126,7 +129,7 @@
         {#if s.kind !== 'wait'}
           <select class="size" aria-label={`Size of step ${s.text}`} value={s.size ?? ''} onchange={(e) => setSize(i, e.currentTarget.value)}>
             <option value="">Size?</option>
-            {#each SIZES as z}<option value={z}>{SIZE_LABEL[z]} · {SIZE_MIN[z]} min</option>{/each}
+            {#each SIZES as z}<option value={z}>{SIZE_LABEL[z]} · {times.minutes[z]} min</option>{/each}
           </select>
         {/if}
         <button class="linkbtn" aria-label={`Remove step ${s.text}`} onclick={() => remove(i)}>Remove</button>
@@ -165,7 +168,7 @@
       <p class="muted small" role="status" data-testid="bd-found">{foundText}</p>
     {/if}
     <div class="row"><button class="btn" disabled={!parsed || !parsed.steps.length} onclick={addPasted}>Add these steps</button></div>
-    <p class="muted small">The sizes are only starting guesses: quick {SIZE_MIN.quick}, short {SIZE_MIN.short}, medium {SIZE_MIN.medium}, long {SIZE_MIN.long} minutes.</p>
+    <p class="muted small">Sizes start as guesses: quick {times.minutes.quick}, short {times.minutes.short}, medium {times.minutes.medium}, long {times.minutes.long} minutes. A size switches to your own usual time once you have timed {MIN_TIMINGS} steps of it (Settings, Your times).</p>
   </details>
 
   <details class="sub" data-testid="templates">

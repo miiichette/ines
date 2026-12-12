@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.9
+
+**Learned minutes.** Inès now learns what a size really means for you. Nothing is timed unless you press Start, and nothing here is a score.
+
+- **How it learns.** Each step you finish with the focus timer (at least a minute) keeps the minutes it took. Once a size (Quick, Short, Medium or Long) has **four** timed steps, Inès uses **your usual time** for that size instead of its starting guess. Until then the size keeps its guess. "Usual" is the middle value of your timings, so one timer you forgot to stop barely changes it.
+- **Where you see it.** The size menus in the task window and in "Plan a task" show your minutes (Plan a task marks them "your usual"). The summary of a task's steps, the length of a new task made from a size, and the focus window use them too. The focus window says "a starting guess" or "your usual time" so you know which one it is.
+- **Settings, Your times.** A table with each size's starting guess, your usual time and how many steps it is based on ("3 of 4" while it is still learning). Under it, "All timings" lists every saved time with a **Forget** link, and "Forget what Inès has learned…" clears them all after one question. Both can be undone. Forgetting removes only the saved minutes: your tasks, steps and notes are untouched.
+- **What is never used to learn:** steps with no size, and whole-task timings. They are listed, and you can forget them, but they don't change a size.
+- **Not in this release:** learning separately for buying versus doing, sound or notifications when time is up (0.5), and timings that follow you between devices while a run is in progress.
+
 ## 0.4.8
 
 **The focus countdown.** One step (or one whole task) at a time, with a timer you can see. Nothing in your data changed, and nothing is timed unless you press Start.

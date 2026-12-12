@@ -33,7 +33,14 @@ export interface Run {
   touched: number;
 }
 
-export interface Target { minutes: number; guessed: boolean; label: string }
+export interface Target {
+  minutes: number;
+  /** True while the number is only a starting guess (no length of her own, no usual time yet). */
+  guessed: boolean;
+  /** True when the number is her own usual time for that size. */
+  learned: boolean;
+  label: string;
+}
 
 /** Which step to offer first: the first one not done that is real work, not "waiting for someone". */
 export function firstOpenStep(steps: readonly Step[] | undefined, after = -1): number | null {
@@ -49,13 +56,17 @@ export function firstOpenStep(steps: readonly Step[] | undefined, after = -1): n
 export function plannedFor(
   task: { minutes?: number | null; steps?: readonly Step[] },
   step: number | null,
-  sizeMinutes: Record<Size, number> = SIZE_MIN
+  sizeMinutes: Record<Size, number> = SIZE_MIN,
+  learned: Partial<Record<Size, boolean>> = {}
 ): Target {
   const s = step != null ? task.steps?.[step] : undefined;
-  if (s?.size) return { minutes: sizeMinutes[s.size], guessed: true, label: `${s.size[0]!.toUpperCase()}${s.size.slice(1)} step` };
-  if (step == null && task.minutes) return { minutes: task.minutes, guessed: false, label: 'Your estimate' };
-  if (step != null && task.minutes && !task.steps?.some((x) => x.size)) return { minutes: Math.min(task.minutes, MAX_MINUTES), guessed: false, label: 'Your estimate for the task' };
-  return { minutes: DEFAULT_MINUTES, guessed: true, label: 'No length set' };
+  if (s?.size) {
+    const own = !!learned[s.size];
+    return { minutes: sizeMinutes[s.size], guessed: !own, learned: own, label: `${s.size[0]!.toUpperCase()}${s.size.slice(1)} step` };
+  }
+  if (step == null && task.minutes) return { minutes: task.minutes, guessed: false, learned: false, label: 'Your estimate' };
+  if (step != null && task.minutes && !task.steps?.some((x) => x.size)) return { minutes: Math.min(task.minutes, MAX_MINUTES), guessed: false, learned: false, label: 'Your estimate for the task' };
+  return { minutes: DEFAULT_MINUTES, guessed: true, learned: false, label: 'No length set' };
 }
 
 export function newRun(taskId: string, step: number | null, minutes: number, now: number): Run {

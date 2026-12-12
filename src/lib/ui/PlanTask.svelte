@@ -3,7 +3,8 @@
   import { backdropClose } from './dialog';
   import { clock, dayShort, freeSlot, type PItem } from '../core/planner';
   import { SIZES } from '../core/schemas';
-  import { SIZE_LABEL, SIZE_MIN } from '../core/breakdown';
+  import { SIZE_LABEL } from '../core/breakdown';
+  import { currentTimes } from './times';
 
   type Row = { id: string; data: Record<string, any> };
   let { open, day: startDay, tasks, nowMin, busy, onSchedule, onclose }: {
@@ -26,8 +27,9 @@
     wasOpen = open;
   });
 
+  const times = $derived(currentTimes());
   const chosen = $derived(pick === 'new' ? null : tasks.find((t) => t.id === pick) ?? null);
-  const minutes = $derived(chosen ? (chosen.data.minutes as number | undefined) ?? 30 : size ? SIZE_MIN[size as keyof typeof SIZE_MIN] : 30);
+  const minutes = $derived(chosen ? (chosen.data.minutes as number | undefined) ?? 30 : size ? times.minutes[size as keyof typeof times.minutes] : 30);
 
   function gap() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) { error = 'Choose a day first.'; return; }
@@ -44,7 +46,7 @@
       if (!id) {
         const t = title.trim();
         if (!t) { error = 'Write a task, or choose one you already have.'; return; }
-        id = app.store.create('task', { title: t.slice(0, 200), shelf: 'like', tier: app.effective, ...(size ? { minutes: SIZE_MIN[size as keyof typeof SIZE_MIN] } : {}) }, { label: 'Add task' }).id;
+        id = app.store.create('task', { title: t.slice(0, 200), shelf: 'like', tier: app.effective, ...(size ? { minutes: times.minutes[size as keyof typeof times.minutes] } : {}) }, { label: 'Add task' }).id;
       }
       const m = /^(\d{2}):(\d{2})$/.exec(time);
       onSchedule(id, day, m ? Number(m[1]) * 60 + Number(m[2]) : null);
@@ -75,9 +77,9 @@
         <label for="pt-size">About how long? (optional)</label>
         <select id="pt-size" bind:value={size}>
           <option value="">Not sure yet</option>
-          {#each SIZES as z}<option value={z}>{SIZE_LABEL[z]} · about {SIZE_MIN[z]} min</option>{/each}
+          {#each SIZES as z}<option value={z}>{SIZE_LABEL[z]} · about {times.minutes[z]} min{times.learned[z] ? ' (your usual)' : ''}</option>{/each}
         </select>
-        <p class="muted small">The minutes are starting guesses, not facts about you.</p>
+        <p class="muted small">{SIZES.some((z) => times.learned[z]) ? 'Sizes marked “your usual” use your own timed steps; the others are starting guesses.' : 'The minutes are starting guesses, not facts about you.'}</p>
       </div>
     {:else}
       <p class="muted small">{chosen.data.minutes ? `${chosen.data.minutes} minutes, as you set it.` : 'No length set. 30 minutes is assumed when looking for a free gap.'}</p>

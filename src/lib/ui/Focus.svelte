@@ -14,7 +14,8 @@
   const step = $derived(focus.stepIndex);
   const eyebrow = $derived(step != null ? `Now · step ${step + 1} of ${focus.steps.length}` : 'Now');
   const playLabel = $derived(focus.running ? 'Pause' : focus.started ? 'Resume' : 'Start');
-  const lengthLine = $derived(`${focus.totalMin} min${focus.guessed && focus.run && focus.run.spentMs === 0 && !focus.started ? ', a starting guess' : ''}`);
+  const fresh = $derived(!!focus.run && focus.run.spentMs === 0 && !focus.started);
+  const lengthLine = $derived(`${focus.totalMin} min${fresh && focus.guessed ? ', a starting guess' : fresh && focus.learned ? ', your usual time' : ''}`);
   const f = $derived(focus.finished);
 </script>
 

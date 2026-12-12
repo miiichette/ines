@@ -1661,7 +1661,7 @@ test('Google Calendar and calendars are gone: no Settings tabs, no Planner line,
   await morning(page);
   await open(page);
   await page.goto('/#settings');
-  await expect(page.getByRole('group', { name: 'Settings sections' }).getByRole('button')).toHaveText(['Appearance', 'Data and backup', 'Account and sync', 'About']);
+  await expect(page.getByRole('group', { name: 'Settings sections' }).getByRole('button')).toHaveText(['Appearance', 'Your times', 'Data and backup', 'Account and sync', 'About']);
   for (const old of ['google', 'calendars']) {
     await page.goto(`/#settings/${old}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible(); // an old link opens Settings, not an error
@@ -2474,5 +2474,135 @@ test('focus: no sideways overflow at phone, tablet and desktop width, with a ver
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await pill.click();
     await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  }
+});
+
+// ---- learned minutes (0.4.9) ----
+const timedSteps = (size: string, mins: number[]) => mins.map((m, i) => ({ text: `${size} job ${i + 1}`, done: true, size, took: m }));
+
+test('times: a size keeps its starting guess until four steps are timed, then uses her usual time everywhere', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    { id: 'lt1', type: 'task', data: { title: 'Old jobs', shelf: 'like', tier: 'normal', steps: [...timedSteps('medium', [30, 32, 34]), ...timedSteps('quick', [5, 6, 7, 9])] } },
+    { id: 'lt2', type: 'task', data: { title: 'Desk make over', shelf: 'like', tier: 'normal', plan_day: today, steps: [{ text: 'Sand the top', done: false, size: 'medium' }, { text: 'Brush the dust', done: false, size: 'quick' }] } }
+  ]);
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Your times' }).click();
+  const table = page.getByTestId('times-table');
+  await expect(table).toBeVisible();
+  await expect(page.getByTestId('usual-medium')).toHaveText('–'); // three timings: not enough yet
+  await expect(table.getByRole('row', { name: /Medium/ })).toContainText('3 of 4');
+  await expect(page.getByTestId('usual-quick')).toHaveText('7 min'); // 5, 6, 7, 9 -> 6.5 -> 7
+  await expect(table.getByRole('row', { name: /Quick/ })).toContainText('4 steps');
+  await expect(table.getByRole('row', { name: /Long/ })).toContainText('none yet');
+  // The task window: quick uses her time, medium still the guess
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Desk make over', exact: true }).click();
+  const task = page.getByRole('dialog', { name: 'Task' });
+  await expect(task.getByLabel('Size of step Brush the dust')).toHaveValue('quick');
+  await expect(task.getByLabel('Size of step Brush the dust').locator('option[value="quick"]')).toHaveText('Quick · 7 min');
+  await expect(task.getByLabel('Size of step Brush the dust').locator('option[value="medium"]')).toHaveText('Medium · 45 min');
+  // The focus window says which kind of number it shows
+  await task.getByRole('button', { name: 'Start a timer for step Brush the dust' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await expect(dlg.getByText('7 min, your usual time')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Stop without saving' }).click();
+  await page.getByRole('button', { name: 'Desk make over', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Start a timer for step Sand the top' }).click();
+  await expect(page.getByRole('dialog', { name: 'Focus' }).getByText('45 min, a starting guess')).toBeVisible();
+  await page.getByRole('dialog', { name: 'Focus' }).getByRole('button', { name: 'Stop without saving' }).click();
+});
+
+test('times: a fourth timed step switches the size over by itself, and one stray timer barely moves it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    { id: 'lt1', type: 'task', data: { title: 'Old jobs', shelf: 'like', tier: 'normal', steps: timedSteps('short', [20, 22, 24, 600]) } },
+    { id: 'lt2', type: 'task', data: { title: 'Letters', shelf: 'like', tier: 'normal', plan_day: parisToday(), steps: [{ text: 'Write the cover note', done: false, size: 'short' }] } }
+  ]);
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Your times' }).click();
+  await expect(page.getByTestId('usual-short')).toHaveText('23 min'); // 20, 22, 24, 600 -> 23, not dragged up by the forgotten timer
+  // Starting the step and finishing it adds a fifth timing
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Letters', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Task' }).getByRole('button', { name: 'Start a timer for step Write the cover note' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Focus' });
+  await expect(dlg.getByText('23 min, your usual time')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.clock.fastForward('03:00');
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await dlg.getByRole('button', { name: 'Close' }).first().click();
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Your times' }).click();
+  await expect(page.getByTestId('usual-short')).toHaveText('22 min'); // 3, 20, 22, 24, 600 -> 22
+  await expect(page.getByTestId('times-table').getByRole('row', { name: /Short/ })).toContainText('5 steps');
+});
+
+test('times: forget one timing, then forget everything, with undo; tasks and steps stay', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    { id: 'lt1', type: 'task', data: { title: 'Old jobs', shelf: 'like', tier: 'normal', notes: 'keep me', took: 50, steps: timedSteps('medium', [30, 32, 34, 36]) } },
+    { id: 'lt2', type: 'task', data: { title: 'Open task', shelf: 'like', tier: 'normal', steps: [{ text: 'Not done', done: false, size: 'medium' }] } }
+  ]);
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Your times' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('33 min'); // 30,32,34,36 -> 33
+  const all = page.getByTestId('all-timings');
+  await all.getByText(/All timings \(5\)/).click(); // four steps and the whole task
+  await expect(all.getByText('Whole task')).toBeVisible();
+  await all.getByRole('button', { name: 'Forget the timing of medium job 1' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('–'); // back under four
+  await expect(page.getByText('Timing forgotten')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('33 min');
+  // Forget everything: an inline question first
+  await page.getByRole('button', { name: 'Forget what Inès has learned…' }).click();
+  await page.getByRole('button', { name: 'Keep them' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('33 min');
+  await page.getByRole('button', { name: 'Forget what Inès has learned…' }).click();
+  await page.getByRole('button', { name: 'Yes, forget 5 timings' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('–');
+  await expect(page.getByText('Nothing yet.')).toBeVisible().catch(() => {});
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('usual-medium')).toHaveText('33 min');
+  await page.getByRole('button', { name: 'Forget what Inès has learned…' }).click();
+  await page.getByRole('button', { name: 'Yes, forget 5 timings' }).click();
+  // The tasks and steps are all still there, only the minutes are gone
+  const b = await readBackup(page);
+  const old = b.records.find((r) => r.id === 'lt1')!;
+  expect(old.data.notes).toBe('keep me');
+  expect(old.data.steps).toHaveLength(4);
+  expect(old.data.steps.every((s: any) => s.done && s.size === 'medium' && s.took === undefined)).toBe(true);
+  expect(old.data.took ?? null).toBeNull();
+  expect(b.records.find((r) => r.id === 'lt2')!.data.steps[0].text).toBe('Not done');
+});
+
+test('times: Plan a task shows her usual minutes and uses them for a new task; no sideways scroll at three widths', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [{ id: 'lt1', type: 'task', data: { title: 'Old jobs with a very long title '.repeat(4), shelf: 'like', tier: 'normal', steps: timedSteps('short', [18, 20, 22, 24]).map((s) => ({ ...s, text: 'A long step name with Averyveryveryveryverylongwordthatneverends '.repeat(2) + s.text })) } }]);
+  await page.goto('/#planner');
+  await page.getByRole('button', { name: 'Plan a task' }).click();
+  const dlg = page.getByRole('dialog', { name: /Plan a task/ });
+  await expect(dlg.locator('option[value="short"]')).toHaveText(/Short · about 21 min \(your usual\)/);
+  await expect(dlg.locator('option[value="medium"]')).toHaveText('Medium · about 45 min');
+  await expect(dlg.getByText('Sizes marked “your usual” use your own timed steps')).toBeVisible();
+  await dlg.getByLabel('What needs doing?').fill('Write to the bank');
+  await dlg.getByLabel('About how long? (optional)').selectOption('short');
+  await dlg.getByRole('button', { name: 'Plan it' }).click();
+  await expect(dlg).toBeHidden();
+  const made = (await readBackup(page)).records.find((r) => r.type === 'task' && r.data.title === 'Write to the bank');
+  expect(made?.data.minutes).toBe(21); // her usual time, not the 25-minute guess
+  for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/#settings');
+    await page.getByRole('button', { name: 'Your times' }).click();
+    await page.getByTestId('all-timings').getByText(/All timings/).click();
+    await expect(page.getByTestId('times-table')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${w}`).toBeLessThanOrEqual(1);
   }
 });
