@@ -12,6 +12,18 @@ const ISO_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-0
 const CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 14:30');
 export const FREQS = ['daily', 'weekly', 'monthly', 'yearly'] as const;
 export const ENERGIES = ['low', 'medium', 'high'] as const;
+/** How big a step feels. The minutes behind each size live in breakdown.ts; the owner's own usual times replace them over time. */
+export const SIZES = ['quick', 'short', 'medium', 'long'] as const;
+/** What kind of step it is: something to do, buy or find out, or time that has to pass (drying, delivery). */
+export const STEP_KINDS = ['do', 'buy', 'find', 'wait'] as const;
+const stepSchema = z.object({
+  text: z.string().max(300),
+  done: z.boolean().default(false),
+  size: z.enum(SIZES).nullable().optional(),
+  kind: z.enum(STEP_KINDS).nullable().optional(),
+  energy: z.enum(ENERGIES).nullable().optional()
+});
+
 /** "Every `interval` days/weeks/months/years", optionally until a date. Dates come from the series' own start, never from a clock. */
 export const repeatSchema = z.object({ freq: z.enum(FREQS), interval: z.number().int().min(1).max(99).default(1), until: ISO_DATE.nullable().optional() }).loose();
 
@@ -35,7 +47,7 @@ export const taskSchema = z
     /** Set when the task was turned into a calendar event (the task is kept, ticked off). */
     converted_to: z.string().nullable().optional(),
     minutes: z.number().int().positive().max(1440).nullable().optional(),
-    steps: z.array(z.object({ text: z.string().max(300), done: z.boolean().default(false) })).max(50).optional(),
+    steps: z.array(stepSchema).max(50).optional(),
     notes: z.string().max(20000).optional()
   })
   .loose()
@@ -126,6 +138,14 @@ export const storyarcSchema = z
   .loose();
 
 /** Something that happens in story time: in canon, or in the owner's own version. Not to be confused with calendar events. */
+/** A saved list of steps the owner can reuse ("Redo a piece of furniture"). Holds only what she wrote; nothing is pre-filled. */
+export const steptemplateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(120),
+    steps: z.array(stepSchema.omit({ done: true })).max(50).default([])
+  })
+  .loose();
+
 export const storyeventSchema = z
   .object({
     project: z.string(),
@@ -311,6 +331,7 @@ const registry: Record<string, z.ZodType> = {
   thread: threadSchema,
   storyarc: storyarcSchema,
   storyevent: storyeventSchema,
+  steptemplate: steptemplateSchema,
   case: caseSchema,
   casenote: casenoteSchema,
   event: eventSchema,

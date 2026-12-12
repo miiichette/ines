@@ -5,6 +5,7 @@
   import { toggleTask } from '../core/tasks';
   import { clock, dayShort, fromMin, toMin, type Freq } from '../core/planner';
   import { ENERGIES } from '../core/schemas';
+  import TaskSteps from './TaskSteps.svelte';
 
   let dlg: HTMLDialogElement;
   let error = $state<string | null>(null);
@@ -12,14 +13,13 @@
   let pending: Record<string, unknown> = {};
 
   const rec = $derived.by(() => { app.tick; return app.openRecordId ? app.store.get(app.openRecordId) ?? null : null; });
-  let stepDraft = $state('');
   let tagsText = $state('');
   let loadedFor = '';
 
   $effect(() => {
     if (rec && !dlg.open) { error = null; dlg.showModal(); }
     if (!rec && dlg?.open) dlg.close();
-    if (rec && loadedFor !== rec.id) { loadedFor = rec.id; tagsText = ((rec.data.tags as string[] | undefined) ?? []).join(', '); stepDraft = ''; loadRepeat(); }
+    if (rec && loadedFor !== rec.id) { loadedFor = rec.id; tagsText = ((rec.data.tags as string[] | undefined) ?? []).join(', '); loadRepeat(); }
   });
 
   /** Edits save automatically a moment after you stop typing, and immediately when you leave the field or close. */
@@ -90,22 +90,6 @@
   function saveTags() {
     change({ tags: tagsText.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean) }, true);
   }
-  function addStep() {
-    if (!rec || !stepDraft.trim()) return;
-    flush();
-    app.store.update(rec.id, { steps: [...((rec.data.steps as { text: string; done: boolean }[] | undefined) ?? []), { text: stepDraft.trim(), done: false }] });
-    stepDraft = '';
-  }
-  function toggleStep(i: number) {
-    if (!rec) return;
-    const steps = [...(rec.data.steps as { text: string; done: boolean }[])];
-    steps[i] = { ...steps[i]!, done: !steps[i]!.done };
-    app.store.update(rec.id, { steps });
-  }
-  function removeStep(i: number) {
-    if (!rec) return;
-    app.store.update(rec.id, { steps: (rec.data.steps as unknown[]).filter((_, j) => j !== i) });
-  }
   const SHELF_LABEL: Record<string, string> = { holds: 'Today holds', like: 'I’d like to', wait: 'Can wait', forward: 'Looking forward to' };
   const TIER_LABEL: Record<string, string> = { recovery: 'Shown on every day, even Recovery days', normal: 'Shown on Normal and High-energy days', high: 'Shown on High-energy days only' };
 </script>
@@ -161,20 +145,7 @@
           {#if rFreq !== 'none'}<p class="muted small">When you tick it, the next one appears on its day. Nothing piles up if you are late.</p>{/if}
           <div class="row"><button class="btn" onclick={toEvent}>Turn into an event</button></div>
         </fieldset>
-        <fieldset>
-          <legend>Steps</legend>
-          {#each (rec.data.steps as { text: string; done: boolean }[] | undefined) ?? [] as s, i}
-            <div class="step">
-              <label class="chk"><input type="checkbox" checked={s.done} onchange={() => toggleStep(i)} /> <span class:done={s.done}>{s.text}</span></label>
-              <button class="linkbtn" aria-label={`Remove step ${s.text}`} onclick={() => removeStep(i)}>Remove</button>
-            </div>
-          {/each}
-          <form class="addstep" onsubmit={(e) => { e.preventDefault(); addStep(); }}>
-            <label class="sr" for="t-step">New step</label>
-            <input id="t-step" type="text" placeholder="Add a small step" bind:value={stepDraft} />
-            <button class="btn" type="submit">Add</button>
-          </form>
-        </fieldset>
+        <TaskSteps id={rec.id} />
         <label for="t-notes">Notes</label>
         <textarea id="t-notes" rows="3" value={String(rec.data.notes ?? '')} oninput={(e) => change({ notes: e.currentTarget.value })} onblur={flush}></textarea>
       {:else if rec.type === 'note'}
@@ -208,11 +179,6 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.8rem; }
   fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 1rem; display: grid; gap: 0.3rem; }
   legend { padding: 0 0.4rem; font-weight: 500; }
-  .step { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
-  .chk { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 400; }
-  .chk input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
-  .done { text-decoration: line-through; color: var(--muted); }
-  .addstep { display: flex; gap: 0.5rem; }
   .err { color: var(--link); font-weight: 600; }
   .small { font-size: 0.85rem; }
   .soft { background: var(--soft); }

@@ -1785,3 +1785,116 @@ test('planner: on a tablet the whole week fits without sideways scrolling', asyn
   const fits = await page.locator('.scroller').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(fits).toBeLessThanOrEqual(0);
 });
+
+// ---------------- Breaking a task into steps ----------------
+async function openTaskFromInbox(page: Page, title: string) {
+  await page.goto('/#planner/day');
+  await page.getByRole('button', { name: title, exact: true }).click();
+  return page.getByRole('dialog');
+}
+
+test('steps: break a task down by pasting an answer; sizes, shopping list, repeats and reload', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await seed(page, [{ id: 't1', type: 'task', data: { title: 'Desk makeover' } }]);
+  const dlg = await openTaskFromInbox(page, 'Desk makeover');
+  await dlg.getByText('Break it down with Claude').click();
+  await dlg.getByLabel('Anything Claude should know? (optional)').fill('I rent, nothing permanent');
+  const prompt = dlg.locator('#bd-prompt');
+  await expect(prompt).toHaveValue(/"Desk makeover"/);
+  await expect(prompt).toHaveValue(/Some context: I rent, nothing permanent/);
+  await dlg.getByRole('button', { name: 'Copy this prompt' }).click();
+  await expect(page.getByText('Prompt copied')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Step | size | energy | type');
+
+  await dlg.locator('#bd-paste').fill('# Plan\n1. Clear the desk | quick | low | do\n- Buy sandpaper | short | low | buy\n- Buy varnish | short | low | buy\nLet it dry overnight | long | low | wait\nPaint the top');
+  await expect(dlg.getByTestId('bd-found')).toContainText('Found 5 steps, 2 to buy, 1 to wait for');
+  await expect(dlg.getByTestId('bd-found')).toContainText('1 line ignored');
+  await dlg.getByRole('button', { name: 'Add these steps' }).click();
+  await expect(dlg.getByLabel('Size of step Clear the desk')).toHaveValue('quick');
+  await expect(dlg.getByLabel('Size of step Paint the top')).toHaveValue('');
+  // 10 + 25 + 25 = 60 min of work; the unsized one is said, not guessed; waiting is not work
+  await expect(dlg.getByTestId('steps-summary')).toHaveText(/5 steps left · about 1 h of work · 1 without a size · 1 to wait for/);
+  await dlg.getByLabel('Size of step Paint the top').selectOption('medium');
+  await expect(dlg.getByTestId('steps-summary')).toHaveText(/about 1 h 45 of work/);
+  await expect(dlg.getByLabel('Size of step Let it dry overnight')).toHaveCount(0); // a wait has no size
+
+  // pasting the same answer again adds nothing
+  await dlg.locator('#bd-paste').fill('Buy varnish | short | low | buy');
+  await dlg.getByRole('button', { name: 'Add these steps' }).click();
+  await expect(dlg.getByText('Every one of those steps is already in the list.')).toBeVisible();
+
+  // the shopping list
+  await dlg.getByText('Things to buy (2)').click();
+  await expect(dlg.locator('.buy li')).toHaveText(['Buy sandpaper', 'Buy varnish']);
+  await dlg.getByRole('button', { name: 'Copy the list' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Buy sandpaper\nBuy varnish');
+
+  // ticking a step takes it out of what is left
+  await dlg.getByRole('checkbox').first().check();
+  await expect(dlg.getByTestId('steps-summary')).toHaveText(/4 steps left · about 1 h 35 of work/);
+
+  // saved on this device: close, reload, reopen
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.reload();
+  const again = await openTaskFromInbox(page, 'Desk makeover');
+  await expect(again.getByLabel('Size of step Paint the top')).toHaveValue('medium');
+  await expect(again.getByTestId('steps-summary')).toHaveText(/4 steps left/);
+});
+
+test('steps: templates are saved, reused without repeats, and deleted into the recycle bin', async ({ page }) => {
+  await open(page);
+  await seed(page, [
+    { id: 't1', type: 'task', data: { title: 'Redo the shelf', steps: [{ text: 'Sand it', done: true, size: 'medium', kind: 'do' }, { text: 'Buy wax', done: false, size: 'quick', kind: 'buy' }] } },
+    { id: 't2', type: 'task', data: { title: 'Redo the chair' } }
+  ]);
+  let dlg = await openTaskFromInbox(page, 'Redo the shelf');
+  await dlg.getByText('Templates', { exact: true }).click();
+  await expect(dlg.getByText('No templates yet.')).toBeVisible();
+  await dlg.getByLabel('Template name').fill('Redo furniture');
+  await dlg.getByRole('button', { name: 'Save these steps as a template' }).click();
+  await expect(page.getByText('Saved “Redo furniture” as a template')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+
+  dlg = await openTaskFromInbox(page, 'Redo the chair');
+  await dlg.getByText(/^Templates/).click();
+  await dlg.getByRole('button', { name: 'Add the steps of Redo furniture' }).click();
+  await expect(dlg.getByLabel('Size of step Sand it')).toHaveValue('medium');
+  await expect(dlg.getByLabel('Size of step Buy wax')).toHaveValue('quick');
+  // the template's steps arrive unticked
+  await expect(dlg.getByRole('checkbox').first()).not.toBeChecked();
+  await dlg.getByRole('button', { name: 'Add the steps of Redo furniture' }).click();
+  await expect(dlg.getByText('Every step of that template is already here.')).toBeVisible();
+  await expect(dlg.getByRole('checkbox')).toHaveCount(2);
+
+  await dlg.getByRole('button', { name: 'Delete template Redo furniture' }).click();
+  await dlg.getByRole('button', { name: 'Keep' }).click(); // asked first, and keeping it changes nothing
+  await expect(dlg.getByRole('button', { name: 'Add the steps of Redo furniture' })).toBeVisible();
+  await dlg.getByRole('button', { name: 'Delete template Redo furniture' }).click();
+  await dlg.getByRole('button', { name: 'Yes, delete template Redo furniture' }).click();
+  await expect(dlg.getByText('No templates yet.')).toBeVisible();
+  await expect(page.getByText('Restore it from Settings, Data.')).toBeVisible();
+  // it went to the recycle bin, not away
+  await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await expect(page.getByText('Redo furniture').first()).toBeVisible();
+});
+
+test('steps: a long step and a long answer never scroll the page sideways; old steps still work', async ({ page }) => {
+  await open(page);
+  const long = 'Choose a really long-winded name for the thing '.repeat(5).trim();
+  await seed(page, [{ id: 't1', type: 'task', data: { title: 'Old-style task ' + 'x'.repeat(60), steps: [{ text: long, done: false }, { text: 'plain old step', done: true }] } }]);
+  for (const [w, h] of [[390, 800], [820, 1000], [1280, 800]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    const dlg = await openTaskFromInbox(page, 'Old-style task ' + 'x'.repeat(60));
+    await dlg.getByText('Break it down with Claude').click();
+    await dlg.locator('#bd-paste').fill(Array.from({ length: 12 }, (_, i) => `${long} ${i} | medium | high | find out`).join('\n'));
+    await expect(dlg.getByTestId('bd-found')).toContainText('Found 12 steps');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, `no sideways scroll at ${w}px`).toBeLessThanOrEqual(0);
+    const dw = await dlg.evaluate((d) => d.scrollWidth - d.clientWidth);
+    expect(dw, `dialog fits at ${w}px`).toBeLessThanOrEqual(0);
+    await dlg.getByRole('button', { name: 'Done', exact: true }).click();
+  }
+});

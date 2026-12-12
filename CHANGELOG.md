@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+First of five steps towards planning around tasks and time (agreed with you: copy-and-paste breakdown, sizes with learned minutes, a countdown timer, events demoted in favour of tasks). This one is only the steps. Nothing is scheduled or timed yet.
+
+- **Steps have a size.** In a task's window, each step can be Quick (10 min), Short (25), Medium (45) or Long (90). **These minutes are starting guesses**, not facts about you: a later step will replace them with your own usual times. Steps without a size are said, not guessed ("2 without a size"). The summary line shows what is left: "5 steps left · about 1 h 35 of work · 1 to wait for". Old steps keep working unchanged.
+- **Break it down with Claude.** Press it in a task's window, optionally add a line of context, copy the prompt it builds, paste it into Claude yourself, then paste the answer back. **Nothing is sent from Inès**, and the prompt contains only the task's title and the line you typed. The paste-back reader accepts the format the prompt asks for (`Step | size | energy | type`), but also plain lists, bullets, numbering, checkboxes and markdown tables; it ignores headings and code fences, shortens anything over 300 characters, never adds a step that is already there, and stops at 50 steps per task. It tells you what it found before you add anything.
+- **Buying and waiting.** A step can be a purchase ("Buy"), research ("Find out") or time that has to pass ("Wait": drying, delivery). Waiting is never counted as work and has no size. Purchases gather under **Things to buy**, with a Copy button.
+- **Templates.** Save a task's steps as a template ("Redo a piece of furniture") and add them to any other task. Templates start empty: nothing is pre-written. Deleting one asks first and moves it to the recycle bin.
+- Energy for each step (low, medium, high) is read from the paste and kept, but not shown yet; it will be used when steps are fitted into your week.
+- Not in this step: splitting a step into smaller ones from the list (ask Claude again with the step as the task), scheduling steps, the timer, and learned minutes.
 ## 0.3.6
 
 Direction agreed with you: **Google owns the events, Inès owns the day.** This is the first half (the second half, time blocks sent to Google, waits for your decision on one permission).
