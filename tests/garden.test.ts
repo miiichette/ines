@@ -132,3 +132,51 @@ describe('the three record types', () => {
     expect(() => validate('intention', { text: '', from: '2026-12-12' })).toThrow(ValidationError);
   });
 });
+
+// ---- seeds (0.5.1) ----
+import { NEXT_STAGE, STAGES, linkedSteps, seedsByStage, stageOf } from '../src/lib/core/garden';
+import { seedSchema } from '../src/lib/core/schemas';
+
+describe('seeds', () => {
+  const seed = (id: string, stage: string | undefined, at: string) => ({ id, created_at: at, data: { stage } });
+
+  it('groups seeds by stage, newest first, and keeps an unknown stage as a plain seed', () => {
+    const g = seedsByStage([seed('a', 'seed', '2026-01-01'), seed('b', 'seed', '2026-03-01'), seed('c', 'bloom', '2026-02-01'), seed('d', 'nonsense', '2026-04-01'), seed('e', undefined, '2026-05-01')]);
+    expect(g.seed.map((s) => s.id)).toEqual(['e', 'd', 'b', 'a']);
+    expect(g.bloom.map((s) => s.id)).toEqual(['c']);
+    expect(g.sprouting).toEqual([]);
+    expect(stageOf({ data: { stage: 'resting' } })).toBe('resting');
+  });
+
+  it('every stage has a gentle next move, and resting can wake up again', () => {
+    for (const s of STAGES) expect(STAGES).toContain(NEXT_STAGE[s].to);
+    expect(NEXT_STAGE.resting.to).toBe('seed');
+    expect(NEXT_STAGE.seed.to).toBe('sprouting');
+  });
+
+  it('lists the first steps of a seed oldest first and skips deleted or missing tasks', () => {
+    const tasks: Record<string, { id: string; deleted_at?: string | null }> = { t1: { id: 't1' }, t2: { id: 't2', deleted_at: '2026-01-01' }, t3: { id: 't3' } };
+    const links = [
+      { created_at: '2026-02-02', data: { from: 's1', to: 't3', rel: 'seed-step' } },
+      { created_at: '2026-02-01', data: { from: 's1', to: 't1', rel: 'seed-step' } },
+      { created_at: '2026-02-03', data: { from: 's1', to: 't2', rel: 'seed-step' } },
+      { created_at: '2026-02-04', data: { from: 's1', to: 'gone', rel: 'seed-step' } },
+      { created_at: '2026-02-05', data: { from: 's1', to: 't1', rel: 'seed-step' } },
+      { created_at: '2026-02-06', data: { from: 's2', to: 't1', rel: 'seed-step' } },
+      { created_at: '2026-02-07', data: { from: 's1', to: 't3', rel: 'other' } }
+    ];
+    expect(linkedSteps('s1', links, (id) => tasks[id]).map((t) => t.id)).toEqual(['t1', 't3']);
+    expect(linkedSteps('nope', links, (id) => tasks[id])).toEqual([]);
+  });
+
+  it('validates a seed: a name is required, the stage defaults to seed, unknown fields are kept', () => {
+    expect(seedSchema.safeParse({ title: '   ' }).success).toBe(false);
+    expect(seedSchema.safeParse({ title: 'x'.repeat(201) }).success).toBe(false);
+    const ok = seedSchema.parse({ title: ' A reading corner ', extra: 1 }) as Record<string, unknown>;
+    expect(ok.title).toBe('A reading corner');
+    expect(ok.stage).toBe('seed');
+    expect(ok.why).toBe('');
+    expect(ok.extra).toBe(1);
+    expect(seedSchema.safeParse({ title: 'x', stage: 'wilted' }).success).toBe(false);
+  });
+});

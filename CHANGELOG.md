@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+**The Private Garden, part 2: seeds.** Things you want in your life, from small to big. Nothing is overdue, nothing is scored and nothing is deleted by itself.
+
+- **A board of four stages:** Seed (just an idea), Sprouting (you have taken a first step), In bloom (you have it, or you did it) and Resting (let go of, for now or for good). A seed can rest for a year and wake up, or rest for good.
+- **You move a seed yourself.** Each card has one gentle forward button (Water it, It bloomed, Let it rest, Wake it up), with an undo. **Edit** lets you rename it, change why it matters, or choose any stage directly. A seed always keeps a name.
+- **Plant a first step.** This makes an ordinary task, linked to the seed, in one undoable action. It is the same task in your Planner and on Today, so ticking it there shows on the seed too. **Ticking a step never moves a seed by itself.** The seed only says "A first step is done. Water it, if it feels true."
+- **Deleting a seed** asks first, goes to the recycle bin and can be undone. Its first steps stay in your tasks.
+- **Search.** Seeds appear in Ctrl/Cmd+K only if you allowed the Garden in search (the same switch as for good things). "Garden: seeds" is in the command palette.
+- **Not built:** seeds are not shown on Today, and a seed has no dates or deadlines.
+- **Coming next:** letters to your future self (0.5.2) and a page for looking back (0.5.3).
 ## 0.5.0
 
 **The Private Garden, first part.** A quiet place for a page each day, small good things and intentions. Nothing is scored, counted or graded, and nothing is sent anywhere.

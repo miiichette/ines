@@ -290,6 +290,16 @@ export const intentionSchema = z
   .object({ text: z.string().trim().min(1).max(300), span: z.enum(['day', 'week', 'season']).default('day'), from: isoDate })
   .loose();
 
+/** Something she wants to grow in her life. The stage is hers to set; first steps are ordinary tasks linked to it. */
+export const seedSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    why: z.string().max(2000).default(''),
+    stage: z.enum(['seed', 'sprouting', 'bloom', 'resting']).default('seed'),
+    moved: isoDate.optional()
+  })
+  .loose();
+
 export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
 
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
@@ -361,6 +371,7 @@ const registry: Record<string, z.ZodType> = {
   journal: journalSchema,
   goodthing: goodthingSchema,
   intention: intentionSchema,
+  seed: seedSchema,
   link: linkSchema,
   pref: prefSchema
 };

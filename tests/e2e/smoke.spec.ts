@@ -2937,7 +2937,9 @@ test('garden: the door on Today opens it, the nav and palette reach it, and noth
   await seed(page, [
     { id: 'j1', type: 'journal', data: { day: shiftDay(t, -1), text: long, hide_search: true, mood: 'okay' } },
     { id: 'g1', type: 'goodthing', data: { day: t, text: long } },
-    { id: 'i1', type: 'intention', data: { text: long, span: 'day', from: t } }
+    { id: 'i1', type: 'intention', data: { text: long, span: 'day', from: t } },
+    { id: 'sd1', type: 'seed', data: { title: long.slice(0, 190), why: long, stage: 'sprouting' } },
+    { id: 'sd2', type: 'seed', data: { title: 'A seed that rests', stage: 'resting' } }
   ]);
   await page.goto('/#today');
   await page.getByRole('button', { name: /Private Garden/ }).click();
@@ -2950,10 +2952,107 @@ test('garden: the door on Today opens it, the nav and palette reach it, and noth
   await page.keyboard.press('Escape');
   for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]] as const) {
     await page.setViewportSize({ width: w, height: h });
-    for (const hash of ['garden', 'garden/page', `garden/page/${shiftDay(t, -1)}`, 'garden/good']) {
+    for (const hash of ['garden', 'garden/page', `garden/page/${shiftDay(t, -1)}`, 'garden/good', 'garden/seeds']) {
       await page.goto(`/#${hash}`);
       await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Garden' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${w} on ${hash}`).toBeLessThanOrEqual(1);
     }
   }
+});
+
+
+// ---- seeds (0.5.1) ----
+test('seeds: plant, move on, edit, plant a first step that is a real task, tick it, and delete; seeds stay out of search until allowed', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#garden/seeds');
+  await expect(page.getByRole('heading', { level: 1, name: 'Seeds' })).toBeVisible();
+  await expect(page.getByText('Nothing here, and that is fine.')).toHaveCount(4);
+  // planting needs a few words
+  await page.getByRole('button', { name: 'Plant it' }).click();
+  await expect(page.getByText('Write a few words for the seed first.')).toBeVisible();
+  await page.getByLabel('A new seed').fill('A reading corner by the window');
+  await page.getByLabel('Why it matters (optional)').fill('A place that is mine to sit in.');
+  await page.getByRole('button', { name: 'Plant it' }).click();
+  const board = page.getByTestId('seed-board');
+  const seedCol = board.getByRole('region', { name: /^Seed/ });
+  await expect(seedCol.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  await expect(page.getByLabel('A new seed')).toHaveValue('');
+  // a first step is an ordinary task, linked to the seed
+  await page.getByRole('button', { name: 'Plant a first step for A reading corner by the window' }).click();
+  await page.getByRole('button', { name: 'Add as a task' }).click(); // empty: asks
+  await expect(page.getByText('Write the first step first.')).toBeVisible();
+  await page.getByLabel('A first step, as small as you like').fill('Measure the corner');
+  await page.getByRole('button', { name: 'Add as a task' }).click();
+  const card = page.getByRole('article', { name: 'Seed: A reading corner by the window' });
+  await expect(card.getByRole('button', { name: 'Measure the corner' })).toBeVisible();
+  // ticking the step shows here, and does not move the seed by itself
+  await card.getByRole('checkbox', { name: 'Done: Measure the corner' }).check();
+  await expect(card.getByText('A first step is done. Water it, if it feels true.')).toBeVisible();
+  await expect(seedCol.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  // she moves it on herself, with an undo
+  await card.getByRole('button', { name: 'Water it: A reading corner by the window' }).click();
+  const sprout = board.getByRole('region', { name: /^Sprouting/ });
+  await expect(sprout.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(seedCol.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  await page.getByRole('article', { name: 'Seed: A reading corner by the window' }).getByRole('button', { name: 'Water it: A reading corner by the window' }).click();
+  // it survives a reload, and the real task and link are in a backup
+  await page.reload();
+  await expect(board.getByRole('region', { name: /^Sprouting/ }).getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  const b = await readBackup(page);
+  const sd = b.records.find((r) => r.type === 'seed');
+  expect(sd?.data.stage).toBe('sprouting');
+  const task = b.records.find((r) => r.type === 'task' && r.data.title === 'Measure the corner');
+  expect(task?.data.room).toBe('garden');
+  expect(task?.data.done_at).toBeTruthy();
+  expect(b.records.filter((r) => r.type === 'link' && r.data.rel === 'seed-step' && r.data.from === sd?.id && r.data.to === task?.id)).toHaveLength(1);
+  // edit: rename, change why, choose a stage directly
+  await page.goto('/#garden/seeds');
+  await page.getByRole('button', { name: 'Edit seed: A reading corner by the window' }).click();
+  await page.getByLabel('Name').fill('A reading nook');
+  await page.getByLabel('Name').blur();
+  await page.getByLabel('Stage').selectOption('bloom');
+  await expect(board.getByRole('region', { name: /^In bloom/ }).getByRole('article', { name: 'Seed: A reading nook' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  // an emptied name is not accepted: the seed keeps its name
+  await page.getByRole('button', { name: 'Edit seed: A reading nook' }).click();
+  await page.getByLabel('Name').fill('   ');
+  await page.getByLabel('Name').blur();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('article', { name: 'Seed: A reading nook' })).toBeVisible();
+  // search: out by default, in when she allows the Garden in search
+  let results = await palette(page, 'nook');
+  await expect(results.getByRole('option', { name: /A reading nook/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.goto('/#garden');
+  await page.getByText('Garden settings').click();
+  await page.getByLabel(/Allow the Garden in search/).check();
+  results = await palette(page, 'nook');
+  await expect(results.getByRole('option', { name: /A reading nook/ })).toBeVisible();
+  await results.getByRole('option', { name: /A reading nook/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Seeds' })).toBeVisible();
+  // delete asks first, leaves the first step in the tasks, and can be undone
+  await page.getByRole('button', { name: 'Edit seed: A reading nook' }).click();
+  await page.getByRole('button', { name: 'Delete this seed…' }).click();
+  await page.getByRole('button', { name: 'Yes, move it to the recycle bin' }).click();
+  await expect(page.getByRole('article', { name: 'Seed: A reading nook' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('article', { name: 'Seed: A reading nook' })).toBeVisible();
+  const b2 = await readBackup(page);
+  expect(b2.records.find((r) => r.type === 'task' && r.data.title === 'Measure the corner')).toBeTruthy();
+});
+
+test('seeds: the Garden landing shows the count, and the page never scrolls sideways with long text', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    { id: 'sa', type: 'seed', data: { title: 'One', stage: 'seed' } },
+    { id: 'sb', type: 'seed', data: { title: 'Two', stage: 'bloom' } },
+    { id: 'sc', type: 'seed', data: { title: 'Three, resting', stage: 'resting' } }
+  ]);
+  await page.goto('/#garden');
+  await expect(page.getByRole('link', { name: /Seeds/ }).getByText('Quiet · 2 seeds')).toBeVisible(); // a resting seed is not counted
+  const results = await palette(page, 'seeds');
+  await expect(results.getByRole('option', { name: /Garden: seeds/ })).toBeVisible();
 });

@@ -4,6 +4,7 @@
   import { dayLong } from '../core/planner';
   import GardenPage from './GardenPage.svelte';
   import GardenGood from './GardenGood.svelte';
+  import GardenSeeds from './GardenSeeds.svelte';
 
   let { sub = '' }: { sub?: string } = $props();
   const parts = $derived(sub.split('/'));
@@ -14,6 +15,7 @@
   const pages = $derived.by(() => { app.tick; return app.store.list('journal') as Rec[]; });
   const goods = $derived.by(() => { app.tick; return app.store.list('goodthing') as Rec[]; });
   const intentions = $derived.by(() => { app.tick; return app.store.list('intention') as Rec[]; });
+  const seedCount = $derived.by(() => { app.tick; return (app.store.list('seed') as Rec[]).filter((s) => s.data.stage !== 'resting').length; });
 
   const today = $derived(pageOfDay(pages as any, app.todayIso) as Rec | null);
   const wroteToday = $derived(!!today && (today.data.text.trim() !== '' || !!today.data.mood));
@@ -35,6 +37,8 @@
   {#key pageDay}<GardenPage day={pageDay} />{/key}
 {:else if view === 'good'}
   <GardenGood />
+{:else if view === 'seeds'}
+  <GardenSeeds />
 {:else}
   <header class="head">
     <p class="eyebrow">Garden</p>
@@ -58,8 +62,13 @@
       <span class="st">{curLine ? `Quiet · “${curLine.data.text.length > 40 ? curLine.data.text.slice(0, 39) + '…' : curLine.data.text}”` : 'Quiet · none set'}</span>
       <span class="muted small">A few words for the day, the week or the season.</span>
     </a>
+    <a class="bed" href="#garden/seeds">
+      <h2>Seeds</h2>
+      <span class="st">{seedCount ? `Quiet · ${seedCount} ${seedCount === 1 ? 'seed' : 'seeds'}` : 'Quiet'}</span>
+      <span class="muted small">Things you want in your life. Rest as long as you like.</span>
+    </a>
   </div>
-  <p class="muted small coming">Coming next: seeds for the things you want in your life, letters to your future self, and a page for looking back.</p>
+  <p class="muted small coming">Coming next: letters to your future self, and a page for looking back.</p>
 
   <details class="card list" data-testid="earlier-pages">
     <summary>{earlier.length ? `Earlier pages (${earlier.length})` : 'Earlier pages'}</summary>

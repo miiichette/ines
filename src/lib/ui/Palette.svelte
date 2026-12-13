@@ -21,6 +21,7 @@
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
+      { id: 'c-seeds', label: 'Garden: seeds', hint: 'Garden', run: () => { location.hash = 'garden/seeds'; } },
       { id: 'c-page', label: 'Garden: write today’s page', hint: 'Garden', run: () => { location.hash = 'garden/page'; } },
       { id: 'c-settings', label: 'Go to Settings', hint: 'Page', run: go('settings') },
       { id: 'c-capture', label: 'Capture something', hint: 'Action', run: () => (app.captureOpen = true) },
@@ -87,6 +88,9 @@
     if (gp.search) {
       for (const g of app.store.list<{ day: string; text: string }>('goodthing')) {
         if (g.data.text.toLowerCase().includes(s)) recs.push({ id: g.id, label: g.data.text, hint: 'Good thing', run: () => { location.hash = 'garden/good'; } });
+      }
+      for (const sd of app.store.list<{ title: string; why?: string }>('seed')) {
+        if ((sd.data.title + ' ' + (sd.data.why ?? '')).toLowerCase().includes(s)) recs.push({ id: sd.id, label: sd.data.title, hint: 'Seed', run: () => { location.hash = 'garden/seeds'; } });
       }
       for (const n of app.store.list<{ text: string }>('intention')) {
         if (n.data.text.toLowerCase().includes(s)) recs.push({ id: n.id, label: n.data.text, hint: 'Intention', run: () => { location.hash = 'garden/good'; } });

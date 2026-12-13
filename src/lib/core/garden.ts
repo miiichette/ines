@@ -92,6 +92,50 @@ export function snippet(text: string, max = 90): string {
   return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}…`;
 }
 
+// ---- seeds: things she wants to grow ----
+export const STAGES = ['seed', 'sprouting', 'bloom', 'resting'] as const;
+export type Stage = (typeof STAGES)[number];
+export const STAGE_LABEL: Record<Stage, string> = { seed: 'Seed', sprouting: 'Sprouting', bloom: 'In bloom', resting: 'Resting' };
+export const STAGE_NOTE: Record<Stage, string> = {
+  seed: 'Just an idea',
+  sprouting: 'You have taken a first step',
+  bloom: 'You have it, or you did it',
+  resting: 'Let go of, for now or for good'
+};
+/** The one gentle forward move on each card. Any stage can also be chosen directly when editing. */
+export const NEXT_STAGE: Record<Stage, { to: Stage; label: string }> = {
+  seed: { to: 'sprouting', label: 'Water it' },
+  sprouting: { to: 'bloom', label: 'It bloomed' },
+  bloom: { to: 'resting', label: 'Let it rest' },
+  resting: { to: 'seed', label: 'Wake it up' }
+};
+export const stageOf = (s: { data: { stage?: string } }): Stage => ((STAGES as readonly string[]).includes(s.data.stage ?? '') ? (s.data.stage as Stage) : 'seed');
+
+/** Seeds grouped by stage, newest first. A seed with an unknown stage counts as a plain seed rather than disappearing. */
+export function seedsByStage<T extends { created_at: string; data: { stage?: string } }>(list: readonly T[]): Record<Stage, T[]> {
+  const out: Record<Stage, T[]> = { seed: [], sprouting: [], bloom: [], resting: [] };
+  for (const s of [...list].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))) out[stageOf(s)].push(s);
+  return out;
+}
+
+/** The tasks planted as first steps of a seed, oldest first. A step that was deleted simply is not listed. */
+export function linkedSteps<T extends { deleted_at?: string | null }>(
+  seedId: string,
+  links: readonly { created_at?: string; data: { from: string; to: string; rel: string } }[],
+  byId: (id: string) => T | undefined
+): T[] {
+  const mine = links.filter((l) => l.data.from === seedId && l.data.rel === 'seed-step').sort((a, b) => ((a.created_at ?? '') < (b.created_at ?? '') ? -1 : 1));
+  const out: T[] = [];
+  const seen = new Set<string>();
+  for (const l of mine) {
+    if (seen.has(l.data.to)) continue;
+    seen.add(l.data.to);
+    const t = byId(l.data.to);
+    if (t && !t.deleted_at) out.push(t);
+  }
+  return out;
+}
+
 export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean }
 export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false };
 
