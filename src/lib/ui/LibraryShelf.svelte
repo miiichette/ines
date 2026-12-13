@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { byline, coverColours, hueOf, kindLabel, kindOf, progressText, statusLabel, statusOf, type MediaRec, type SortKey, type View } from '../core/library';
+  import { byline, coverColours, groupByKind, hueOf, kindLabel, kindOf, kindPlural, progressText, statusLabel, statusOf, type MediaRec, type SortKey, type View } from '../core/library';
   import LibraryCover from './LibraryCover.svelte';
 
   let { items, view, sort, onsort, highlight = '' }: { items: MediaRec[]; view: View; sort: SortKey; onsort: (k: SortKey) => void; highlight?: string } = $props();
 
+  const groups = $derived(groupByKind(items));
   const stars = (n: number | null | undefined) => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
   const name = (m: MediaRec) => `${m.data.title}${m.data.creator?.trim() ? `, ${m.data.creator.trim()}` : ''}`;
   const href = (m: MediaRec) => `#library/item/${m.id}`;
@@ -11,58 +12,65 @@
   const dateFr = (iso?: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 </script>
 
-{#if view === 'shelf'}
-  <ul class="grid shelf" aria-label="Bookshelf">
-    {#each items as m (m.id)}
-      <li class="slot" class:new={highlight === m.id}><a class="bk" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} /></a></li>
-    {/each}
-  </ul>
-{:else if view === 'spines'}
-  <ul class="spines" aria-label="Spines">
-    {#each items as m (m.id)}
-      {@const c = coverColours(m.data.title)}
-      <li class="slot sp" class:new={highlight === m.id}>
-        <a class="spine" href={href(m)} aria-label={name(m)} style="--bg:{c.bg}; --ink:{c.ink}; --edge:{c.edge}; height:{spineHeight(m.data.title)}rem"><span class="st">{m.data.title}</span></a>
-      </li>
-    {/each}
-  </ul>
-{:else if view === 'gallery'}
-  <ul class="grid gallery" aria-label="Covers">
-    {#each items as m (m.id)}
-      <li class="card-li" class:new={highlight === m.id}>
-        <a class="gc" href={href(m)} aria-label={name(m)}>
-          <span class="art"><LibraryCover data={m.data} /></span>
-          <b class="gt">{m.data.title}</b>
-          {#if byline(m)}<span class="muted small gb">{byline(m)}</span>{/if}
-          <span class="muted small gb">{statusLabel(kindOf(m), statusOf(m))}{m.data.rating ? ` · ${stars(m.data.rating)}` : ''}</span>
-        </a>
-      </li>
-    {/each}
-  </ul>
-{:else if view === 'tapes'}
-  <ul class="grid tapes" aria-label="Tapes">
-    {#each items as m (m.id)}
-      <li class="slot" class:new={highlight === m.id}><a class="tp" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} variant="tape" /></a></li>
-    {/each}
-  </ul>
-{:else if view === 'posters'}
-  <ul class="grid posters" aria-label="Posters">
-    {#each items as m (m.id)}
-      <li class="po" class:new={highlight === m.id}><a class="pw" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} variant="poster" /></a></li>
-    {/each}
-  </ul>
-{:else if view === 'list'}
-  <ul class="rows" aria-label="List">
-    {#each items as m (m.id)}
-      <li class="row" class:new={highlight === m.id}>
-        <a class="rl" href={href(m)}>
-          <span class="mini"><LibraryCover data={m.data} variant="mini" /></span>
-          <span class="rt"><b>{m.data.title}</b><span class="muted small">{[kindLabel(kindOf(m)), byline(m)].filter(Boolean).join(' · ')}</span></span>
-          <span class="muted small rs">{statusLabel(kindOf(m), statusOf(m))}{progressText(m) && statusOf(m) === 'doing' ? ` · ${progressText(m)}` : ''}{m.data.rating ? ` · ${stars(m.data.rating)}` : ''}</span>
-        </a>
-      </li>
-    {/each}
-  </ul>
+{#if view !== 'table'}
+  {#each groups as g, i (g.kind)}
+    <section class="group" aria-labelledby={`shelf-h-${i}`}>
+      <h2 class="gh" id={`shelf-h-${i}`}>{kindPlural(g.kind)} <span class="n">{g.items.length}</span></h2>
+      {#if view === 'shelf'}
+        <ul class="grid shelf" aria-label={`${kindPlural(g.kind)}, bookshelf`}>
+          {#each g.items as m (m.id)}
+            <li class="slot" class:new={highlight === m.id}><a class="bk" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} /></a></li>
+          {/each}
+        </ul>
+      {:else if view === 'spines'}
+        <ul class="spines" aria-label={`${kindPlural(g.kind)}, spines`}>
+          {#each g.items as m (m.id)}
+            {@const c = coverColours(m.data.title)}
+            <li class="slot sp" class:new={highlight === m.id}>
+              <a class="spine" href={href(m)} aria-label={name(m)} style="--bg:{c.bg}; --ink:{c.ink}; --edge:{c.edge}; height:{spineHeight(m.data.title)}rem"><span class="st">{m.data.title}</span></a>
+            </li>
+          {/each}
+        </ul>
+      {:else if view === 'gallery'}
+        <ul class="grid gallery" aria-label={`${kindPlural(g.kind)}, covers`}>
+          {#each g.items as m (m.id)}
+            <li class="card-li" class:new={highlight === m.id}>
+              <a class="gc" href={href(m)} aria-label={name(m)}>
+                <span class="art"><LibraryCover data={m.data} /></span>
+                <b class="gt">{m.data.title}</b>
+                {#if byline(m)}<span class="muted small gb">{byline(m)}</span>{/if}
+                <span class="muted small gb">{statusLabel(kindOf(m), statusOf(m))}{m.data.rating ? ` · ${stars(m.data.rating)}` : ''}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {:else if view === 'tapes'}
+        <ul class="grid tapes" aria-label={`${kindPlural(g.kind)}, tapes`}>
+          {#each g.items as m (m.id)}
+            <li class="slot" class:new={highlight === m.id}><a class="tp" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} variant="tape" /></a></li>
+          {/each}
+        </ul>
+      {:else if view === 'posters'}
+        <ul class="grid posters" aria-label={`${kindPlural(g.kind)}, posters`}>
+          {#each g.items as m (m.id)}
+            <li class="po" class:new={highlight === m.id}><a class="pw" href={href(m)} aria-label={name(m)}><LibraryCover data={m.data} variant="poster" /></a></li>
+          {/each}
+        </ul>
+      {:else}
+        <ul class="rows" aria-label={`${kindPlural(g.kind)}, list`}>
+          {#each g.items as m (m.id)}
+            <li class="row" class:new={highlight === m.id}>
+              <a class="rl" href={href(m)}>
+                <span class="mini"><LibraryCover data={m.data} variant="mini" /></span>
+                <span class="rt"><b>{m.data.title}</b>{#if byline(m)}<span class="muted small">{byline(m)}</span>{/if}</span>
+                <span class="muted small rs">{statusLabel(kindOf(m), statusOf(m))}{progressText(m) && statusOf(m) === 'doing' ? ` · ${progressText(m)}` : ''}{m.data.rating ? ` · ${stars(m.data.rating)}` : ''}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/each}
 {:else}
   <table class="tbl">
     <caption class="sr">Everything in the Library</caption>
@@ -80,7 +88,7 @@
     <tbody>
       {#each items as m (m.id)}
         <tr class:new={highlight === m.id}>
-          <th scope="row"><a href={href(m)}>{m.data.title}</a></th>
+          <th scope="row"><a href={href(m)}>{m.data.title}</a><span class="tk muted">{kindLabel(kindOf(m))}</span></th>
           <td class="opt">{kindLabel(kindOf(m))}</td>
           <td class="opt">{m.data.creator ?? ''}</td>
           <td class="opt">{m.data.year ?? ''}</td>
@@ -98,6 +106,10 @@
   a { color: inherit; text-decoration: none; }
   a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 0.3rem; }
   .new { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 0.4rem; }
+  .group + .group { margin-top: 1.6rem; }
+  .gh { font-size: 1.3rem; margin: 0 0 0.7rem; display: flex; align-items: baseline; gap: 0.5rem; }
+  .gh .n { font-family: var(--body); font-size: 0.95rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tk { display: none; font-weight: 400; font-size: 0.85rem; }
   .grid { display: grid; }
   /* a shelf: the books stand on a plank that runs along the whole row */
   .shelf { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); column-gap: 0; row-gap: 1.1rem; }
@@ -130,6 +142,7 @@
   .tbl tbody th { font-weight: 600; }
   .tbl tbody th a { text-decoration: underline; text-underline-offset: 0.2em; }
   .tbl .nw { white-space: nowrap; }
-  @media (max-width: 640px) { .tbl .opt { display: none; } .tbl th, .tbl td { padding: 0.55rem 0.35rem; } .tbl td.nw { font-size: 0.9rem; } }
+  @media (max-width: 640px) { .tbl .opt { display: none; } .tbl .tk { display: block; } .tbl th, .tbl td { padding: 0.55rem 0.35rem; } .tbl td.nw { font-size: 0.9rem; } }
+  @media (min-width: 641px) { .shelf, .tapes { grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); } }
   @media (prefers-reduced-motion: no-preference) { .new { transition: outline-color 0.4s; } }
 </style>

@@ -113,7 +113,7 @@ export function progressText(m: { data: MediaData }): string {
   if (season) bits.push(`S${season}`);
   if (current != null || total != null) {
     const c = current ?? 0;
-    bits.push(total != null && total > 0 ? `${short} ${c} / ${total}` : `${short} ${c}`.trim());
+    bits.push((total != null && total > 0 ? `${short} ${c} / ${total}` : `${short} ${c}`).trim());
   }
   return bits.join(' · ');
 }
@@ -143,6 +143,22 @@ export function bump(m: { data: MediaData }, today: string, by = 1): { patch: Re
     finished = true;
   }
   return { patch, finished };
+}
+
+/** Episodes, chapters and volumes are counted one at a time. Pages are not: she sets the page she is on. */
+export const canTick = (unit: string): boolean => !!unit.trim() && !/^pages?$/i.test(unit.trim());
+
+/** Patch for "I am on page n": the same rules as counting one more (it starts the item, and reaching the end finishes it). */
+export function setProgress(m: { data: MediaData }, today: string, to: number): { patch: Record<string, unknown>; finished: boolean } {
+  return bump(m, today, Math.max(0, Math.floor(to)) - (m.data.current ?? 0));
+}
+
+/** The two progress boxes are named after what is being counted. */
+export function progressLabels(unit: string): { now: string; total: string } {
+  const u = unit.trim().toLowerCase();
+  if (!u) return { now: 'Now', total: 'Of' };
+  const one = unitSingular(u);
+  return { now: `On ${one}`, total: `${capital(u)} in all` };
 }
 
 /** Patch when she changes the status: dates are filled in only when they are empty, and nothing is ever erased. */
@@ -225,6 +241,17 @@ export function kindsInUse(items: MediaRec[]): string[] {
     if (!isBuiltIn(k) && !extra.includes(k)) extra.push(k);
   }
   return [...KINDS, ...extra];
+}
+
+/** One shelf per kind: built-in kinds first, then her own in the order she started using them. Order inside a shelf is kept. */
+export function groupByKind<T extends MediaRec>(items: T[]): { kind: string; items: T[] }[] {
+  const by = new Map<string, T[]>();
+  for (const m of items) {
+    const k = kindOf(m);
+    const list = by.get(k);
+    if (list) list.push(m); else by.set(k, [m]);
+  }
+  return kindsInUse(items).filter((k) => by.has(k)).map((k) => ({ kind: k, items: by.get(k)! }));
 }
 
 /** Comma- or line-separated words into a clean list: trimmed, no empties, no repeats (ignoring case). */

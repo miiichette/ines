@@ -32,6 +32,14 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 input[type='text'], input[type='search'], input[type='date'], input[type='time'], input[type='number'], select, textarea {
   min-height: 44px; padding: 0.55rem 0.8rem; border-radius: 12px; border: 1.5px solid var(--muted); background: var(--page); color: var(--ink); width: 100%;
 }
+/* One arrow for every dropdown, drawn the same way everywhere, so it sits in the middle of the box and at the same distance from the edge. */
+select {
+  -webkit-appearance: none; appearance: none; padding-right: 2.4rem; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.3rem) 50%, calc(100% - 0.95rem) 50%;
+  background-size: 0.36rem 0.36rem, 0.36rem 0.36rem; background-repeat: no-repeat;
+}
+select:disabled { background-image: none; }
 /* Date and time boxes on iPhone Safari have a built-in minimum width and ignore the width of their card unless told not to. */
 input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
 input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; min-height: 1.5em; }

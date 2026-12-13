@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.2
+
+**The Library, shelves first.**
+
+- **One shelf for each kind.** Books, Manga, Anime, Series, Films and your own kinds each get their own shelf with a heading and a count, in every view except the table (which stays one flat list and writes the kind under the title on a phone). Sorting orders each shelf.
+- **Shelves are the first thing you see.** The form no longer sits above them. "Add" is a button in the header and opens a window: pick a kind, type a title, press Enter, and it stays open for the next one with an "Added … Undo" line. Escape, Done or a click outside close it. A link to `#library/add` and "Library: add something" in search open the same window.
+- **Filters are folded away.** Search, View and Sort stay in a row; the kind, the collection and the status chips sit behind one Filters button that shows how many are on. "Nothing matches" has a Clear button.
+- **Currently moved below the shelves.**
+- **Counting follows what is counted.** The "Counting" box is gone from the item page: the unit comes from the kind. The boxes are named after it ("On page", "Pages in all", "On episode", "Episodes in all"). Books get a page number box and no "+1"; episodes, chapters and volumes keep "+1"; a film has nothing to count. Typing a page number starts an unstarted book, and reaching the last page finishes it, as "+1" does.
+- **Cover names stay inside the cover.** The text now scales with the cover and keeps clear of its frame, in every view.
+- **Dropdown arrows.** Every dropdown in the app draws the same arrow, in the middle of the box, the same distance from the edge.
+- **Your data.** Nothing changed.
+
 ## 0.6.1
 
 **Your own covers.** Add a picture to anything in the Library.

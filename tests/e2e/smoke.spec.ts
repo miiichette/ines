@@ -3420,22 +3420,33 @@ test('no screen tells her something is optional', async ({ page }) => {
 // ---------------- the Library ----------------
 const media = (id: string, title: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'media', data: { title, kind: 'book', status: 'want', ...data } });
 const shelf = (page: Page) => page.getByTestId('library-items');
+const addWindow = (page: Page) => page.getByRole('dialog', { name: 'Add to the Library' });
+/** The filters sit behind one button; open them when a test needs the chips or the kind and collection boxes. */
+async function openFilters(page: Page) {
+  const b = page.getByRole('button', { name: /^Filters/ });
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+}
 const overflowX = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('library: the first thing is a form; adding keeps it open, shows the item at once, offers Undo and survives a reload', async ({ page }) => {
+test('library: Add opens a window; adding keeps it open, shows the item at once, offers Undo and survives a reload', async ({ page }) => {
   await morning(page);
   await open(page);
   await page.goto('/#library');
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
   await expect(page.getByText('Nothing here yet.')).toBeVisible();
-  const title = page.getByLabel('Title', { exact: true });
-  await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Anime' }).click();
+  await expect(addWindow(page), 'no form floating on the page').toBeHidden();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const win = addWindow(page);
+  await expect(win).toBeVisible();
+  const title = win.getByLabel('Title', { exact: true });
+  await expect(title, 'typing can start at once').toBeFocused();
+  await win.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Anime' }).click();
   await title.fill('Sample Show');
-  await page.getByLabel('Creator').fill('Some Studio');
-  await page.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Watching' }).click();
+  await win.getByLabel('Creator').fill('Some Studio');
+  await win.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Watching' }).click();
   await title.press('Enter');
-  await expect(page.getByText('Added “Sample Show”')).toBeVisible();
-  await expect(title, 'the form stays open for the next one').toHaveValue('');
+  await expect(win.getByText('Added “Sample Show”')).toBeVisible();
+  await expect(title, 'the window stays open for the next one').toHaveValue('');
   await expect(title).toBeFocused();
   await expect(shelf(page).getByRole('link', { name: 'Sample Show, Some Studio' })).toBeVisible();
   // a second one: the kind she chose is remembered
@@ -3443,40 +3454,51 @@ test('library: the first thing is a form; adding keeps it open, shows the item a
   await title.press('Enter');
   await expect(shelf(page).getByRole('link', { name: 'Second Show' })).toBeVisible();
   // an empty title is refused with a plain message
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('Write the title first.');
-  // Undo takes the last one back
-  await page.getByRole('button', { name: /^Undo/ }).click();
+  await win.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(win.getByRole('alert')).toHaveText('Write the title first.');
+  // Undo takes the last one back, from inside the window
+  await win.getByRole('button', { name: 'Undo' }).click();
   await expect(shelf(page).getByRole('link', { name: 'Second Show' })).toHaveCount(0);
+  await win.getByRole('button', { name: 'Done' }).click();
+  await expect(win).toBeHidden();
+  await expect(page).toHaveURL(/#library$/);
   await page.reload();
   await expect(shelf(page).getByRole('link', { name: 'Sample Show, Some Studio' })).toBeVisible();
-  // once something is on the shelf the form folds away behind "Add"
-  await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0);
+  // Escape and a click outside both close it
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0);
+  await expect(win).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(win).toBeHidden();
+  await expect(page).toHaveURL(/#library$/);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.mouse.click(4, 4);
+  await expect(win).toBeHidden();
   const rec = (await readBackup(page)).records.find((r) => r.type === 'media' && r.data.title === 'Sample Show')!;
   expect(rec.data).toMatchObject({ kind: 'anime', creator: 'Some Studio', status: 'doing', unit: 'episodes', started: parisToday() });
 });
 
-test('library: her own kind of thing becomes a category with a filter', async ({ page }) => {
+test('library: her own kind of thing becomes a category, a shelf of its own and a filter', async ({ page }) => {
   await morning(page);
   await open(page);
   await page.goto('/#library');
-  await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Other' }).click();
-  await page.getByLabel('Title', { exact: true }).fill('A Podcast Episode');
-  await page.getByLabel('Title', { exact: true }).press('Enter');
-  await expect(page.getByRole('alert')).toHaveText('Name the kind first.');
-  await page.getByPlaceholder('Kind, for example podcast').fill('Podcast');
-  await page.getByLabel('Title', { exact: true }).press('Enter');
-  await expect(shelf(page).getByRole('link', { name: 'A Podcast Episode' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Podcast' }), 'the new kind is offered from now on').toBeVisible();
-  await page.getByLabel('Title', { exact: true }).fill('A Book');
-  await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Book' }).click();
-  await page.getByLabel('Title', { exact: true }).press('Enter');
+  const win = addWindow(page);
+  await win.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Other' }).click();
+  await win.getByLabel('Title', { exact: true }).fill('A Podcast Episode');
+  await win.getByLabel('Title', { exact: true }).press('Enter');
+  await expect(win.getByRole('alert')).toHaveText('Name the kind first.');
+  await win.getByPlaceholder('Kind, for example podcast').fill('Podcast');
+  await win.getByLabel('Title', { exact: true }).press('Enter');
+  await expect(shelf(page).getByRole('link', { name: 'A Podcast Episode' })).toBeVisible();
+  await win.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(win.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Podcast' }), 'the new kind is offered from now on').toBeVisible();
+  await win.getByLabel('Title', { exact: true }).fill('A Book');
+  await win.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Book' }).click();
+  await win.getByLabel('Title', { exact: true }).press('Enter');
+  await win.getByRole('button', { name: 'Done' }).click();
+  await expect(shelf(page).getByRole('heading', { level: 2 })).toHaveText([/^Books\s+1$/, /^Podcast\s+1$/]);
+  await openFilters(page);
   await page.getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Podcast' });
   await expect(shelf(page).getByRole('link')).toHaveCount(1);
   await expect(shelf(page).getByRole('link', { name: 'A Podcast Episode' })).toBeVisible();
@@ -3545,16 +3567,19 @@ test('library: the item page saves as she goes — status, stars, review, dates,
   await expect(page.getByLabel('Year')).toHaveValue('1999');
 });
 
-test('library: progress on the item page, with the unit she chooses, and the link is only offered when it is safe', async ({ page }) => {
+test('library: the item page names its boxes after what is counted, offers no unit to pick, and the link is only offered when it is safe', async ({ page }) => {
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'A Long Read', { creator: 'Someone', unit: 'pages', total: 300 })]);
   await page.goto('/#library/item/m1');
-  await page.getByLabel('Now').fill('120');
-  await page.getByLabel('Now').blur();
-  await page.getByRole('button', { name: 'One more page' }).click();
+  await expect(page.getByLabel('Counting'), 'the unit comes from the kind').toHaveCount(0);
+  await expect(page.getByLabel('On page')).toBeVisible();
+  await expect(page.getByLabel('Pages in all')).toHaveValue('300');
+  await expect(page.getByRole('button', { name: /^One more/ }), 'pages are not ticked one by one').toHaveCount(0);
+  await page.getByLabel('On page').fill('120');
+  await page.getByLabel('On page').blur();
   await page.goto('/#library');
-  await expect(page.getByRole('region', { name: 'Currently' }).getByText('p. 121 / 300')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Currently' }).getByText('p. 120 / 300')).toBeVisible();
   await page.goto('/#library/item/m1');
   await page.getByLabel('Link').fill('javascript:alert(1)');
   await page.getByLabel('Link').blur();
@@ -3565,10 +3590,6 @@ test('library: progress on the item page, with the unit she chooses, and the lin
   await expect(a).toHaveAttribute('href', 'https://example.org/book');
   await expect(a).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(a).toHaveAttribute('target', '_blank');
-  // a different unit
-  await page.getByLabel('Counting').fill('volumes');
-  await page.getByLabel('Counting').blur();
-  await expect(page.getByRole('button', { name: 'One more volume' })).toBeVisible();
 });
 
 test('library: all seven views show every item as a link with its name, and the choice is remembered on this device', async ({ page }) => {
@@ -3614,9 +3635,12 @@ test('library: filters, kinds, search and sort; the chips say how many, and noth
   ]);
   await page.goto('/#library');
   const names = async () => (await shelf(page).getByRole('link').allInnerTexts()).length;
+  await expect(page.getByRole('button', { name: /^All 4$/ }), 'the chips are folded away until Filters is pressed').toHaveCount(0);
+  await openFilters(page);
   await expect(page.getByRole('button', { name: /^All 4$/ })).toBeVisible();
   await page.getByRole('button', { name: /^Currently 1$/ }).click();
   await expect(shelf(page).getByRole('link')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Filters 1' }), 'the button says how many filters are on').toBeVisible();
   await page.getByRole('button', { name: /^Favourites/ }).click();
   await expect(shelf(page).getByRole('link', { name: /apple Show/ })).toBeVisible();
   await page.getByRole('button', { name: /^Again/ }).click();
@@ -3631,7 +3655,8 @@ test('library: filters, kinds, search and sort; the chips say how many, and noth
   await page.getByLabel('Search the Library').fill('nothing like it');
   await expect(page.getByText('Nothing matches.')).toBeVisible();
   await page.getByLabel('Search the Library').fill('');
-  await page.getByLabel('View', { exact: true }).selectOption({ label: 'List' });
+  // sorting orders each shelf; the table is one flat list, so it shows the whole order
+  await page.getByLabel('View', { exact: true }).selectOption({ label: 'Table' });
   await page.getByLabel('Sort').selectOption({ label: 'Title' });
   await expect(shelf(page).getByRole('link').first()).toContainText('apple Show');
   await expect(shelf(page).getByRole('link').last()).toContainText('Zebra Book');
@@ -3659,6 +3684,7 @@ test('library: collections — make one, put things on it from either page, filt
   await page.goto('/#library/item/m2');
   await page.getByRole('checkbox', { name: 'Comfort things' }).check();
   await page.goto('/#library');
+  await openFilters(page);
   await page.getByLabel('Collection', { exact: true }).selectOption({ label: 'Comfort things' });
   await expect(shelf(page).getByRole('link')).toHaveCount(2);
   await expect(shelf(page).getByRole('link', { name: /Not Here/ })).toHaveCount(0);
@@ -3674,6 +3700,7 @@ test('library: collections — make one, put things on it from either page, filt
   await box.getByRole('button', { name: 'Yes, move it to the recycle bin' }).click();
   await expect(box).toHaveCount(0);
   await page.goto('/#library');
+  await openFilters(page);
   await expect(page.getByLabel('Collection', { exact: true })).toHaveCount(0);
   await expect(shelf(page).getByRole('link')).toHaveCount(3);
   await page.goto('/#settings');
@@ -3815,8 +3842,9 @@ test('library: no sideways scrolling at phone, tablet and desktop width, in ever
       expect(await overflowX(page), `${v} at ${w}`).toBeLessThanOrEqual(0);
     }
     await page.getByRole('button', { name: 'Add', exact: true }).click();
-    await page.getByLabel('Title', { exact: true }).fill(long + long);
-    expect(await overflowX(page), `add form at ${w}`).toBeLessThanOrEqual(0);
+    await addWindow(page).getByLabel('Title', { exact: true }).fill(long + long);
+    expect(await overflowX(page), `add window at ${w}`).toBeLessThanOrEqual(0);
+    expect(await addWindow(page).evaluate((d) => d.scrollWidth - d.clientWidth), `the add window itself at ${w}`).toBeLessThanOrEqual(0);
     for (const hash of ['library/item/m1', 'library/item/m2', 'library/lists', 'library/year']) {
       await page.goto(`/#${hash}`);
       await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
@@ -3831,7 +3859,8 @@ test('library: touch targets on the item page and the shelf are at least 44 px',
   await page.setViewportSize({ width: 390, height: 844 });
   await seed(page, [media('m1', 'Target Practice', { status: 'doing', unit: 'pages', total: 100 })]);
   await page.goto('/#library');
-  for (const loc of [page.getByRole('button', { name: 'Add', exact: true }), page.getByRole('button', { name: /^One more page/ }), page.getByRole('button', { name: /^Finished:/ }), page.getByRole('button', { name: /^Currently/ })]) {
+  await openFilters(page);
+  for (const loc of [page.getByRole('button', { name: 'Add', exact: true }), page.getByRole('button', { name: /^Filters/ }), page.getByRole('textbox', { name: /^Current page/ }), page.getByRole('button', { name: /^Finished:/ }), page.getByRole('button', { name: /^Currently/ })]) {
     const b = (await loc.first().boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(43);
   }
@@ -3914,4 +3943,203 @@ test('library: a backup with a web address or a script as a cover is refused, an
   await page.goto('/#library');
   await expect(page.getByText('Nothing here yet.')).toBeVisible();
   expect(outside).toEqual([]);
+});
+
+
+// ---- the Library, shelves first (0.6.2) ----
+test('library: the shelves are the first thing, one for each kind, with the Add button in the header and Currently below', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    media('m1', 'Alpha Book'), media('m2', 'Beta Book'),
+    media('m3', 'Gamma Show', { kind: 'anime', status: 'doing', unit: 'episodes', current: 2, total: 10 }),
+    media('m4', 'Delta Film', { kind: 'film' }), media('m5', 'Epsilon Pod', { kind: 'podcast' })
+  ]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#library');
+  await expect(addWindow(page), 'nothing floats above the shelves').toBeHidden();
+  await expect(shelf(page).getByRole('heading', { level: 2 })).toHaveText([/^Books\s+2$/, /^Anime\s+1$/, /^Films\s+1$/, /^Podcast\s+1$/]);
+  await expect(shelf(page).getByRole('region', { name: /^Books/ }).getByRole('link')).toHaveCount(2);
+  await expect(shelf(page).getByRole('region', { name: /^Anime/ }).getByRole('link', { name: /Gamma Show/ })).toBeVisible();
+  await expect(shelf(page).getByRole('region', { name: /^Books/ }).getByRole('link', { name: /Gamma Show/ })).toHaveCount(0);
+  const addBox = (await page.getByRole('button', { name: 'Add', exact: true }).boundingBox())!;
+  const firstShelf = (await shelf(page).getByRole('heading', { level: 2 }).first().boundingBox())!;
+  const now = (await page.getByRole('region', { name: 'Currently' }).boundingBox())!;
+  expect(addBox.y, 'the Add button is up in the header').toBeLessThan(200);
+  expect(firstShelf.y, 'the first shelf starts near the top').toBeLessThan(400);
+  expect(now.y, 'Currently comes after the shelves').toBeGreaterThan(firstShelf.y + 300);
+  // every view keeps the shelves; the table stays one flat list
+  for (const v of ['Bookshelf', 'Spines', 'Covers', 'Tapes', 'Posters', 'List']) {
+    await page.getByLabel('View', { exact: true }).selectOption({ label: v });
+    await expect(shelf(page).getByRole('heading', { level: 2 }), v).toHaveCount(4);
+    await expect(shelf(page).getByRole('link'), v).toHaveCount(5);
+  }
+  await page.getByLabel('View', { exact: true }).selectOption({ label: 'Table' });
+  await expect(shelf(page).getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(shelf(page).getByRole('link')).toHaveCount(5);
+  // on a phone the table drops its Kind column, so the kind is written under the title
+  await page.setViewportSize({ width: 390, height: 844 });
+  const row = shelf(page).getByRole('row').filter({ hasText: 'Gamma Show' });
+  await expect(row.locator('.tk')).toBeVisible();
+  await expect(row.locator('.tk')).toHaveText('Anime');
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
+});
+
+test('library: the Add window opens from a link, from search, and closes back to the shelves', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [media('m1', 'Alpha Book')]);
+  await page.goto('/#library/add');
+  await expect(addWindow(page)).toBeVisible();
+  await expect(addWindow(page).getByLabel('Title', { exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(addWindow(page)).toBeHidden();
+  await expect(page).toHaveURL(/#library$/);
+  await page.goto('/#today');
+  const res = await palette(page, 'Library: add something');
+  await res.first().click();
+  await expect(page.getByRole('dialog', { name: 'Search and commands' })).toBeHidden();
+  await expect(addWindow(page)).toBeVisible();
+  await addWindow(page).getByRole('button', { name: 'Done' }).click();
+  await expect(shelf(page).getByRole('link', { name: /Alpha Book/ })).toBeVisible();
+});
+
+test('library: an empty Library says so in one line and keeps its Add button', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#library');
+  await expect(page.getByText('Nothing here yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Filters/ })).toHaveCount(0);
+});
+
+test('library: counting follows what is counted — a page number for books, +1 for episodes and chapters, nothing for a film', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    media('m1', 'Paged Book', { status: 'doing', unit: 'pages', current: 212, total: 559 }),
+    media('m2', 'Chaptered Manga', { kind: 'manga', status: 'doing', unit: 'chapters', current: 61 }),
+    media('m3', 'Episodic Show', { kind: 'anime', status: 'doing', unit: 'episodes', season: 1, current: 14, total: 28 }),
+    media('m4', 'Plain Film', { kind: 'film', status: 'doing' })
+  ]);
+  await page.goto('/#library');
+  const strip = page.getByRole('region', { name: 'Currently' });
+  await expect(strip.getByRole('button', { name: /^One more page/ }), 'no +1 for pages').toHaveCount(0);
+  await expect(strip.getByRole('button', { name: 'One more chapter: Chaptered Manga' })).toBeVisible();
+  await expect(strip.getByRole('button', { name: 'One more episode: Episodic Show' })).toBeVisible();
+  await expect(strip.getByRole('button', { name: /^One more/ })).toHaveCount(2);
+  const pg = strip.getByRole('textbox', { name: 'Current page: Paged Book' });
+  await expect(pg).toHaveValue('212');
+  await pg.fill('300');
+  await pg.blur();
+  await expect(strip.getByText('p. 300 / 559')).toBeVisible();
+  await pg.fill('not a number');
+  await pg.blur();
+  await expect(pg, 'something that is not a number leaves the page as it was').toHaveValue('300');
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(strip.getByText('p. 212 / 559')).toBeVisible();
+  await pg.fill('9999');
+  await pg.blur();
+  await expect(page.getByText('Finished “Paged Book”')).toBeVisible();
+  await expect(strip.getByText('Paged Book')).toHaveCount(0);
+  const book = (await readBackup(page)).records.find((r) => r.id === 'm1')!;
+  expect(book.data).toMatchObject({ status: 'done', current: 559, finished: parisToday() });
+  // the item pages
+  await page.goto('/#library/item/m3');
+  await expect(page.getByLabel('Counting')).toHaveCount(0);
+  await expect(page.getByLabel('On episode')).toHaveValue('14');
+  await expect(page.getByLabel('Episodes in all')).toHaveValue('28');
+  await expect(page.getByLabel('Season')).toHaveValue('1');
+  await expect(page.getByRole('button', { name: 'One more episode' })).toBeVisible();
+  await page.goto('/#library/item/m4');
+  await expect(page.getByRole('region', { name: 'Progress' }), 'a film has nothing to count').toHaveCount(0);
+  // changing the kind changes what is counted
+  await page.goto('/#library/item/m2');
+  await expect(page.getByLabel('On chapter')).toHaveValue('61');
+  await page.getByLabel('Kind', { exact: true }).fill('Anime');
+  await page.getByLabel('Kind', { exact: true }).blur();
+  await expect(page.getByLabel('On episode')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One more episode' })).toBeVisible();
+});
+
+test('library: the Filters button folds sorting aside, shows how many are on, and Clear undoes them all', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [media('m1', 'Alpha Book', { status: 'done' }), media('m2', 'Beta Show', { kind: 'anime', status: 'doing' })]);
+  await page.goto('/#library');
+  const btn = page.getByRole('button', { name: /^Filters/ });
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('group', { name: 'Filter' })).toHaveCount(0);
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('combobox', { name: 'Kind' }).selectOption({ label: 'Anime' });
+  await page.getByRole('button', { name: /^Currently/ }).click();
+  await expect(page.getByRole('button', { name: 'Filters 2' })).toBeVisible();
+  await btn.click();
+  await expect(page.getByRole('group', { name: 'Filter' }), 'closing keeps the filters on').toHaveCount(0);
+  await expect(shelf(page).getByRole('link')).toHaveCount(1);
+  await page.getByLabel('Search the Library').fill('zzz');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(shelf(page).getByRole('link')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Search the Library')).toHaveValue('');
+});
+
+test('library: names on covers stay inside the cover and inside its frame, in every view and at every width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const long = 'A title that just keeps going and going without ever stopping for breath or for a comma in sight';
+  const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis';
+  await seed(page, [
+    media('m1', long, { creator: 'An author with a name that is also rather too long to fit anywhere sensible' }),
+    media('m2', word, { kind: 'anime', creator: word }),
+    media('m3', 'Hi', { kind: 'film' }),
+    media('m4', word + ' ' + word + ' ' + long, { kind: 'manga' })
+  ]);
+  for (const w of [390, 820, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto('/#library');
+    for (const v of ['Bookshelf', 'Covers', 'Tapes', 'Posters']) {
+      await page.getByLabel('View', { exact: true }).selectOption({ label: v });
+      const bad = await page.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const out: string[] = [];
+        for (const c of document.querySelectorAll('.cover')) {
+          if (c.classList.contains('mini')) continue;
+          const cr = c.getBoundingClientRect();
+          if (!cr.width) continue;
+          const plain = c.classList.contains('plain');
+          const L = cr.left + (plain ? 0.6 * rem : 0), R = cr.right - (plain ? 0.35 * rem : 0);
+          const T = cr.top + (plain ? 0.35 * rem : 0), B = cr.bottom - (plain ? 0.35 * rem : 0);
+          for (const el of c.querySelectorAll('.t, .by')) {
+            const r = el.getBoundingClientRect();
+            if (r.left < L - 0.5 || r.right > R + 0.5 || r.top < T - 0.5 || r.bottom > B + 0.5) {
+              out.push(`${(el.textContent ?? '').slice(0, 24)} [${Math.round(r.left - L)}, ${Math.round(R - r.right)}, ${Math.round(r.top - T)}, ${Math.round(B - r.bottom)}]`);
+            }
+          }
+        }
+        return out;
+      });
+      expect(bad, `${v} at ${w}`).toEqual([]);
+    }
+  }
+});
+
+test('library: every dropdown draws the same arrow, in the middle of the box, away from the edge', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [media('m1', 'Alpha Book')]);
+  await page.goto('/#library');
+  for (const id of ['lib-view', 'lib-sort']) {
+    const s = await page.locator(`#${id}`).evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { appearance: c.appearance, image: c.backgroundImage, pos: c.backgroundPosition, pr: parseFloat(c.paddingRight) };
+    });
+    expect(s.appearance, id).toBe('none');
+    expect(s.image, id).toContain('gradient');
+    expect(s.pos, id).toContain('50%');
+    expect(s.pr, id).toBeGreaterThanOrEqual(32);
+  }
 });

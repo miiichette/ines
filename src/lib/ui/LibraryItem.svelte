@@ -1,8 +1,8 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import {
-    IN_LIST, STATUSES, bump, defaultUnit, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, normKind, parseCount, parseList, progressText, statusLabel,
-    statusOf, statusPatch, unitOf, unitSingular, kindOf, type MediaRec, type Status
+    IN_LIST, STATUSES, bump, canTick, defaultUnit, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, normKind, parseCount, parseList, progressLabels, progressText, statusLabel,
+    setProgress, statusOf, statusPatch, unitOf, unitSingular, kindOf, type MediaRec, type Status
   } from '../core/library';
   import { safeUrl } from '../core/writing';
   import { CoverError, shrinkCover } from '../core/image';
@@ -15,6 +15,9 @@
   const d = $derived(rec?.data ?? ({} as Record<string, any>));
   const kind = $derived(rec ? kindOf(rec) : 'book');
   const unit = $derived(rec ? unitOf(rec) : '');
+  const labels = $derived(progressLabels(unit));
+  // the block is there when something is counted, or when numbers are already kept
+  const counts = $derived(!!unit || d.current != null || d.total != null || d.season != null);
   const allMedia = $derived.by(() => { app.tick; return app.store.list('media') as unknown as Rec[]; });
   const quotes = $derived.by(() => { app.tick; return (app.store.list('quote') as any[]).filter((q) => q.data.media === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); });
   const lists = $derived.by(() => { app.tick; return (app.store.list('medialist') as any[]).sort((a, b) => (a.data.name.toLowerCase() < b.data.name.toLowerCase() ? -1 : 1)); });
@@ -54,6 +57,8 @@
       const el = e.currentTarget as HTMLInputElement;
       const n = parseCount(el.value, max);
       if (el.value.trim() !== '' && n === null) { el.value = d[field] ?? ''; return; }
+      // saying which page she is on starts the book, and reaching the end finishes it, the same as counting one more
+      if (field === 'current' && n !== null && rec) { const r = setProgress(rec, app.todayIso, n); set(r.patch); el.value = String(r.patch.current); return; }
       set({ [field]: n });
       el.value = n === null ? '' : String(n);
     };
@@ -194,17 +199,18 @@
         <div class="f"><label for="li-where">Where</label><input id="li-where" type="text" maxlength="200" value={d.where ?? ''} onchange={text('where', 200)} /></div>
       </div>
 
-      <section class="card prog" aria-label="Progress">
-        <div class="grid">
-          <div class="f"><label for="li-unit">Counting</label><input id="li-unit" type="text" maxlength="30" list="li-units" value={unit} onchange={text('unit', 30)} /><datalist id="li-units"><option value="pages"></option><option value="chapters"></option><option value="volumes"></option><option value="episodes"></option></datalist></div>
-          {#if kind === 'anime' || kind === 'tv' || d.season}
-            <div class="f"><label for="li-season">Season</label><input id="li-season" type="text" inputmode="numeric" maxlength="4" value={d.season ?? ''} onchange={setCount('season', 1000)} /></div>
-          {/if}
-          <div class="f"><label for="li-cur">Now</label><input id="li-cur" type="text" inputmode="numeric" maxlength="7" value={d.current ?? ''} onchange={setCount('current', 1000000)} /></div>
-          <div class="f"><label for="li-tot">Of</label><input id="li-tot" type="text" inputmode="numeric" maxlength="7" value={d.total ?? ''} onchange={setCount('total', 1000000)} /></div>
-        </div>
-        {#if unit}<div><button class="btn sm" aria-label={`One more ${unitSingular(unit)}`} onclick={more}>+1</button></div>{/if}
-      </section>
+      {#if counts}
+        <section class="card prog" aria-label="Progress">
+          <div class="grid">
+            {#if kind === 'anime' || kind === 'tv' || d.season}
+              <div class="f"><label for="li-season">Season</label><input id="li-season" type="text" inputmode="numeric" maxlength="4" value={d.season ?? ''} onchange={setCount('season', 1000)} /></div>
+            {/if}
+            <div class="f"><label for="li-cur">{labels.now}</label><input id="li-cur" type="text" inputmode="numeric" maxlength="7" value={d.current ?? ''} onchange={setCount('current', 1000000)} /></div>
+            <div class="f"><label for="li-tot">{labels.total}</label><input id="li-tot" type="text" inputmode="numeric" maxlength="7" value={d.total ?? ''} onchange={setCount('total', 1000000)} /></div>
+          </div>
+          {#if canTick(unit)}<div><button class="btn sm" aria-label={`One more ${unitSingular(unit)}`} onclick={more}>+1</button></div>{/if}
+        </section>
+      {/if}
 
       <div class="grid">
         <div class="f"><label for="li-start">Started</label><input id="li-start" type="date" value={d.started ?? ''} onchange={setDate('started')} /></div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyQuery, bump, byline, coverColours, currently, filterCounts, hueOf, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, memberIds,
-  normKind, parseCount, parseList, progressFraction, progressText, sortMedia, statusLabel, statusPatch, yearSummary, yearsWithFinished,
+  applyQuery, bump, byline, canTick, coverColours, currently, filterCounts, groupByKind, hueOf, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, memberIds,
+  normKind, progressLabels, setProgress, parseCount, parseList, progressFraction, progressText, sortMedia, statusLabel, statusPatch, yearSummary, yearsWithFinished,
   DEFAULT_QUERY, type MediaRec
 } from '../src/lib/core/library';
 import { validate } from '../src/lib/core/schemas';
@@ -261,5 +261,62 @@ describe('covers', () => {
     expect(() => validate('media', { title: 'x', cover: 'https://example.org/a.jpg' })).toThrow();
     expect(() => validate('media', { title: 'x', cover: 'javascript:alert(1)' })).toThrow();
     expect(() => validate('media', { title: 'x', cover: 'data:image/svg+xml;base64,PHN2Zz4=' })).toThrow();
+  });
+});
+
+
+describe('counting, by what is counted (0.6.2)', () => {
+  it('episodes, chapters and volumes are ticked one at a time; pages and nothing are not', () => {
+    expect(canTick('episodes')).toBe(true);
+    expect(canTick('chapters')).toBe(true);
+    expect(canTick('volumes')).toBe(true);
+    expect(canTick('tracks')).toBe(true);
+    expect(canTick('pages')).toBe(false);
+    expect(canTick('Page')).toBe(false);
+    expect(canTick('')).toBe(false);
+    expect(canTick('   ')).toBe(false);
+  });
+  it('the boxes are named after the unit, and say Now and Of when nothing is counted', () => {
+    expect(progressLabels('pages')).toEqual({ now: 'On page', total: 'Pages in all' });
+    expect(progressLabels('chapters')).toEqual({ now: 'On chapter', total: 'Chapters in all' });
+    expect(progressLabels('episodes')).toEqual({ now: 'On episode', total: 'Episodes in all' });
+    expect(progressLabels('')).toEqual({ now: 'Now', total: 'Of' });
+  });
+  it('setting the page starts the book, never goes past the end, and finishing it dates it once', () => {
+    const b = m({ kind: 'book', status: 'want', total: 300 });
+    const first = setProgress(b, '2026-12-13', 120);
+    expect(first.patch).toMatchObject({ current: 120, status: 'doing', started: '2026-12-13' });
+    expect(first.finished).toBe(false);
+    const doing = m({ kind: 'book', status: 'doing', current: 120, total: 300, started: '2026-12-01' });
+    expect(setProgress(doing, '2026-12-13', 80).patch).toMatchObject({ current: 80 });
+    const end = setProgress(doing, '2026-12-13', 999);
+    expect(end.patch).toMatchObject({ current: 300, status: 'done', finished: '2026-12-13' });
+    expect(end.finished).toBe(true);
+    expect(setProgress(doing, '2026-12-13', -5).patch).toMatchObject({ current: 0 });
+    expect(setProgress(doing, '2026-12-13', 12.9).patch).toMatchObject({ current: 12 });
+  });
+  it('progress text has no stray space when the unit is empty', () => {
+    expect(progressText(m({ kind: 'film', unit: '', current: 3, total: 10 }))).toBe('3 / 10');
+    expect(progressText(m({ kind: 'film', unit: '', current: 3 }))).toBe('3');
+  });
+});
+
+describe('one shelf for each kind (0.6.2)', () => {
+  it('groups by kind, built-in kinds first, her own after in the order she started them, keeping the order inside a shelf', () => {
+    const items = [
+      m({ title: 'a', kind: 'film' }), m({ title: 'b', kind: 'podcast' }), m({ title: 'c', kind: 'book' }),
+      m({ title: 'd', kind: 'film' }), m({ title: 'e', kind: 'zine' }), m({ title: 'f', kind: 'book' })
+    ];
+    const g = groupByKind(items);
+    expect(g.map((x) => x.kind)).toEqual(['book', 'film', 'podcast', 'zine']);
+    expect(g[0]!.items.map((x) => x.data.title)).toEqual(['c', 'f']);
+    expect(g[1]!.items.map((x) => x.data.title)).toEqual(['a', 'd']);
+  });
+  it('an empty library has no shelves, and a kind with nothing in it has none either', () => {
+    expect(groupByKind([])).toEqual([]);
+    expect(groupByKind([m({ kind: 'anime' })]).map((x) => x.kind)).toEqual(['anime']);
+  });
+  it('a missing kind is a book', () => {
+    expect(groupByKind([m({ title: 'x' })]).map((x) => x.kind)).toEqual(['book']);
   });
 });
