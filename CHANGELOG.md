@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.2
+
+**The Private Garden, part 3: letters to your future self, and closing the day.** Nothing is sent, scored or timed.
+
+- **Letters.** Write a letter, choose the day it should open (it has to be after today) and seal it. A sealed letter's words are hidden everywhere until that day. **Sealing is a kindness to yourself, not encryption:** the letter is still in your database, and a backup file contains it. The page says so.
+- **A draft is saved as you type** and comes back after a reload or on your other devices. An empty letter is never made.
+- **On the day** the letter shows as "Opens today" or "Ready to open" and waits as long as you like. **Open it** shows the words. An opened letter can be **sealed again** for a later day. **Peek anyway** asks once and changes nothing in your data; it is forgotten on reload.
+- **Deleting** a letter or draft asks first and goes to the recycle bin, which shows only the date it was written, never its title or words.
+- **Closing the day (optional).** Three small things, all optional: set down what is still open (it only counts tasks planned or due today and says they stay where they are), one good thing from today, and tomorrow's first small thing. It writes **only the lines you ticked**, under whatever you already wrote on today's page (nothing you wrote is changed), and **never changes a task**. Tomorrow's first thing becomes tomorrow's intention, not a task, and it waits for its own day: it shows in a small "Waiting for its day" list, not as current or earlier. Closing with nothing ticked writes nothing.
+- **Today stays quiet unless you ask.** Two new switches in Garden settings, both off to begin with: a quiet line when a letter is ready to open, and a quiet link from 18:00 to close the day. Neither shows in Recovery mode, and no notification is ever sent.
+- **Search.** Letters appear in Ctrl/Cmd+K only if you allowed the Garden in search, and only by title, never by their words. "Garden: letters" and "Garden: close the day" are in the command palette.
+- **Not built:** a letter can't be edited after it is sealed (open it first and seal it again). The evening step has no reminder.
+- **Coming next:** a page for looking back (0.5.3).
 ## 0.5.1
 
 **The Private Garden, part 2: seeds.** Things you want in your life, from small to big. Nothing is overdue, nothing is scored and nothing is deleted by itself.
