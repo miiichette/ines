@@ -89,6 +89,10 @@
 </dialog>
 
 <style>
+  .dlg { display: grid; gap: 0.8rem; padding: 1.4rem; min-width: 0; }
+  .dhead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .dhead h2 { font-size: 1.5rem; margin: 0; }
+  .err { margin: 0; font-weight: 600; color: var(--link); overflow-wrap: anywhere; }
   .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; margin-bottom: 0.8rem; }
   .head h1 { margin: 0; }
   .empty { margin-top: 1rem; }

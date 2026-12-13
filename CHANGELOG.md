@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1
+
+**A fix for the Celestial Room's Add windows.**
+
+- **Fixed.** The windows for adding a reading, a dream and a chart had no inner space: the content touched the edges, the title was cut off at the top, a sideways bar showed at the bottom and an error message had no styling. They now match every other Add window.
+- **How it got through.** I wrote the three windows without the styles the others carry, and my checks looked at the pages but not at these three windows. I reported that I had looked at every screen, which was not true for them.
+- **A new test** opens the three windows at phone, tablet and desktop width and checks the padding, that the title sits inside the window on the same row as Close, and that there is no sideways bar. It fails without the fix.
+
 ## 0.12.0
 
 **The Celestial Room.** A place for your own readings, dreams and birth charts. There is no digital deck: you use your physical cards and type what you pulled.

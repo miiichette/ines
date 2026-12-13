@@ -6337,3 +6337,37 @@ test('stars: no sideways scrolling and nothing cut off in the menu, with very lo
     expect(clipped, `menu at ${w}px`).toEqual([]);
   }
 });
+
+test('stars: the three Add windows have room around their content, a whole title and no sideways bar', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  for (const [w, h] of [[360, 780], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['stars/add', 'stars/dreams/add', 'stars/charts/add']) {
+      await page.goto(`/#${hash}`);
+      const dlg = page.locator('dialog[open]');
+      await expect(dlg).toBeVisible();
+      await page.waitForTimeout(150);
+      const m = await dlg.evaluate((d) => {
+        const box = d.getBoundingClientRect();
+        const form = d.querySelector('form') as HTMLElement;
+        const title = d.querySelector('h2') as HTMLElement;
+        const close = d.querySelector('.dhead button') as HTMLElement;
+        const t = title.getBoundingClientRect();
+        const c = close.getBoundingClientRect();
+        return {
+          pad: parseFloat(getComputedStyle(form).paddingLeft),
+          titleInside: t.left >= box.left + 12 && t.top >= box.top + 8 && t.bottom <= box.bottom,
+          sameRow: Math.abs((t.top + t.bottom) / 2 - (c.top + c.bottom) / 2) < 12,
+          hbar: d.scrollWidth > d.clientWidth + 1
+        };
+      });
+      expect(m.pad, `${hash} at ${w}px: padding`).toBeGreaterThanOrEqual(12);
+      expect(m.titleInside, `${hash} at ${w}px: title inside the window`).toBe(true);
+      expect(m.sameRow, `${hash} at ${w}px: title and Close on one row`).toBe(true);
+      expect(m.hbar, `${hash} at ${w}px: sideways bar`).toBe(false);
+      await page.keyboard.press('Escape');
+      await expect(dlg).toHaveCount(0);
+    }
+  }
+});
