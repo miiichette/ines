@@ -35,8 +35,9 @@ Health tracking was deliberately removed from the plan.
 | **The Library, reading an item: 0.6.3** (released) | Items open to read with an Edit button; Currently above the shelves | Nothing new |
 | **My People: 0.7.0** (released) | A page for each friend: birthdays and yearly dates, a timeline (updates, milestones, memories with photos), gift ideas, days you chose to ask how something went; a Today card and Planner links; search; delete and restore together | Nothing new |
 | **The Kitchen: 0.8.0** (released) | Recipes with photos and ingredients you type as plain lines, a servings stepper, a week of meals, a grocery list built from the plan (compatible units add up, different units never do, the pantry is left off), a pantry, a Today card for today's meals; search; delete and restore | Nothing new |
+| **The Dressing Room: 0.9.0** (released) | Routines by energy level and weekday with ticks for today; a product shelf with opened and replace-by dates and a "not in a routine" filter; a wishlist that says what you already own; looks with photos; beauty appointments in the Planner; a Today care card; search; delete and restore | Nothing new |
 | **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
-| **0.9 onward** | Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **0.10 onward** | The Celestial Room; Study part 2: money (budgets, bills, subscriptions, a forecast; finances is part of the Study, not a room); a Home and apartment room (it has no door yet) | Each is a separate release |
 
 ## Principles for later versions
 

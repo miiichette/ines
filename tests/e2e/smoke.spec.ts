@@ -3410,7 +3410,7 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
-  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry']) {
+  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
@@ -4889,4 +4889,408 @@ test('kitchen: the Today door opens the room, the main menu has it, and the room
   await page.getByRole('link', { name: 'Open the Kitchen' }).click();
   await expect(page).toHaveURL(/#kitchen$/);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+// ---- the Dressing Room (0.9.0) ----
+const product = (id: string, name: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'product', data: { name, ...data } });
+const routine = (id: string, name: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'routine', data: { name, ...data } });
+const stepOf = (text: string, p: string | null = null) => ({ text, product: p });
+const weekdayToday = () => (new Date(`${parisToday()}T00:00:00Z`).getUTCDay() + 6) % 7;
+const nextDayOff = () => (weekdayToday() + 3) % 7;
+
+test('dressing: add a product, fill its page, and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#dressing/shelf');
+  await expect(page.getByRole('heading', { level: 1, name: 'Dressing Room' })).toBeVisible();
+  await expect(page.getByText('Nothing on the shelf yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a product' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a product' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a name first.');
+  await dlg.getByLabel('Name').fill('Gentle cleanser');
+  await dlg.getByLabel('Kind of product').fill('cleanser');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#dressing\/product\/[^/]+\/edit$/);
+  await page.getByLabel('Brand').fill('Maison Test');
+  await page.getByLabel('Opened on').fill(shiftDay(parisToday(), -10));
+  await page.getByLabel('Months after opening').fill('6');
+  await page.getByLabel('Months after opening').blur();
+  await page.getByLabel('Price (€)').fill('12,50');
+  await page.getByLabel('Price (€)').blur();
+  await page.getByLabel('Favourite').check();
+  await page.getByLabel('Rating').selectOption('4');
+  await page.getByLabel('Review and notes').fill('Soft, no scent.');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page).not.toHaveURL(/edit$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Gentle cleanser/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /^Replace (by|in)/ })).toBeVisible();
+  await expect(page.getByText('Soft, no scent.')).toBeVisible();
+  await expect(page.getByText('12,50')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Soft, no scent.')).toBeVisible();
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'product')!;
+  expect(rec.data).toMatchObject({ name: 'Gentle cleanser', brand: 'Maison Test', type: 'cleanser', category: 'face', status: 'owned', favourite: true, stars: 4, price: 12.5, pao: 6, notes: 'Soft, no scent.', opened: shiftDay(parisToday(), -10) });
+});
+
+test('dressing: a bad number on the product page is refused and the old one comes back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [product('p1', 'Serum', { pao: 6, price: 20 })]);
+  await page.goto('/#dressing/product/p1/edit');
+  await page.getByLabel('Months after opening').fill('500');
+  await page.getByLabel('Months after opening').blur();
+  await expect(page.getByRole('alert')).toContainText('1 to 120');
+  await expect(page.getByLabel('Months after opening')).toHaveValue('6');
+  await page.getByLabel('Price (€)').fill('abc');
+  await page.getByLabel('Price (€)').blur();
+  await expect(page.getByRole('alert')).toContainText('12,50');
+  await expect(page.getByLabel('Price (€)')).toHaveValue('20');
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'p1')!.data).toMatchObject({ pao: 6, price: 20 });
+});
+
+test('dressing: make a routine, give its steps products, reorder them, and tick them today', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [product('p1', 'Gentle cleanser', { type: 'cleanser' }), product('p2', 'Light cream', { type: 'moisturiser' })]);
+  await page.goto('/#dressing');
+  await expect(page.getByText('No routines yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a routine' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a routine' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a name first.');
+  await dlg.getByLabel('Name').fill('Morning face');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#dressing\/routine\/[^/]+$/);
+  await page.getByRole('button', { name: 'Morning', exact: true }).click();
+  await page.locator('#st-new').fill('Moisturise');
+  await page.locator('#st-new').press('Enter');
+  await page.locator('#st-new').fill('Cleanse');
+  await page.locator('#st-new').press('Enter');
+  await page.locator('#sp-0').selectOption('p2');
+  await page.locator('#sp-1').selectOption('p1');
+  await page.getByRole('button', { name: 'Move step 2 up' }).click();
+  await expect(page.locator('#st-0')).toHaveValue('Cleanse');
+  await expect(page.locator('#sp-0')).toHaveValue('p1');
+  await expect(page.locator('#st-1')).toHaveValue('Moisturise');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page).toHaveURL(/#dressing$/);
+  const card = page.locator('[data-testid="routines-today"] li.card').filter({ hasText: 'Morning face' });
+  await expect(card.getByText('Cleanse')).toBeVisible();
+  await expect(card.getByText('· Gentle cleanser')).toBeVisible();
+  await expect(card.getByText('0 of 2')).toBeVisible();
+  await card.getByRole('checkbox', { name: /Cleanse/ }).check();
+  await expect(card.getByText('1 of 2')).toBeVisible();
+  await page.reload();
+  await expect(card.getByText('1 of 2')).toBeVisible();
+  await expect(card.getByRole('checkbox', { name: /Cleanse/ })).toBeChecked();
+  await card.getByRole('checkbox', { name: /Cleanse/ }).uncheck();
+  await expect(card.getByText('0 of 2')).toBeVisible();
+  const b = await readBackup(page);
+  const r = b.records.find((x) => x.type === 'routine')!;
+  expect(r.data).toMatchObject({ name: 'Morning face', when: 'morning', steps: [{ text: 'Cleanse', product: 'p1' }, { text: 'Moisturise', product: 'p2' }] });
+});
+
+test('dressing: yesterday’s ticks do not carry over, and a routine for another weekday is left out of today', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const yesterday = shiftDay(parisToday(), -1);
+  await seed(page, [
+    routine('r1', 'Daily face', { when: 'morning', steps: [stepOf('Rinse'), stepOf('Dry')] }),
+    routine('r2', 'Other day mask', { when: 'morning', area: 'hair', days: [nextDayOff()], steps: [stepOf('Mask')] }),
+    { id: 'l1', type: 'routinelog', data: { routine: 'r1', day: yesterday, done: [0, 1] } }
+  ]);
+  await page.goto('/#dressing');
+  const today = page.locator('[data-testid="routines-today"]');
+  await expect(today.getByText('Daily face')).toBeVisible();
+  await expect(today.getByText('0 of 2')).toBeVisible();
+  await expect(today.getByText('Other day mask')).toHaveCount(0);
+  await page.getByRole('button', { name: /Show the other routines \(1\)/ }).click();
+  await expect(page.locator('[data-testid="routines-other"]').getByText('Other day mask')).toBeVisible();
+});
+
+test('dressing: a low-energy day shows the short routine, the usual one is kept and comes back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    routine('r1', 'Full routine', { when: 'morning', energy: 'any', steps: [stepOf('A'), stepOf('B'), stepOf('C')] }),
+    routine('r2', 'Quick wash', { when: 'morning', energy: 'low', steps: [stepOf('Rinse')] })
+  ]);
+  await page.goto('/#dressing');
+  const today = page.locator('[data-testid="routines-today"]');
+  await expect(today.getByText('Full routine')).toBeVisible();
+  await expect(today.getByText('Quick wash')).toHaveCount(0);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await page.goto('/#dressing');
+  await expect(today.getByText('Quick wash')).toBeVisible();
+  await expect(today.getByText('Full routine')).toHaveCount(0);
+  await page.getByRole('button', { name: /Show the other routines \(1\)/ }).click();
+  await expect(page.locator('[data-testid="routines-other"]').getByText('Full routine')).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'routine').map((r) => r.data.name).sort()).toEqual(['Full routine', 'Quick wash']);
+  expect(b.records.find((r) => r.id === 'r1')!.data.steps).toHaveLength(3);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.goto('/#dressing');
+  await expect(today.getByText('Full routine')).toBeVisible();
+});
+
+test('dressing: the shelf shows what to replace soon, filters, and tells what no routine uses', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  await seed(page, [
+    product('p1', 'Old toner', { category: 'face', type: 'toner', expires: shiftDay(t, -5) }),
+    product('p2', 'Soon serum', { category: 'face', type: 'serum', expires: shiftDay(t, 10) }),
+    product('p3', 'Far cream', { category: 'face', type: 'cream', expires: shiftDay(t, 400) }),
+    product('p4', 'Shampoo', { category: 'hair', type: 'shampoo' }),
+    product('p5', 'Wishlist item', { status: 'wish' }),
+    product('p6', 'Empty tube', { status: 'finished', finished_on: shiftDay(t, -3) }),
+    routine('r1', 'Face', { steps: [stepOf('Cream', 'p3')] })
+  ]);
+  await page.goto('/#dressing/shelf');
+  const soon = page.getByTestId('replace-soon');
+  await expect(soon.getByText('Old toner')).toBeVisible();
+  await expect(soon.getByText('Soon serum')).toBeVisible();
+  await expect(soon.getByText('Far cream')).toHaveCount(0);
+  await expect(soon.getByText(/Replace by/).first()).toBeVisible();
+  const list = page.getByTestId('shelf-list');
+  await expect(list.getByText('Shampoo', { exact: true })).toBeVisible();
+  await expect(list.getByText('Wishlist item', { exact: true })).toHaveCount(0);
+  await expect(list.getByText('Empty tube', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hair', exact: true }).click();
+  await expect(list.getByText('Shampoo', { exact: true })).toBeVisible();
+  await expect(list.getByText('Far cream', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('button', { name: 'Not in a routine' }).click();
+  await expect(list.getByText('Far cream', { exact: true })).toHaveCount(0);
+  await expect(list.getByText('Shampoo', { exact: true })).toBeVisible();
+  await expect(list.getByText('Old toner', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Not in a routine' }).click();
+  await page.getByLabel('Search the shelf').fill('serum');
+  await expect(list.getByText('Soon serum', { exact: true })).toBeVisible();
+  await expect(list.getByText('Shampoo', { exact: true })).toHaveCount(0);
+  await page.getByLabel('Search the shelf').fill('');
+  await page.getByRole('button', { name: /Show what you have used up \(1\)/ }).click();
+  await expect(page.getByTestId('finished-list').getByText('Empty tube')).toBeVisible();
+});
+
+test('dressing: opened today, used up, buy again and got it move a product between the shelf and the wishlist', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [product('p1', 'Night cream', { category: 'face', type: 'cream', pao: 12 })]);
+  const status = async () => (await readBackup(page)).records.find((r) => r.id === 'p1')!.data;
+  await page.goto('/#dressing/product/p1');
+  await page.getByRole('button', { name: 'Opened today' }).click();
+  await expect(page.getByRole('button', { name: 'Opened today' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: /^Replace (by|in)/ })).toBeVisible();
+  expect((await status()).opened).toBe(parisToday());
+  await page.goto('/#dressing/product/p1');
+  await page.getByRole('button', { name: 'Used up' }).click();
+  await expect(page.getByRole('button', { name: 'Buy again' })).toBeVisible();
+  expect(await status()).toMatchObject({ status: 'finished', finished_on: parisToday() });
+  await page.goto('/#dressing/product/p1');
+  await page.getByRole('button', { name: 'Buy again' }).click();
+  await expect(page.getByRole('link', { name: /← Wishlist/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByRole('link', { name: /← Shelf/ })).toBeVisible();
+  expect((await status()).status).toBe('owned');
+});
+
+test('dressing: the wishlist says what she already has of the same kind, and adds up only the prices she wrote', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    product('p1', 'Rose cleanser', { type: 'cleanser' }),
+    product('w1', 'Foam cleanser', { status: 'wish', type: 'Cleansers', price: 15 }),
+    product('w2', 'Lip balm', { status: 'wish', type: 'lip balm', price: 5.5 }),
+    product('w3', 'Mystery serum', { status: 'wish', type: 'serum' })
+  ]);
+  await page.goto('/#dressing/wishlist');
+  const rows = page.getByTestId('wishlist');
+  await expect(rows.getByText('Foam cleanser')).toBeVisible();
+  await expect(rows.getByTestId('already-own')).toHaveCount(1);
+  await expect(rows.getByTestId('already-own')).toContainText('Rose cleanser');
+  await expect(page.getByRole('status').filter({ hasText: '2 of 3 have a price' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /20,50/ })).toBeVisible();
+  await page.getByRole('button', { name: 'I got Lip balm' }).click();
+  await expect(rows.getByText('Lip balm')).toHaveCount(0);
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'w2')!.data.status).toBe('owned');
+});
+
+test('dressing: a beauty appointment is a Planner event, listed here and on its day', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const day = shiftDay(parisToday(), 3);
+  await page.goto('/#dressing');
+  await expect(page.getByText('None coming up.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add an appointment' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add an appointment' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a name first.');
+  await dlg.getByLabel('Name').fill('Hairdresser');
+  await dlg.getByLabel('Day').fill(day);
+  await dlg.getByLabel('From').fill('15:00');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  const list = page.getByTestId('beauty-appointments');
+  await expect(list.getByText('Hairdresser')).toBeVisible();
+  await expect(list.getByText(/15:00/)).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'event')!.data).toMatchObject({ title: 'Hairdresser', day, start: '15:00', end: '16:00', all_day: false, area: 'beauty', tz: 'Europe/Paris' });
+  await page.goto('/#dressing');
+  await page.getByTestId('beauty-appointments').getByRole('link', { name: /Hairdresser/ }).click();
+  await expect(page).toHaveURL(new RegExp(`#planner/day/${day}/`));
+});
+
+test('dressing: add a look with a photo that is shrunk, refuse something that is not a picture, and edit it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#dressing/looks');
+  await expect(page.getByText('No looks yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a look' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a look' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a title first.');
+  await dlg.locator('#lk-photo').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  await expect(dlg.getByRole('alert')).toBeVisible();
+  await dlg.locator('#lk-photo').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: await gradientPng(1200, 1600) });
+  await expect(dlg.locator('img.thumb')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  await dlg.getByLabel('Title').fill('Soft autumn');
+  await dlg.getByLabel('Kind').selectOption('outfit');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#dressing\/look\/[^/]+$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Soft autumn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByLabel('Notes', { exact: true }).fill('Burgundy knit, brown boots.');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('Burgundy knit, brown boots.')).toBeVisible();
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'look')!;
+  expect(rec.data).toMatchObject({ title: 'Soft autumn', kind: 'outfit', note: 'Burgundy knit, brown boots.' });
+  expect(String(rec.data.photo).startsWith('data:image/jpeg;base64,')).toBe(true);
+  expect(String(rec.data.photo).length).toBeLessThan(200000);
+  await page.goto('/#dressing/looks');
+  await expect(page.getByTestId('looks-list').getByText('Soft autumn')).toBeVisible();
+});
+
+test('dressing: deleting a routine takes its ticks to the recycle bin with it, and Undo brings both back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    routine('r1', 'Evening wash', { when: 'anytime', steps: [stepOf('Rinse')] }),
+    { id: 'l1', type: 'routinelog', data: { routine: 'r1', day: parisToday(), done: [0] } },
+    product('p1', 'Cleanser')
+  ]);
+  const gone = (b: Awaited<ReturnType<typeof readBackup>>, id: string) => !!(b.records.find((r) => r.id === id) as { deleted_at?: string | null } | undefined)?.deleted_at;
+  const del = async () => {
+    await page.goto('/#dressing/routine/r1');
+    await page.getByRole('button', { name: /^Delete Evening wash/ }).click();
+    await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+    await expect(page).toHaveURL(/#dressing$/);
+    await expect(page.getByText('No routines yet.')).toBeVisible();
+  };
+  await del();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  const card = page.locator('[data-testid="routines-today"]').getByText('Evening wash');
+  await expect(card).toBeVisible();
+  await expect(page.getByText('1 of 1')).toBeVisible();
+  await del();
+  const b = await readBackup(page);
+  expect(gone(b, 'r1')).toBe(true);
+  expect(gone(b, 'l1')).toBe(true);
+  expect(b.records.find((r) => r.id === 'p1')).toBeTruthy();
+  expect(gone(b, 'p1')).toBe(false);
+  await page.goto('/#dressing/product/p1/edit');
+  await page.getByRole('button', { name: /^Delete Cleanser/ }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page).toHaveURL(/#dressing\/shelf$/);
+  await expect(page.getByText('Nothing on the shelf yet.')).toBeVisible();
+});
+
+test('dressing: Today shows the care that fits the hour, in every mode, and nothing when there is none', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await expect(page.getByRole('heading', { name: 'Care' })).toHaveCount(0);
+  await seed(page, [
+    routine('r1', 'Morning face', { when: 'morning', steps: [stepOf('Rinse'), stepOf('Cream')] }),
+    routine('r2', 'Evening face', { when: 'evening', steps: [stepOf('Rinse')] }),
+    routine('r3', 'Quick wash', { when: 'morning', energy: 'low', steps: [stepOf('Rinse')] })
+  ]);
+  await page.goto('/#today');
+  const care = page.locator('[aria-labelledby="care-today-h"]');
+  await expect(care.getByText('Morning face')).toBeVisible();
+  await expect(care.getByText('0 of 2')).toBeVisible();
+  await expect(care.getByText('Evening face')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(care.getByText('Quick wash')).toBeVisible();
+  await expect(care.getByText('Morning face')).toHaveCount(0);
+  await care.getByRole('link', { name: /Quick wash/ }).click();
+  await expect(page).toHaveURL(/#dressing$/);
+});
+
+test('dressing: the palette finds products, routines and looks and opens the actual page', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    product('p1', 'Vitamin C serum', { brand: 'Lumen', type: 'serum' }),
+    product('p2', 'Violet eau de parfum', { category: 'perfume', scent: 'violet and cedar' }),
+    routine('r1', 'Sunday hair mask', { area: 'hair' }),
+    { id: 'k1', type: 'look', data: { title: 'Winter coat look' } }
+  ]);
+  const find = async (q: string, hint: string, url: RegExp) => {
+    await page.goto('/#today');
+    await page.keyboard.press('Control+k');
+    await page.locator('#pal-q').fill(q);
+    await page.getByRole('option', { name: new RegExp(hint) }).first().click();
+    await expect(page).toHaveURL(url);
+  };
+  await find('lumen', 'Vitamin C serum', /#dressing\/product\/p1$/);
+  await find('cedar', 'Violet eau de parfum', /#dressing\/product\/p2$/);
+  await find('hair mask', 'Sunday hair mask', /#dressing\/routine\/r1$/);
+  await find('winter coat', 'Winter coat look', /#dressing\/look\/k1$/);
+});
+
+test('dressing: long names and unbroken words never push the pages sideways, at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  const long = 'Averyveryveryverylongunbrokenwordthatcannotwrapbyitselfatallbecauseithasnospacesinitwhatsoever';
+  const recs: SeedRec[] = [
+    product('p0', `Cream ${long}`, { brand: long.slice(0, 100), type: long.slice(0, 55), scent: long.slice(0, 400), notes: long, link: `https://example.com/${long}`, opened: shiftDay(t, -20), pao: 12, expires: shiftDay(t, 5), price: 19.9, favourite: true, stars: 5 }),
+    product('w0', `Wish ${long}`, { status: 'wish', type: long.slice(0, 55), price: 9, link: `https://example.com/${long}` }),
+    product('f0', `Used ${long}`, { status: 'finished' }),
+    routine('r0', `Routine ${long}`.slice(0, 118), { when: 'morning', steps: [stepOf(long.slice(0, 190), 'p0'), stepOf('Short')] }),
+    { id: 'k0', type: 'look', data: { title: `Look ${long}`.slice(0, 190), note: long, link: `https://example.com/${long}` } },
+    { id: 'e0', type: 'event', data: { title: `Appointment ${long}`.slice(0, 290), day: shiftDay(t, 2), all_day: true, tz: 'Europe/Paris', area: 'beauty' } }
+  ];
+  for (let i = 1; i < 12; i++) recs.push(product(`px${i}`, `Product number ${i}`, { type: 'cream' }), routine(`rx${i}`, `Routine ${i}`, { when: 'anytime', area: 'body' }));
+  await seed(page, recs);
+  for (const [w, h] of [[390, 844], [820, 1000], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'dressing/product/p0', 'dressing/product/p0/edit', 'dressing/product/w0', 'dressing/routine/r0', 'dressing/look/k0', 'dressing/look/k0/edit', 'today']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('dressing: the Today door opens the room, the main menu has it and fits on a phone, and the room is marked open', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.getByRole('button', { name: /Dressing Room/ }).first().click();
+  await page.getByRole('link', { name: 'Open the Dressing Room' }).click();
+  await expect(page).toHaveURL(/#dressing$/);
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Dressing', exact: true })).toHaveAttribute('aria-current', 'page');
+  for (const w of [320, 360, 390]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    expect(await overflowX(page), `menu at ${w}px`).toBeLessThanOrEqual(0);
+    const clipped = await nav.locator('a').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(clipped, `menu labels cut off at ${w}px`).toEqual([]);
+  }
 });

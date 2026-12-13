@@ -19,8 +19,8 @@ export interface StoreOptions {
  * All records live in memory (a personal dataset is small) and are written through to IndexedDB.
  * Every change marks the record `dirty` until the sync engine confirms the server has it.
  */
-/** Which kinds of record belong to which, by the `person` field. */
-const OWNED: Record<string, string[]> = { person: ['moment', 'gift'] };
+/** Which kinds of record belong to which owner, and the field that names the owner. */
+const OWNED: Record<string, { kinds: string[]; by: string }> = { person: { kinds: ['moment', 'gift'], by: 'person' }, routine: { kinds: ['routinelog'], by: 'routine' } };
 
 export class Store {
   private map = new Map<string, LocalRec>();
@@ -137,9 +137,9 @@ export class Store {
   /** Move to the recycle bin. Also moves links that touch it, so nothing dangles. */
   /** Records that belong to another one and go to the recycle bin and come back with it: a friend's timeline and gift ideas. */
   private owned(cur: LocalRec, deleted: boolean): LocalRec[] {
-    const kinds = OWNED[cur.type];
-    if (!kinds) return [];
-    return [...this.map.values()].filter((r) => kinds.includes(r.type) && r.data.person === cur.id && (deleted ? r.deleted_at === cur.deleted_at : !r.deleted_at));
+    const own = OWNED[cur.type];
+    if (!own) return [];
+    return [...this.map.values()].filter((r) => own.kinds.includes(r.type) && r.data[own.by] === cur.id && (deleted ? r.deleted_at === cur.deleted_at : !r.deleted_at));
   }
 
   remove(id: string): void {

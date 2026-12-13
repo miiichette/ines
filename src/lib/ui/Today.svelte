@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { SLOTS, SLOT_LABEL, mealsOn, type Slot } from '../core/kitchen';
+  import { routineNow, routinesFor, stepsDone, todayWeekday, type RoutineLike } from '../core/beauty';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
   import { todayItems } from '../core/people';
@@ -38,6 +39,16 @@
     return mealsOn(app.store.list('meal') as any[], app.todayIso)
       .slice().sort((a, b) => SLOTS.indexOf(a.data.slot) - SLOTS.indexOf(b.data.slot))
       .map((m) => ({ id: m.id as string, slot: SLOT_LABEL[m.data.slot as Slot] ?? '', text: m.data.text as string, leftover: !!m.data.leftover, href: m.data.recipe && recipes.has(m.data.recipe) ? `#kitchen/${m.data.recipe}` : '#kitchen/week' }));
+  });
+  /** The Dressing Room: the routines that fit this moment and today's energy. Shown in every mode, because basic care is not a bonus. */
+  const care = $derived.by(() => {
+    app.tick;
+    const rts = app.store.list('routine') as unknown as { id: string; data: RoutineLike }[];
+    if (!rts.length) return [];
+    const logs = app.store.list('routinelog') as unknown as { id: string; data: { routine: string; day: string; done: number[] } }[];
+    return routinesFor(rts, todayWeekday(app.todayIso), eff).shown
+      .filter((r) => routineNow(r.data, hour))
+      .map((r) => ({ id: r.id, name: r.data.name, done: stepsDone(r.id, app.todayIso, logs).length, total: r.data.steps?.length ?? 0 }));
   });
   /** The Garden's quiet strip: only what she switched on, and in Recovery only the intention. */
   const garden = $derived.by(() => {
@@ -254,6 +265,16 @@
           </ul>
         </div>
       {/if}
+      {#if care.length}
+        <div class="card studycard" aria-labelledby="care-today-h">
+          <div class="head"><h2 id="care-today-h">Care</h2><a href="#dressing" class="small">Open the Dressing Room</a></div>
+          <ul class="sdue">
+            {#each care as c (c.id)}
+              <li><a href="#dressing"><span class="stitle">{c.name}</span><span class="muted small">{c.done} of {c.total}</span></a></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if studyDue.length}
         <div class="card studycard" aria-labelledby="study-due-h">
           <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
@@ -287,6 +308,7 @@
           {#if cur.id === 'library'}<p><a class="btn primary go" href="#library">Open the Library</a></p>{/if}
           {#if cur.id === 'friends'}<p><a class="btn primary go" href="#people">Open My People</a></p>{/if}
           {#if cur.id === 'kitchen'}<p><a class="btn primary go" href="#kitchen">Open the Kitchen</a></p>{/if}
+          {#if cur.id === 'dressing'}<p><a class="btn primary go" href="#dressing">Open the Dressing Room</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}

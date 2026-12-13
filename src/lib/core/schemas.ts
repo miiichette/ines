@@ -504,6 +504,65 @@ export const groceryItemSchema = z
   .loose();
 export const pantrySchema = z.object({ name: z.string().trim().min(1, 'Write the item first.').max(120) }).loose();
 
+// ---------------------------------------------------------------- the Dressing Room
+export const PRODUCT_CATEGORIES = ['face', 'hair', 'body', 'makeup', 'perfume', 'other'] as const;
+export const PRODUCT_STATUS = ['owned', 'wish', 'finished'] as const;
+/** A product she owns, wants or has used up. Dates and prices are typed by her; nothing is looked up. */
+export const productSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(200),
+    brand: z.string().max(120).optional(),
+    category: z.enum(PRODUCT_CATEGORIES).default('face'),
+    /** What it is for, in her words: "cleanser", "serum", "shampoo". Used to notice a wish she already owns. */
+    type: z.string().max(60).optional(),
+    status: z.enum(PRODUCT_STATUS).default('owned'),
+    photo: PHOTO,
+    opened: ISO_DATE.nullable().optional(),
+    /** The months after opening that the jar symbol says (12M). */
+    pao: z.number().int().min(1).max(120).nullable().optional(),
+    expires: ISO_DATE.nullable().optional(),
+    favourite: z.boolean().optional(),
+    stars: z.number().int().min(1).max(5).nullable().optional(),
+    notes: z.string().max(5000).optional(),
+    /** Perfumes: the notes in the scent. */
+    scent: z.string().max(500).optional(),
+    link: z.string().max(2000).optional(),
+    /** Euros, for the wishlist. */
+    price: z.number().min(0).max(100000).nullable().optional(),
+    finished_on: ISO_DATE.nullable().optional()
+  })
+  .loose();
+
+export const ROUTINE_AREAS = ['face', 'hair', 'body', 'other'] as const;
+export const ROUTINE_WHEN = ['morning', 'evening', 'anytime'] as const;
+export const ROUTINE_ENERGY = ['any', 'low', 'high'] as const;
+/** A routine: ordered steps, for some days, for some energy levels. Nothing is counted and nothing is a streak. */
+export const routineSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(120),
+    area: z.enum(ROUTINE_AREAS).default('face'),
+    when: z.enum(ROUTINE_WHEN).default('anytime'),
+    energy: z.enum(ROUTINE_ENERGY).default('any'),
+    /** Weekdays, Monday is 0. Empty means every day. */
+    days: z.array(z.number().int().min(0).max(6)).max(7).default([]),
+    steps: z.array(z.object({ text: z.string().trim().min(1).max(200), product: z.string().nullable().optional() }).loose()).max(40).default([])
+  })
+  .loose();
+/** Which steps of a routine were ticked on one day. One record for each routine and day, only when something was ticked. */
+export const routinelogSchema = z.object({ routine: z.string(), day: ISO_DATE, done: z.array(z.number().int().min(0).max(39)).max(40).default([]) }).loose();
+
+export const LOOK_KINDS = ['style', 'outfit', 'hair', 'makeup', 'other'] as const;
+/** A picture to be inspired by. */
+export const lookSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Write a title first.').max(200),
+    kind: z.enum(LOOK_KINDS).default('style'),
+    photo: PHOTO,
+    note: z.string().max(2000).optional(),
+    link: z.string().max(2000).optional()
+  })
+  .loose();
+
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
@@ -539,6 +598,10 @@ const registry: Record<string, z.ZodType> = {
   meal: mealSchema,
   groceryitem: groceryItemSchema,
   pantry: pantrySchema,
+  product: productSchema,
+  routine: routineSchema,
+  routinelog: routinelogSchema,
+  look: lookSchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema

@@ -21,7 +21,7 @@ export const ROOM_LIST: Room[] = [
   { id: 'friends', name: 'My People', sub: 'Friendship journal', icon: 'M3 6h18v12H3z M3 6l9 7 9-7', tint: 3, planned: 'Open now', blurb: 'A page for each friend: birthdays and other yearly dates, a timeline of what is happening in their life, gift ideas, and days you chose to ask how something went.' },
   { id: 'library', name: 'Library', sub: 'Books and screens', icon: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z', tint: 4, planned: 'Open now', blurb: 'Books, manga, anime, series and films on a bookshelf, as spines, covers, tapes or posters.' },
   { id: 'kitchen', name: 'Kitchen', sub: 'Cookbook and groceries', icon: 'M5 10h14v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z M3 10h18 M9 6c0-2 3-2 3 0', tint: 5, planned: 'Open now', blurb: 'Your recipes, a week of meals, a grocery list built from the plan, and a pantry.' },
-  { id: 'dressing', name: 'Dressing Room', sub: 'Beauty and style', icon: 'M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M12 15v6 M8 21h8', tint: 6, planned: 'Later', blurb: 'Routines by energy level, a product shelf with opened dates, perfumes and style notes.' },
+  { id: 'dressing', name: 'Dressing Room', sub: 'Beauty and style', icon: 'M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M12 15v6 M8 21h8', tint: 6, planned: 'Open now', blurb: 'Routines by energy level, a product shelf with opened dates, a wishlist and looks.' },
   { id: 'garden', name: 'Private Garden', sub: 'Journal and growth', icon: 'M5 19c0-8 5-14 14-14 0 9-6 14-14 14z M5 19l8-8', tint: 7, planned: 'Open now', blurb: 'A page for each day, small good things and intentions. Seeds, letters to your future self and looking back come next.' }
 ];
 

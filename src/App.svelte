@@ -13,13 +13,14 @@
   import Study from './lib/ui/Study.svelte';
   import People from './lib/ui/People.svelte';
   import Kitchen from './lib/ui/Kitchen.svelte';
+  import Dressing from './lib/ui/Dressing.svelte';
   import Garden from './lib/ui/Garden.svelte';
   import Library from './lib/ui/Library.svelte';
   import Planner from './lib/ui/Planner.svelte';
   import Focus from './lib/ui/Focus.svelte';
   import { focus } from './lib/ui/focusState.svelte';
 
-  const ROUTES = ['today', 'planner', 'inbox', 'writing', 'study', 'people', 'garden', 'library', 'kitchen', 'settings'] as const;
+  const ROUTES = ['today', 'planner', 'inbox', 'writing', 'study', 'people', 'garden', 'library', 'kitchen', 'dressing', 'settings'] as const;
   const parse = () => {
     const h = location.hash.slice(1);
     const [base = '', ...rest] = h.split('/');
@@ -35,7 +36,7 @@
   function keys(e: KeyboardEvent) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); app.paletteOpen = true; }
   }
-  const NAV: [string, string][] = [['today', 'Today'], ['planner', 'Planner'], ['writing', 'Writing'], ['study', 'Study'], ['people', 'People'], ['garden', 'Garden'], ['library', 'Library'], ['kitchen', 'Kitchen'], ['inbox', 'Inbox'], ['settings', 'Settings']];
+  const NAV: [string, string][] = [['today', 'Today'], ['planner', 'Planner'], ['writing', 'Writing'], ['study', 'Study'], ['people', 'People'], ['garden', 'Garden'], ['library', 'Library'], ['kitchen', 'Kitchen'], ['dressing', 'Dressing'], ['inbox', 'Inbox'], ['settings', 'Settings']];
   // pick up a focus that a closed page left behind, once the records are loaded
   let resumed = false;
   $effect(() => { if (app.phase === 'ready' && !resumed) { resumed = true; focus.resume(); } });
@@ -68,7 +69,7 @@
     </div>
   </header>
   <main id="main-content" class="shell" tabindex="-1">
-    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings sub={nav.sub} />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else if route === 'people'}<People sub={nav.sub} />{:else if route === 'garden'}<Garden sub={nav.sub} />{:else if route === 'library'}<Library sub={nav.sub} />{:else if route === 'kitchen'}<Kitchen sub={nav.sub} />{:else if route === 'planner'}<Planner sub={nav.sub} />{:else}<Today />{/if}
+    {#if route === 'inbox'}<Inbox />{:else if route === 'settings'}<Settings sub={nav.sub} />{:else if route === 'writing'}<Writing sub={nav.sub} />{:else if route === 'study'}<Study sub={nav.sub} />{:else if route === 'people'}<People sub={nav.sub} />{:else if route === 'garden'}<Garden sub={nav.sub} />{:else if route === 'library'}<Library sub={nav.sub} />{:else if route === 'kitchen'}<Kitchen sub={nav.sub} />{:else if route === 'dressing'}<Dressing sub={nav.sub} />{:else if route === 'planner'}<Planner sub={nav.sub} />{:else}<Today />{/if}
   </main>
   <button class="fab btn primary" onclick={() => (app.captureOpen = true)}>Capture</button>
   <Capture />
@@ -94,8 +95,8 @@
     kbd { display: none; }
     .find { padding: 0 0.8rem; }
     /* nine places do not fit one row at phone width: two even rows, nothing scrolls or squeezes */
-    nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.1rem 0.2rem; }
-    nav a { padding: 0 0.3rem; font-size: 0.95rem; min-width: 0; justify-content: center; text-align: center; }
+    nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.1rem 0.2rem; }
+    nav a { padding: 0 0.1rem; font-size: clamp(0.7rem, 3.6vw, 0.95rem); min-width: 0; justify-content: center; text-align: center; }
     .shell { padding-top: 1rem; }
   }
   .shell { max-width: 76rem; margin: 0 auto; padding: 1.6rem clamp(1rem, 4vw, 2.5rem) 7rem; outline: none; }

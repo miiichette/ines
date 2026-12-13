@@ -29,6 +29,9 @@
       { id: 'c-kit-add', label: 'Kitchen: add a recipe', hint: 'Kitchen', run: () => { location.hash = 'kitchen/add'; } },
       { id: 'c-kit-week', label: 'Kitchen: this week', hint: 'Kitchen', run: () => { location.hash = 'kitchen/week'; } },
       { id: 'c-kit-list', label: 'Kitchen: groceries', hint: 'Kitchen', run: () => { location.hash = 'kitchen/list'; } },
+      { id: 'c-dress', label: 'Go to the Dressing Room', hint: 'Page', run: go('dressing') },
+      { id: 'c-dress-prod', label: 'Dressing Room: add a product', hint: 'Dressing Room', run: () => { location.hash = 'dressing/shelf/add'; } },
+      { id: 'c-dress-rt', label: 'Dressing Room: add a routine', hint: 'Dressing Room', run: () => { location.hash = 'dressing/add'; } },
       { id: 'c-library', label: 'Go to the Library', hint: 'Page', run: go('library') },
       { id: 'c-lib-add', label: 'Library: add something', hint: 'Library', run: () => { location.hash = 'library/add'; } },
       { id: 'c-lib-lists', label: 'Library: collections', hint: 'Library', run: () => { location.hash = 'library/lists'; } },
@@ -115,6 +118,17 @@
     }
     for (const p of app.store.list<{ name: string }>('pantry')) {
       if (p.data.name.toLowerCase().includes(s)) recs.push({ id: p.id, label: p.data.name, hint: 'Pantry', run: () => { location.hash = 'kitchen/pantry'; } });
+    }
+    // the Dressing Room: products by name, brand, kind and scent, routines and looks
+    for (const p of app.store.list<{ name: string; brand?: string; type?: string; scent?: string; status?: string }>('product')) {
+      const hay = [p.data.name, p.data.brand, p.data.type, p.data.scent].filter(Boolean).join(' ').toLowerCase();
+      if (hay.includes(s)) recs.push({ id: p.id, label: p.data.name, hint: p.data.status === 'wish' ? 'Wishlist' : p.data.status === 'finished' ? 'Used up' : 'Product', run: () => { location.hash = `dressing/product/${p.id}`; } });
+    }
+    for (const r of app.store.list<{ name: string }>('routine')) {
+      if (r.data.name.toLowerCase().includes(s)) recs.push({ id: r.id, label: r.data.name, hint: 'Routine', run: () => { location.hash = `dressing/routine/${r.id}`; } });
+    }
+    for (const l of app.store.list<{ title: string }>('look')) {
+      if (l.data.title.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.title, hint: 'Look', run: () => { location.hash = `dressing/look/${l.id}`; } });
     }
     // the Library is not private like the journal: titles, creators, tags and her own saved lines are searchable
     for (const md of app.store.list<Record<string, any>>('media')) {

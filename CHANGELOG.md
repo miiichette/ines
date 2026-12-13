@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.0
+
+**The Dressing Room.** Routines, a shelf of products, a wishlist and looks.
+
+- **A room of its own.** "Dressing" is in the main menu and behind the Dressing Room door on Today. It has four parts: Routines, Shelf, Wishlist and Looks.
+- **Routines.** A name, what it is for (Face, Hair, Body, Other), when (Morning, Evening, Any time), an energy level (Any, Low, High) and the weekdays it applies to (none ticked means every day). Steps are plain lines, and each can point to a product you own. Steps move up and down and can be removed.
+- **Today's routines.** The landing shows the routines for today with a checkbox for each step and a status line ("2 of 4"). Ticks belong to one day: tomorrow starts clear, and there are no streaks or counts.
+- **Energy levels.** For each area and time of day, the version that fits today's energy mode is shown: in Recovery a Low-energy version if you wrote one, otherwise the usual one. The routines that are not shown are kept untouched under "Show the other routines" and come back when the day does. Nothing is changed or deleted.
+- **The shelf.** Products with a photo, brand, category (Face, Hair, Body, Makeup, Perfume, Other), kind of product, opened date, months after opening, printed expiry date, price, rating, favourite, notes, a link and, for perfumes, the notes in the scent. "Opened today" and "Used up" are one tap. A "Replace soon" card lists what is past or within 30 days. Search and category filters sit above the list, and "Not in a routine" shows what you own that no routine uses.
+- **Replace-by dates** come only from dates you typed: the printed expiry date, or the opened date plus the months you gave, whichever is earlier. Nothing is guessed.
+- **The wishlist.** Items you want, with a price and a link. When you already own something of the same kind (matched on the kind of product you typed, ignoring plurals and accents) the item says "You already have: …". "Got it" moves an item to the shelf. A total counts only the items that have a price and says how many do. "Buy again" on a used-up product puts it back on the wishlist.
+- **Looks.** Style, outfit, hair and makeup ideas with a photo, notes and a link, filtered by kind.
+- **Beauty appointments** are ordinary Planner events marked as beauty ones. They are listed on the landing and open on their day in the Planner.
+- **Today** shows a "Care" card with the routines that fit this moment of the day, in every energy mode, and nothing when you have none.
+- **Search** (Ctrl or Cmd + K) finds products (name, brand, kind, scent), routines and looks, and has commands for the Dressing Room, adding a product and adding a routine.
+- **Deleting a routine** moves its ticks to the recycle bin with it, and Undo or Restore brings both back.
+- **Menu.** The phone menu has eleven entries in two rows of six. Its labels get a little smaller on the narrowest phones so that none is cut off. File-picker buttons (Choose a photo) now centre their text like other buttons.
+- **Your data.** Nothing changed. Four new record types (product, routine, routinelog, look) are validated in backups; older backups restore as before. No database change.
+
 ## 0.8.0
 
 **The Kitchen.** Recipes, a week of meals, a grocery list and a pantry.
