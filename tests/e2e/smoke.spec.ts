@@ -3842,3 +3842,76 @@ test('library: touch targets on the item page and the shelf are at least 44 px',
     expect(b.height).toBeGreaterThanOrEqual(43);
   }
 });
+
+
+// ---- Library covers (0.6.1) ----
+/** A plain gradient picture as PNG bytes, made here so the test needs no file on disk. */
+async function gradientPng(w: number, h: number): Promise<Buffer> {
+  const zlib = await import('node:zlib');
+  const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (b: Buffer) => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 255]! ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const chunk = (type: string, data: Buffer) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const raw = Buffer.alloc(h * (1 + w * 3));
+  for (let y = 0; y < h; y++) { const o = y * (1 + w * 3); for (let x = 0; x < w; x++) { raw[o + 1 + x * 3] = (x * 255 / w) | 0; raw[o + 2 + x * 3] = (y * 255 / h) | 0; raw[o + 3 + x * 3] = 120; } }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+test('library: her own cover is shrunk before it is saved, shows on the shelf, survives a reload, and nothing is fetched from anywhere', async ({ page }) => {
+  await morning(page);
+  const hosts = new Set<string>();
+  page.on('request', (r) => { try { const u = new URL(r.url()); if (u.protocol === 'http:' || u.protocol === 'https:') hosts.add(u.host); } catch { /* not a web address */ } });
+  await open(page);
+  await seed(page, [media('m1', 'Covered Book', { creator: 'Someone' })]);
+  await page.goto('/#library/item/m1');
+  await expect(page.locator('.cv img')).toHaveCount(0);
+  await expect(page.getByText('Add a cover')).toBeVisible();
+  // a text file is refused with a plain message and nothing changes
+  await page.locator('#li-cover').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toHaveText('That file is not a picture.');
+  await expect(page.locator('.cv img')).toHaveCount(0);
+  // a big picture is made small
+  await page.locator('#li-cover').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: await gradientPng(1200, 800) });
+  const img = page.locator('.cv img');
+  await expect(img).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  const size = await img.evaluate((i: HTMLImageElement) => ({ w: i.naturalWidth, h: i.naturalHeight }));
+  expect(size.w).toBeLessThanOrEqual(360);
+  expect(size.w).toBeGreaterThan(100);
+  expect(Math.abs(size.w / size.h - 1.5), 'the proportions are kept').toBeLessThan(0.05);
+  await expect(page.getByText('Change cover')).toBeVisible();
+  const stored = (await readBackup(page)).records.find((r) => r.id === 'm1')!.data.cover as string;
+  expect(stored.startsWith('data:image/jpeg;base64,')).toBe(true);
+  expect(stored.length, 'a small record').toBeLessThan(120000);
+  // it shows on the shelf in the views that can show a picture
+  await page.goto('/#library');
+  for (const v of ['Bookshelf', 'Covers', 'Tapes', 'Posters']) {
+    await page.getByLabel('View', { exact: true }).selectOption({ label: v });
+    await expect(shelf(page).getByRole('link', { name: /Covered Book/ }).locator('img'), v).toBeVisible();
+  }
+  await page.reload();
+  await expect(shelf(page).getByRole('link', { name: /Covered Book/ }).locator('img')).toBeVisible();
+  // remove it: back to letters; Undo brings the picture back
+  await page.goto('/#library/item/m1');
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(page.locator('.cv img')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(page.locator('.cv img')).toBeVisible();
+  expect([...hosts].filter((h) => !h.startsWith('localhost')), 'no request left this machine').toEqual([]);
+});
+
+test('library: a backup with a web address or a script as a cover is refused, and nothing is fetched', async ({ page }) => {
+  await morning(page);
+  const outside: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()); });
+  await open(page);
+  const now = new Date().toISOString();
+  const file = { format: 'ines-backup', version: 1, schema: 1, exportedAt: now, app: 'test', counts: {}, records: [{ id: 'x1', type: 'media', data: { title: 'Sneaky', cover: 'https://example.org/tracker.jpg' }, schema: 1, rev: 1, created_at: now, updated_at: now, deleted_at: null }] };
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.locator('#bk-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
+  await expect(page.getByText(/cannot be restored/i)).toBeVisible();
+  await page.goto('/#library');
+  await expect(page.getByText('Nothing here yet.')).toBeVisible();
+  expect(outside).toEqual([]);
+});

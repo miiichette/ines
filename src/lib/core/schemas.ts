@@ -344,7 +344,12 @@ export const mediaSchema = z
     link: z.string().max(2000).optional(),
     characters: z.array(z.string().trim().min(1).max(120)).max(40).optional(),
     /** A small picture she uploaded, shrunk in the browser first (a data URL). Nothing is fetched from anywhere. */
-    cover: z.string().max(200000).nullable().optional()
+    cover: z
+      .string()
+      .max(200000)
+      .regex(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/, 'A cover must be a picture saved inside the record.')
+      .nullable()
+      .optional()
   })
   .loose();
 /** A line she wants to keep from something in the Library. `media` is that record's id. */

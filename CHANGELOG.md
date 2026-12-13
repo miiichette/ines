@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.1
+
+**Your own covers.** Add a picture to anything in the Library.
+
+- **Adding one.** On an item's page, "Add a cover" (or "Change cover") opens your photos or files. The picture is shrunk in your browser first (at most 360 by 540 pixels, saved as a JPEG of under about 90 KB) and stored inside the record. Nothing is uploaded anywhere. "Remove cover" puts the lettered cover back, and both have Undo.
+- **Where it shows.** On the Bookshelf, Covers, Tapes and Posters views, in the page header and in the lists of Currently, collections and the year. Spines are always the colour and title, because a spine cannot show a picture.
+- **A refusal that is plain.** A file that is not a picture says so and changes nothing. A picture too detailed to keep small asks for another one.
+- **What a cover can be.** Only a picture saved inside the record. A web address or a script in a backup file is refused when you restore it, so opening your Library can never make your browser fetch something from outside. This is tested.
+- **Backups.** Covers make your backup file larger (about 30 to 90 KB for each one that has a picture).
+- **Smaller.** On a phone the item page's fields now sit two to a row.
+- **Not built.** Filling in covers and details from an outside service. It would send the title you type to a third party, so it needs your go-ahead first.
+- **Your data.** Nothing changed.
+
 ## 0.6.0
 
 **The Library.** Books, manga, anime, series, films and categories of your own, on a bookshelf you can arrange seven ways.

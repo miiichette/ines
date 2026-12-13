@@ -6,6 +6,7 @@ import {
 } from '../src/lib/core/library';
 import { validate } from '../src/lib/core/schemas';
 import { ratio } from '../src/lib/theme/contrast';
+import { COVER_MAX_H, COVER_MAX_W, fitSize, isCover } from '../src/lib/core/image';
 
 let n = 0;
 const m = (data: Record<string, unknown>, extra: Partial<MediaRec> = {}): MediaRec =>
@@ -238,5 +239,27 @@ describe('currently', () => {
     const c = m({ title: 'c', status: 'done' });
     const d = m({ title: 'd', status: 'doing' }, { deleted_at: '2026-01-01' });
     expect(currently([a, b, c, d]).map((x) => x.data.title)).toEqual(['b', 'a']);
+  });
+});
+
+describe('covers', () => {
+  const tiny = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  it('shrinks to fit the box, keeps the proportions and never enlarges', () => {
+    expect(fitSize(3000, 2000)).toEqual({ w: COVER_MAX_W, h: 240 });
+    expect(fitSize(1000, 3000)).toEqual({ w: 180, h: COVER_MAX_H });
+    expect(fitSize(100, 150)).toEqual({ w: 100, h: 150 });
+    expect(fitSize(0, 10)).toEqual({ w: 0, h: 0 });
+    expect(fitSize(1, 5000).h).toBeLessThanOrEqual(COVER_MAX_H);
+  });
+  it('accepts only a picture stored in the record', () => {
+    expect(isCover(tiny)).toBe(true);
+    for (const bad of ['https://example.org/a.jpg', 'http://x/y.png', 'javascript:alert(1)', 'data:text/html;base64,PGI+', 'data:image/svg+xml;base64,PHN2Zz4=', '', 'data:image/png;base64,', 'data:image/png;base64,abc def', null, 12]) expect(isCover(bad as any), String(bad)).toBe(false);
+  });
+  it('the schema refuses anything else, so a web address or a script can never become a cover', () => {
+    expect((validate('media', { title: 'x', cover: tiny }) as any).cover).toBe(tiny);
+    expect(validate('media', { title: 'x', cover: null })).toBeTruthy();
+    expect(() => validate('media', { title: 'x', cover: 'https://example.org/a.jpg' })).toThrow();
+    expect(() => validate('media', { title: 'x', cover: 'javascript:alert(1)' })).toThrow();
+    expect(() => validate('media', { title: 'x', cover: 'data:image/svg+xml;base64,PHN2Zz4=' })).toThrow();
   });
 });

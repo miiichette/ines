@@ -5,6 +5,7 @@
     statusOf, statusPatch, unitOf, unitSingular, kindOf, type MediaRec, type Status
   } from '../core/library';
   import { safeUrl } from '../core/writing';
+  import { CoverError, shrinkCover } from '../core/image';
   import LibraryCover from './LibraryCover.svelte';
 
   let { id }: { id: string } = $props();
@@ -73,6 +74,24 @@
   }
   const link = $derived(safeUrl(d.link));
 
+  // ---- her own cover picture, shrunk here before it is saved ----
+  let coverErr = $state<string | null>(null);
+  let coverBusy = $state(false);
+  async function pickCover(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    const f = el.files?.[0];
+    el.value = '';
+    if (!f) return;
+    coverBusy = true;
+    try {
+      set({ cover: await shrinkCover(f) }, 'Change the cover');
+      coverErr = null;
+      app.toast('Cover saved', true);
+    } catch (x) { coverErr = x instanceof CoverError ? x.message : 'That picture could not be used.'; }
+    finally { coverBusy = false; }
+  }
+  function removeCover() { set({ cover: null }, 'Remove the cover'); app.toast('Cover removed', true); }
+
   // ---- the review saves while she types ----
   let review = $state('');
   let reviewLoaded = false;
@@ -140,6 +159,13 @@
   <div class="page">
     <aside class="side">
       <div class="cv"><LibraryCover data={d as any} /></div>
+      <div class="pills">
+        <input id="li-cover" class="sr" type="file" accept="image/*" onchange={pickCover} />
+        <label class="btn sm" for="li-cover">{d.cover ? 'Change cover' : 'Add a cover'}</label>
+        {#if d.cover}<button class="btn sm" onclick={removeCover}>Remove cover</button>{/if}
+      </div>
+      {#if coverBusy}<p class="muted small" role="status">Shrinking the picture…</p>{/if}
+      {#if coverErr}<p class="err" role="alert">{coverErr}</p>{/if}
       <div class="pills" role="group" aria-label="Status">
         {#each STATUSES as s (s)}
           <button class="pill" aria-pressed={statusOf(rec) === s} onclick={() => setStatus(s)}>{statusLabel(kind, s)}</button>
@@ -255,12 +281,14 @@
   .cv { width: 9rem; aspect-ratio: 2 / 3; }
   .main { display: grid; gap: 0.9rem; min-width: 0; }
   .h { font-family: var(--display); font-size: clamp(1.6rem, 5vw, 2.2rem); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.7rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.7rem; }
   .f { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
   .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .stars { display: flex; gap: 0.1rem; }
   .star { min-width: 44px; min-height: 44px; font-size: 1.6rem; line-height: 1; background: transparent; border: 0; color: var(--ink); cursor: pointer; border-radius: 0.4rem; }
   .star:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  :global(#li-cover:focus-visible + label) { outline: var(--focus); }
+  label.btn { display: inline-flex; align-items: center; }
   .prog { display: grid; gap: 0.7rem; }
   .card h2 { font-size: 1.3rem; margin: 0 0 0.5rem; }
   .card { display: grid; gap: 0.5rem; min-width: 0; }
