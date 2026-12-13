@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+**Study, part 2: money.** What you spent and earned, what is coming, and what is left after the essentials.
+
+- **Money in the Study.** The Study now has two tabs, Cases and Money. Money has four parts: Month, Ahead, Bills and Goals. It is also behind a Money card on Today and in Ctrl/Cmd+K (Go to Money, add an expense, add income).
+- **Month.** Move between months. It shows what came in, what went out and what is left over, where it went as thin ranked bars, the month's own list (edit each line, or delete it after a confirmation; deleted lines wait in the bin), and month by month. Categories are free text with a starter list.
+- **Limits.** For a category, for the whole month, or for a project (all time, refunds taken off). A limit shows what is spent and what is left, and says "over" without any alarm.
+- **Ahead.** Type your balance for a day. Inès rolls it forward with what you record after that. For this month, 30 days or 90 days it shows the essential bills coming, what is left after the essentials, and what is left if everything expected arrives. Things due that you have not marked yet are listed apart, and "Paid", "Received" and "Skip this one" record them. Actual and expected stay separate.
+- **Bills.** Bills, subscriptions (with a total a month and a year) and expected income. Each repeats every N weeks, months or years, can end, be paused, and be marked essential.
+- **Goals.** Savings goals with "Put in" and a monthly figure if you set a day; debts with "Record a payment", never below zero. Interest is not counted.
+- **A spreadsheet.** "Download as a spreadsheet" gives a file made for French spreadsheet apps (semicolons, decimal commas, accents kept, formula-safe). I have not opened it in a real spreadsheet app yet.
+- **Quiet on purpose.** Today and search show names and dates, never amounts. In Recovery, Today shows only essential bills due about now. Nothing is moved or changed for you.
+- **Fixed while building it.** "Put in" and "Record a payment" offered an Undo that undid the wrong thing; a bill paid on the day you typed your balance was not counted; the Add window could take the first letters typed into another field.
+- **Not built.** Bank connections, importing a spreadsheet, several accounts, scans or receipts, reminders, interest, and limits that differ by month.
+
 ## 0.10.0
 
 **Home.** Your rooms, what is in them, projects, an inspiration board for each room, and chores.

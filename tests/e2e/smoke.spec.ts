@@ -3410,7 +3410,7 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
-  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add']) {
+  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add', 'study/money', 'study/money/add', 'study/money/ahead', 'study/money/bills', 'study/money/bills/add', 'study/money/goals', 'study/money/goals/add', 'study/money/goals/add/debt']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
@@ -5651,3 +5651,339 @@ test('home: the Today door opens the room, the main menu has it and fits on a ph
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await overflowX(page), 'Today doors at 390px').toBeLessThanOrEqual(0);
 });
+
+
+// ---- Study part 2: money (0.11.0) ----
+const txnRec = (id: string, data: Record<string, unknown>): SeedRec => ({ id, type: 'txn', data: { date: parisToday(), kind: 'out', amount: 10, ...data } });
+const billRec = (id: string, label: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'recurring', data: { label, kind: 'out', amount: 10, every: 'month', start: parisToday(), ...data } });
+const moneyAdd = async (page: Page, button: string, dialog: string, fields: Record<string, string>) => {
+  await page.getByRole('button', { name: button, exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: dialog });
+  for (const [label, value] of Object.entries(fields)) await dlg.getByLabel(label, { exact: true }).fill(value);
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+};
+
+test('money: add an expense and income, the month adds up, and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/money');
+  await expect(page.getByRole('link', { name: 'Money', exact: true }).first()).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText(/Nothing recorded in/)).toBeVisible();
+  await moneyAdd(page, 'Add an expense', 'Add to the month', { 'Amount (€)': '12,50', 'What was it?': 'Market', Category: 'Groceries' });
+  await expect(page).toHaveURL(/#study\/money$/);
+  await page.getByRole('button', { name: 'Add income', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add to the month' });
+  await expect(dlg.getByRole('button', { name: 'Income', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await dlg.getByLabel('Amount (€)').fill('100');
+  await dlg.getByLabel('Category').fill('Work');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByTestId('month-sum')).toContainText(/In\s*100,00\s*€/);
+  await expect(page.getByTestId('month-sum')).toContainText(/Out\s*12,50\s*€/);
+  await expect(page.getByTestId('month-sum')).toContainText(/Left over\s*87,50\s*€/);
+  await expect(page.getByTestId('where-it-went').getByText('Groceries')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('txn-list').getByText('Market')).toBeVisible();
+  const b = await readBackup(page);
+  const out = b.records.find((r) => r.type === 'txn' && r.data.kind === 'out')!;
+  expect(out.data).toMatchObject({ amount: 12.5, category: 'Groceries', label: 'Market', date: parisToday() });
+  expect(b.records.filter((r) => r.type === 'txn')).toHaveLength(2);
+});
+
+test('money: a bad amount or a date that has not come is refused, and an edit that is wrong puts the old value back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [txnRec('t1', { amount: 20, label: 'Lunch' })]);
+  await page.goto('/#study/money/add');
+  const dlg = page.getByRole('dialog', { name: 'Add to the month' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Amount');
+  await dlg.getByLabel('Amount (€)').fill('abc');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Amount');
+  await dlg.getByLabel('Amount (€)').fill('5');
+  await dlg.getByLabel('Date').fill(shiftDay(parisToday(), 3));
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('has not come yet');
+  await dlg.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page).toHaveURL(/#study\/money$/);
+  const list = page.getByTestId('txn-list');
+  await list.getByRole('button', { name: 'Edit', exact: true }).first().click();
+  await list.getByLabel('Amount (€)').fill('twelve');
+  await list.getByLabel('Amount (€)').blur();
+  await expect(page.getByRole('alert')).toContainText('Amount');
+  await expect(list.getByLabel('Amount (€)')).toHaveValue('20');
+  await list.getByLabel('Amount (€)').fill('22,5');
+  await list.getByLabel('Amount (€)').blur();
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'txn')).toHaveLength(1);
+  expect(b.records.find((r) => r.type === 'txn')!.data.amount).toBe(22.5);
+});
+
+test('money: where it went, limits for a category, the month and a project, and deleting goes to the recycle bin and back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    txnRec('t1', { amount: 40, category: 'Groceries', label: 'Market' }),
+    txnRec('t2', { amount: 20, category: 'Fun', label: 'Cinema' }),
+    txnRec('t3', { amount: 10, category: 'groceries ' }),
+    txnRec('t4', { amount: 30, category: 'Home', project: 'Desk', label: 'Varnish' }),
+    { id: 'l1', type: 'limit', data: { kind: 'month', name: 'Groceries', amount: 60 } },
+    { id: 'l2', type: 'limit', data: { kind: 'month', name: '', amount: 90 } },
+    { id: 'l3', type: 'limit', data: { kind: 'project', name: 'Desk', amount: 200 } }
+  ]);
+  await page.goto('/#study/money');
+  const bars = page.getByTestId('where-it-went').getByRole('listitem');
+  await expect(bars).toHaveCount(3);
+  await expect(bars.nth(0)).toContainText('Groceries');
+  await expect(bars.nth(0)).toContainText(/50,00\s*€/);
+  const lim = page.getByTestId('limits');
+  await expect(lim.getByRole('listitem').filter({ hasText: 'Groceries' })).toContainText(/50,00\s*€ of 60,00\s*€ · 10,00\s*€ left/);
+  await expect(lim.getByRole('listitem').filter({ hasText: 'The whole month' })).toContainText(/100,00\s*€ of 90,00\s*€ · 10,00\s*€ over/);
+  await expect(lim.getByRole('listitem').filter({ hasText: 'Desk' })).toContainText(/30,00\s*€ of 200,00\s*€/);
+  // a limit can be added from the page
+  await page.getByRole('button', { name: 'Add a limit', exact: true }).click();
+  const lf = page.getByRole('form', { name: 'Add a limit' });
+  await lf.getByLabel('Category', { exact: true }).fill('Fun');
+  await lf.getByLabel('Limit (€)', { exact: true }).fill('15');
+  await lf.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(lim.getByRole('listitem').filter({ hasText: 'Fun' })).toContainText(/20,00\s*€ of 15,00\s*€ · 5,00\s*€ over/);
+  // delete a record, then bring it back
+  await page.getByTestId('txn-list').getByRole('listitem').filter({ hasText: 'Cinema' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete this record…' }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page.getByTestId('txn-list').getByText('Cinema')).toHaveCount(0);
+  const b = await readBackup(page);
+  expect(delAt(b, 't2')).toBeTruthy();
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await expect(page.getByText('Cinema')).toBeVisible();
+  await page.goto('/#study/money');
+  await expect(page.getByTestId('txn-list').getByText('Cinema')).toHaveCount(0);
+});
+
+test('money: the balance follows what was recorded, and "Paid" settles a bill once and never twice', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const in2 = shiftDay(parisToday(), 2), in3 = shiftDay(parisToday(), 3), in5 = shiftDay(parisToday(), 5);
+  await seed(page, [
+    billRec('rent', 'Rent', { amount: 100, start: in2, essential: true }),
+    billRec('net', 'Internet', { amount: 30, start: in3 }),
+    billRec('pay', 'Allowance', { amount: 500, kind: 'in', start: in5 })
+  ]);
+  await page.goto('/#study/money/ahead');
+  await expect(page.getByRole('heading', { name: 'Where you are today' })).toBeVisible();
+  await page.getByLabel('Balance (€)').fill('abc');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Balance');
+  await page.getByLabel('Balance (€)').fill('1000');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByTestId('balance')).toContainText(/1\s?000,00\s*€/);
+  await page.getByRole('button', { name: '30 days', exact: true }).click();
+  await expect(page.getByTestId('after-essentials')).toContainText(/900,00\s*€/);
+  await expect(page.getByTestId('after-all')).toContainText(/1\s?370,00\s*€/);
+  await expect(page.getByText('Lowest point')).toBeVisible();
+  const coming = page.getByTestId('coming');
+  await expect(coming.getByRole('listitem')).toHaveCount(3);
+  await expect(coming.getByRole('listitem').nth(0)).toContainText('Rent');
+  // pay the rent early: it leaves the list, the balance goes down once, and the record names the bill and the date it was due
+  await coming.getByRole('listitem').filter({ hasText: 'Rent' }).getByRole('button', { name: 'Paid', exact: true }).click();
+  await expect(coming.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByTestId('balance')).toContainText(/900,00\s*€/);
+  await expect(page.getByTestId('after-essentials')).toContainText(/900,00\s*€/);
+  await page.reload();
+  await expect(page.getByTestId('balance')).toContainText(/900,00\s*€/);
+  // skip the internet bill for this date only
+  await page.getByRole('button', { name: '30 days', exact: true }).click();
+  await page.getByTestId('coming').getByRole('listitem').filter({ hasText: 'Internet' }).getByRole('button', { name: 'Skip this one' }).click();
+  await expect(page.getByTestId('coming').getByRole('listitem')).toHaveCount(1);
+  const b = await readBackup(page);
+  const txns = b.records.filter((r) => r.type === 'txn');
+  expect(txns).toHaveLength(1);
+  expect(txns[0]!.data).toMatchObject({ kind: 'out', amount: 100, bill: 'rent', due: in2, date: parisToday(), label: 'Rent' });
+  expect(b.records.find((r) => r.id === 'net')!.data.skips).toEqual([in3]);
+  expect(b.records.filter((r) => r.type === 'account')).toHaveLength(1);
+});
+
+test('money: a bill that was due a few days ago waits to be marked, and Paid dates it to the day it was due', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const past = shiftDay(parisToday(), -3);
+  await seed(page, [billRec('ph', 'Phone', { amount: 20, start: past, essential: true }), billRec('old', 'Old thing', { amount: 5, start: shiftDay(parisToday(), -40), every: 'once' })]);
+  await page.goto('/#study/money/ahead');
+  const late = page.getByTestId('late');
+  await expect(late.getByRole('listitem')).toHaveCount(1);
+  await expect(late).toContainText('Phone');
+  await expect(late).not.toContainText('Old thing');
+  await late.getByRole('button', { name: 'Paid', exact: true }).click();
+  await expect(page.getByTestId('late')).toHaveCount(0);
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'txn')!.data).toMatchObject({ date: past, due: past, bill: 'ph', amount: 20 });
+});
+
+test('money: subscriptions add up per month and year, a bill can be edited and paused, and a new one can be added', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    billRec('s1', 'Streaming', { amount: 10, sub: true }),
+    billRec('s2', 'Cloud storage', { amount: 24, every: 'year', sub: true }),
+    billRec('s3', 'Gym', { amount: 99, sub: true, paused: true }),
+    billRec('b1', 'Internet', { amount: 30, essential: true }),
+    billRec('i1', 'Allowance', { amount: 200, kind: 'in' })
+  ]);
+  await page.goto('/#study/money/bills');
+  await expect(page.getByTestId('sub-total')).toContainText(/12,00\s*€ a month · 144,00\s*€ a year/);
+  await expect(page.getByTestId('bills').getByText('Internet')).toBeVisible();
+  await expect(page.getByTestId('income').getByText('Allowance')).toBeVisible();
+  await expect(page.getByTestId('subs').getByText('Paused')).toHaveCount(1);
+  const row = page.getByTestId('bills').getByRole('listitem').filter({ hasText: 'Internet' });
+  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await row.getByLabel('Amount (€)').fill('35');
+  await row.getByLabel('Amount (€)').blur();
+  await row.getByLabel('Paused').check();
+  await expect(row).toContainText(/35,00\s*€/);
+  await expect(row).toContainText('Paused');
+  await moneyAdd(page, 'Add a bill or income', 'Add a bill or income', { 'Amount (€)': '15', Name: 'Water' });
+  await expect(page.getByTestId('bills').getByText('Water')).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'b1')!.data).toMatchObject({ amount: 35, paused: true });
+  const water = b.records.find((r) => r.type === 'recurring' && r.data.label === 'Water')!;
+  expect(water.data).toMatchObject({ kind: 'out', amount: 15, every: 'month', essential: true, sub: false, start: parisToday() });
+});
+
+test('money: goals take money put in, debts take payments and never go below zero', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/money/goals');
+  await expect(page.getByText('No goals or debts yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a goal', exact: true }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a savings goal' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('name');
+  await dlg.getByLabel('Name').fill('Trip');
+  await dlg.getByLabel('Target (€)').fill('300');
+  await dlg.getByLabel('By').fill(shiftDay(parisToday(), 200));
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  const goal = page.getByTestId('goals').getByRole('listitem').first();
+  await expect(goal).toContainText(/0,00\s*€ of 300,00\s*€/);
+  await goal.getByLabel('Amount to put in Trip').fill('100');
+  await goal.getByRole('button', { name: 'Put in', exact: true }).click();
+  await expect(goal).toContainText(/100,00\s*€ of 300,00\s*€/);
+  await expect(goal).toContainText('33%');
+  await expect(goal).toContainText(/a month to get there/);
+  await page.getByRole('button', { name: /Undo/ }).click();
+  await expect(goal).toContainText(/0,00\s*€ of 300,00\s*€/);
+  // a debt
+  await page.getByRole('button', { name: 'Add a debt', exact: true }).click();
+  const d = page.getByRole('dialog', { name: 'Add a debt' });
+  await d.getByLabel('Name').fill('Loan');
+  await d.getByLabel('Owed now (€)').fill('250');
+  await d.getByLabel('Paid each month (€)').fill('100');
+  await d.getByRole('button', { name: 'Add', exact: true }).click();
+  const debt = page.getByTestId('debts').getByRole('listitem').first();
+  await expect(debt).toContainText(/250,00\s*€ of 250,00\s*€/);
+  await expect(debt).toContainText('about 3 payments left');
+  await expect(page.getByText('Interest is not counted.')).toBeVisible();
+  await debt.getByLabel('Payment on Loan').fill('100');
+  await debt.getByRole('button', { name: 'Record a payment' }).click();
+  await expect(debt).toContainText(/150,00\s*€ of 250,00\s*€/);
+  await expect(debt).toContainText('about 2 payments left');
+  await debt.getByLabel('Payment on Loan').fill('500');
+  await debt.getByRole('button', { name: 'Record a payment' }).click();
+  await expect(debt).toContainText('Paid off');
+  await expect(debt.getByRole('button', { name: 'Record a payment' })).toHaveCount(0);
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'debt')!;
+  expect(rec.data.owed).toBe(0);
+  expect(rec.data.log).toHaveLength(2);
+  expect((rec.data.log as { amount: number }[]).map((x) => x.amount)).toEqual([100, 150]);
+});
+
+test('money on Today: bills due soon show by name only, Recovery keeps only the essential ones, and nothing is changed', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    billRec('r', 'Rent', { amount: 733, start: shiftDay(parisToday(), 1), essential: true }),
+    billRec('n', 'Internet', { amount: 31, start: shiftDay(parisToday(), 4) }),
+    billRec('f', 'Far away', { amount: 52, start: shiftDay(parisToday(), 20) }),
+    billRec('p', 'Phone', { amount: 17, start: shiftDay(parisToday(), -2), essential: true }),
+    billRec('i', 'Allowance', { amount: 200, kind: 'in', start: shiftDay(parisToday(), 1) })
+  ]);
+  await page.goto('/#today');
+  const card = page.getByTestId('money-today');
+  await expect(card.getByRole('link', { name: /Rent/ })).toContainText('due tomorrow');
+  await expect(card.getByRole('link', { name: /Internet/ })).toContainText('due in 4 days');
+  await expect(card.getByRole('link', { name: /Phone/ })).toContainText('was due 2 days ago');
+  await expect(card).not.toContainText('Far away');
+  await expect(card).not.toContainText('Allowance');
+  await expect(card).not.toContainText(/733|31|17,/);
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(card.getByRole('link', { name: /Rent/ })).toBeVisible();
+  await expect(card.getByRole('link', { name: /Phone/ })).toBeVisible();
+  await expect(card.getByRole('link', { name: /Internet/ })).toHaveCount(0);
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'txn')).toHaveLength(0);
+  expect(b.records.filter((r) => r.type === 'recurring').every((r) => !r.data.skips)).toBe(true);
+});
+
+test('money: search finds bills, goals, debts and records by name without showing an amount', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    billRec('b', 'Zebra insurance', { amount: 41 }),
+    { id: 'g', type: 'goal', data: { name: 'Zebra fund', target: 500, saved: 0 } },
+    { id: 'd', type: 'debt', data: { name: 'Zebra loan', owed: 99 } },
+    txnRec('t', { amount: 8.5, label: 'Zebra snack' })
+  ]);
+  await page.goto('/#today');
+  const list = await palette(page, 'zebra');
+  await expect(list.getByRole('option')).toHaveCount(4);
+  await expect(list).not.toContainText(/€|41|500|99|8,5/);
+  await list.getByRole('option', { name: /Zebra fund/ }).click();
+  await expect(page).toHaveURL(/#study\/money\/goals$/);
+});
+
+test('money: the spreadsheet download has the records, the French way, and anything that looks like a formula is made safe', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [txnRec('t1', { amount: 12.5, category: 'Fun', label: '=1+1', note: 'a;b' }), txnRec('t2', { kind: 'in', amount: 100, label: 'Pay' })]);
+  await page.goto('/#study/money');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download as a spreadsheet' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^ines-money-\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = await (await import('node:fs/promises')).readFile((await dl.path())!, 'utf-8');
+  expect(text.charCodeAt(0)).toBe(0xfeff);
+  const lines = text.slice(1).trim().split('\r\n');
+  expect(lines[0]).toBe('Date;Type;Amount (EUR);Category;Label;Project;Note');
+  expect(lines).toContain(`${parisToday()};Expense;12,50;Fun;'=1+1;;a;b`.replace('a;b', '"a;b"'));
+  expect(lines.some((l) => l.includes(';Income;100,00;'))).toBe(true);
+});
+
+for (const w of [390, 820, 1440]) {
+  test(`money: no horizontal overflow at ${w}px with very long names`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await morning(page);
+    await open(page);
+    const long = 'Averyveryveryverylongwordwithoutanyspaces'.repeat(4).slice(0, 118);
+    await seed(page, [
+      txnRec('t1', { amount: 1234567.89, label: long, category: long.slice(0, 58), project: long, note: long }),
+      billRec('b1', long, { amount: 1234567.89, category: long.slice(0, 58), sub: true, start: shiftDay(parisToday(), 1) }),
+      billRec('b2', long, { amount: 99, kind: 'in', start: shiftDay(parisToday(), -2) }),
+      { id: 'g1', type: 'goal', data: { name: long, target: 9999999, saved: 1234.5, due: shiftDay(parisToday(), 300), note: long } },
+      { id: 'd1', type: 'debt', data: { name: long, owed: 5000, original: 8000, payment: 100, to: long } },
+      { id: 'l1', type: 'limit', data: { kind: 'month', name: long, amount: 50 } }
+    ]);
+    for (const hash of ['study/money', 'study/money/ahead', 'study/money/bills', 'study/money/goals', 'study/money/add', 'study/money/bills/add', 'study/money/goals/add/debt']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      expect(await overflowX(page), `${hash} overflows`).toBeLessThanOrEqual(0);
+    }
+    await page.goto('/#study/money');
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    expect(await overflowX(page), 'an open record').toBeLessThanOrEqual(0);
+    await page.goto('/#study/money/bills');
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    expect(await overflowX(page), 'an open bill').toBeLessThanOrEqual(0);
+    await page.goto('/#study/money/goals');
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    expect(await overflowX(page), 'an open goal').toBeLessThanOrEqual(0);
+  });
+}

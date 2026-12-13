@@ -5,6 +5,7 @@
   import { choreEvery, choreState, choreText, choresDue } from '../core/home';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
+  import { billsDue } from '../core/money';
   import { todayItems } from '../core/people';
   import { SPAN_LABEL, currentIntentions, letterStatus } from '../core/garden';
   import { toggleTask } from '../core/tasks';
@@ -23,6 +24,11 @@
   const lines = $derived.by(() => { app.tick; return app.store.list('affirmation'); });
   const eff = $derived(app.effective);
   const day = $derived(planDay(tasks, eff, app.todayIso));
+  /** Bills due soon or just past and not yet marked: names and dates only, no amounts. Recovery keeps only the essential ones. */
+  const moneyDue = $derived.by(() => {
+    app.tick;
+    return billsDue(app.store.list('recurring') as any, app.store.list('txn') as any, app.todayIso, eff);
+  });
   /** From the Study, only what is due today: nothing is shown just because a case exists, and nothing is moved or postponed. */
   const studyDue = $derived.by(() => {
     app.tick;
@@ -292,6 +298,17 @@
             {/each}
           </ul>
           {#if homeDue.more}<p class="muted small">and {homeDue.more} more</p>{/if}
+        </div>
+      {/if}
+      {#if moneyDue.length}
+        <div class="card studycard" aria-labelledby="money-due-h" data-testid="money-today">
+          <div class="head"><h2 id="money-due-h">Money</h2><a href="#study/money/ahead" class="small">Open Money</a></div>
+          <ul class="sdue">
+            {#each moneyDue.slice(0, 3) as b (b.key)}
+              <li><a href="#study/money/ahead"><span class="stitle">{b.title}</span><span class="muted small">{b.text}</span></a></li>
+            {/each}
+          </ul>
+          {#if moneyDue.length > 3}<p class="muted small">and {moneyDue.length - 3} more</p>{/if}
         </div>
       {/if}
       {#if studyDue.length}

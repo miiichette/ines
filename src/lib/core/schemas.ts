@@ -639,6 +639,78 @@ const choreSchema = z
   })
   .loose();
 
+// ---- Study part 2: money (0.11.0). Euros as typed (two decimals). Actual money (txn) and expected money (recurring) are different types ----
+export const MONEY_KINDS = ['in', 'out'] as const;
+export const REPEATS = ['once', 'week', 'month', 'year'] as const;
+export const LIMIT_KINDS = ['month', 'project'] as const;
+const AMOUNT = z.number().min(0.01, 'Write an amount above zero.').max(10000000);
+const txnSchema = z
+  .object({
+    date: ISO_DATE,
+    kind: z.enum(MONEY_KINDS),
+    amount: AMOUNT,
+    category: z.string().trim().max(60).optional(),
+    label: z.string().trim().max(200).optional(),
+    note: z.string().max(1000).optional(),
+    project: z.string().trim().max(120).optional(),
+    /** The expected bill or income this settles, and the date it was due: so it is never counted twice. */
+    bill: z.string().max(80).nullable().optional(),
+    due: ISO_DATE.nullable().optional()
+  })
+  .loose();
+const recurringSchema = z
+  .object({
+    label: z.string().trim().min(1, 'Write a name first.').max(200),
+    kind: z.enum(MONEY_KINDS),
+    amount: AMOUNT,
+    every: z.enum(REPEATS).default('month'),
+    step: z.number().int().min(1).max(24).optional(),
+    start: ISO_DATE,
+    end: ISO_DATE.nullable().optional(),
+    category: z.string().trim().max(60).optional(),
+    essential: z.boolean().optional(),
+    sub: z.boolean().optional(),
+    paused: z.boolean().optional(),
+    skips: z.array(ISO_DATE).max(240).optional(),
+    note: z.string().max(1000).optional()
+  })
+  .loose();
+const accountSchema = z
+  .object({
+    name: z.string().trim().max(120).optional(),
+    balance: z.number().min(-10000000).max(10000000),
+    as_of: ISO_DATE
+  })
+  .loose();
+const limitSchema = z
+  .object({
+    kind: z.enum(LIMIT_KINDS).default('month'),
+    /** A category for the month, or a project name for the whole project. Empty on a month limit means the whole month. */
+    name: z.string().trim().max(120).default(''),
+    amount: AMOUNT
+  })
+  .loose();
+const goalSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(200),
+    target: AMOUNT,
+    saved: z.number().min(0).max(10000000).optional(),
+    due: ISO_DATE.nullable().optional(),
+    note: z.string().max(1000).optional()
+  })
+  .loose();
+const debtSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(200),
+    owed: z.number().min(0).max(10000000),
+    original: z.number().min(0).max(10000000).nullable().optional(),
+    payment: z.number().min(0).max(10000000).nullable().optional(),
+    to: z.string().trim().max(200).optional(),
+    note: z.string().max(1000).optional(),
+    log: z.array(z.object({ date: ISO_DATE, amount: z.number().min(0).max(10000000) }).loose()).max(200).optional()
+  })
+  .loose();
+
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
@@ -683,6 +755,12 @@ const registry: Record<string, z.ZodType> = {
   routine: routineSchema,
   routinelog: routinelogSchema,
   look: lookSchema,
+  txn: txnSchema,
+  recurring: recurringSchema,
+  account: accountSchema,
+  limit: limitSchema,
+  goal: goalSchema,
+  debt: debtSchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema

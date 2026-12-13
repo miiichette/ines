@@ -22,6 +22,11 @@
       { id: 'c-planner', label: 'Go to the Planner', hint: 'Page', run: go('planner') },
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
+      { id: 'c-money', label: 'Go to Money', hint: 'Page', run: go('study/money') },
+      { id: 'c-money-exp', label: 'Money: add an expense', hint: 'Money', run: () => { location.hash = 'study/money/add'; } },
+      { id: 'c-money-inc', label: 'Money: add income', hint: 'Money', run: () => { location.hash = 'study/money/add/in'; } },
+      { id: 'c-money-bill', label: 'Money: add a bill or income to expect', hint: 'Money', run: () => { location.hash = 'study/money/bills/add'; } },
+      { id: 'c-money-ahead', label: 'Money: what is ahead', hint: 'Money', run: () => { location.hash = 'study/money/ahead'; } },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
       { id: 'c-people', label: 'Go to My People', hint: 'Page', run: go('people') },
       { id: 'c-ppl-add', label: 'My People: add someone', hint: 'My People', run: () => { location.hash = 'people/add'; } },
@@ -135,6 +140,20 @@
     }
     for (const l of app.store.list<{ title: string }>('look')) {
       if (l.data.title.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.title, hint: 'Look', run: () => { location.hash = `dressing/look/${l.id}`; } });
+    }
+    // Money: names and categories only, never an amount in a result
+    for (const r of app.store.list<{ label: string; kind: string }>('recurring')) {
+      if (r.data.label.toLowerCase().includes(s)) recs.push({ id: r.id, label: r.data.label, hint: r.data.kind === 'in' ? 'Money, income' : 'Money, bill', run: () => { location.hash = 'study/money/bills'; } });
+    }
+    for (const g of app.store.list<{ name: string }>('goal')) {
+      if (g.data.name.toLowerCase().includes(s)) recs.push({ id: g.id, label: g.data.name, hint: 'Money, goal', run: () => { location.hash = 'study/money/goals'; } });
+    }
+    for (const d of app.store.list<{ name: string; to?: string }>('debt')) {
+      if ([d.data.name, d.data.to].filter(Boolean).join(' ').toLowerCase().includes(s)) recs.push({ id: d.id, label: d.data.name, hint: 'Money, debt', run: () => { location.hash = 'study/money/goals'; } });
+    }
+    for (const t of app.store.list<{ label?: string; category?: string; project?: string; kind: string }>('txn')) {
+      const hay = [t.data.label, t.data.category, t.data.project].filter(Boolean).join(' ').toLowerCase();
+      if (hay.includes(s)) recs.push({ id: t.id, label: t.data.label || t.data.category || (t.data.kind === 'in' ? 'Income' : 'Expense'), hint: 'Money, record', run: () => { location.hash = 'study/money'; } });
     }
     // Home: rooms, things, projects, inspiration captions and chores
     for (const r of app.store.list<{ name: string }>('space')) {
