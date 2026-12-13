@@ -33,8 +33,9 @@ Health tracking was deliberately removed from the plan.
 | **The Library, covers: 0.6.1** (released) | Upload your own cover picture, shrunk in the browser before it is saved; only a picture stored in the record can be a cover | Nothing new |
 | **The Library, shelves first: 0.6.2** (released) | One shelf for each kind, Add as a button that opens a window, filters folded behind one button, counting by what is counted, cover names kept inside the cover, one arrow style for every dropdown | Nothing new |
 | **The Library, reading an item: 0.6.3** (released) | Items open to read with an Edit button; Currently above the shelves | Nothing new |
+| **My People: 0.7.0** (released) | A page for each friend: birthdays and yearly dates, a timeline (updates, milestones, memories with photos), gift ideas, days you chose to ask how something went; a Today card and Planner links; search; delete and restore together | Nothing new |
 | **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
-| **0.7 onward** | Friends, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **0.8 onward** | Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions
 

@@ -407,6 +407,55 @@ export const eventSchema = z
     }
   });
 
+// ---------------------------------------------------------------- My People
+const MMDD_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** A day of the year without a year, "03-14". 02-29 is allowed. */
+const MMDD = z.string().regex(/^\d{2}-\d{2}$/, 'Use a day like 14/03').refine((s) => {
+  const m = Number(s.slice(0, 2)), d = Number(s.slice(3));
+  return m >= 1 && m <= 12 && d >= 1 && d <= MMDD_DAYS[m - 1]!;
+}, 'That day does not exist.');
+const PHOTO = z.string().max(200000).regex(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/, 'A photo must be a picture saved inside the record.').nullable().optional();
+/** One friend. Everything here was typed by her: nothing is imported, nothing is scored, nothing is counted. */
+export const personSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(120),
+    nickname: z.string().trim().max(80).optional(),
+    photo: PHOTO,
+    birthday: MMDD.nullable().optional(),
+    birth_year: z.number().int().min(1900).max(2200).nullable().optional(),
+    /** Other days that come back every year. */
+    dates: z.array(z.object({ label: z.string().trim().min(1).max(60), date: MMDD, year: z.number().int().min(1900).max(2200).nullable().optional() }).loose()).max(20).optional(),
+    now: z.string().max(1000).optional(),
+    contact: z.string().max(300).optional(),
+    favourites: z.string().max(1000).optional(),
+    hobbies: z.string().max(1000).optional(),
+    places: z.string().max(1000).optional(),
+    wants: z.string().max(1000).optional(),
+    notes: z.string().max(20000).optional()
+  })
+  .loose();
+/** Something on a friend's timeline. `person` is that record's id; a moment whose person is deleted is simply not shown. */
+export const momentSchema = z
+  .object({
+    person: z.string().min(1),
+    kind: z.enum(['update', 'milestone', 'memory']).default('update'),
+    date: ISO_DATE,
+    text: z.string().trim().min(1, 'Write something first.').max(2000),
+    photo: PHOTO,
+    /** A day to ask how it went. Only when she typed one. */
+    follow: ISO_DATE.nullable().optional(),
+    follow_done: z.boolean().optional()
+  })
+  .loose();
+export const giftSchema = z
+  .object({
+    person: z.string().min(1),
+    text: z.string().trim().min(1, 'Write the idea first.').max(300),
+    link: z.string().max(2000).optional(),
+    given: z.boolean().optional()
+  })
+  .loose();
+
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
@@ -435,6 +484,9 @@ const registry: Record<string, z.ZodType> = {
   closing: closingSchema,
   media: mediaSchema,
   quote: quoteSchema,
+  person: personSchema,
+  moment: momentSchema,
+  gift: giftSchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema

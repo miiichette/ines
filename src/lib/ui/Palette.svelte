@@ -6,6 +6,7 @@
   import { pageSearchable, snippet } from '../core/garden';
   import { kindLabel, normKind } from '../core/library';
   import { dayShort } from '../core/planner';
+  import { dayName } from '../core/people';
 
   let dlg: HTMLDialogElement;
   let q = $state('');
@@ -22,6 +23,8 @@
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
+      { id: 'c-people', label: 'Go to My People', hint: 'Page', run: go('people') },
+      { id: 'c-ppl-add', label: 'My People: add someone', hint: 'My People', run: () => { location.hash = 'people/add'; } },
       { id: 'c-library', label: 'Go to the Library', hint: 'Page', run: go('library') },
       { id: 'c-lib-add', label: 'Library: add something', hint: 'Library', run: () => { location.hash = 'library/add'; } },
       { id: 'c-lib-lists', label: 'Library: collections', hint: 'Library', run: () => { location.hash = 'library/lists'; } },
@@ -87,6 +90,19 @@
       const d = cs.data;
       const hay = [d.org, d.subject, d.summary, d.next, d.notes, d.contact, d.stage, ...((d.refs as { v: string }[] | undefined) ?? []).map((r) => r.v)].filter(Boolean).join(' ').toLowerCase();
       if (hay.includes(s)) recs.push({ id: cs.id, label: [d.org, d.subject].filter(Boolean).join(' · ') || 'A case', hint: 'Study case', run: () => { location.hash = `study/${cs.id}`; } });
+    }
+    // My People: a friend by name or nickname, and the words typed on their timeline and gift ideas, all of which open their page
+    const folks = app.store.list<{ name: string; nickname?: string; birthday?: string | null }>('person');
+    for (const p of folks) {
+      if ((p.data.name + ' ' + (p.data.nickname ?? '')).toLowerCase().includes(s)) recs.push({ id: p.id, label: p.data.name, hint: p.data.birthday ? `My People, birthday ${dayName(p.data.birthday)}` : 'My People', run: () => { location.hash = `people/${p.id}`; } });
+    }
+    for (const m of app.store.list<{ person: string; text: string }>('moment')) {
+      const owner = folks.find((p) => p.id === m.data.person);
+      if (owner && m.data.text.toLowerCase().includes(s)) recs.push({ id: m.id, label: m.data.text.replace(/\s+/g, ' ').slice(0, 120), hint: `Timeline, ${owner.data.name}`, run: () => { location.hash = `people/${owner.id}`; } });
+    }
+    for (const g of app.store.list<{ person: string; text: string }>('gift')) {
+      const owner = folks.find((p) => p.id === g.data.person);
+      if (owner && g.data.text.toLowerCase().includes(s)) recs.push({ id: g.id, label: g.data.text, hint: `Gift idea, ${owner.data.name}`, run: () => { location.hash = `people/${owner.id}`; } });
     }
     // the Library is not private like the journal: titles, creators, tags and her own saved lines are searchable
     for (const md of app.store.list<Record<string, any>>('media')) {

@@ -6,6 +6,7 @@
   } from '../core/planner';
   import { busyBlocks, plannedMinutes, type Proposal } from '../core/dayplan';
   import { studyDates } from '../core/study';
+  import { planChips } from '../core/people';
   import { parisMinutes } from '../core/dates';
   import { toggleTask } from '../core/tasks';
   import PlanDay from './PlanDay.svelte';
@@ -54,7 +55,11 @@
   const isOpen = (t: Row<TaskData>) => !t.data.done_at && !t.data.converted_to && !(t.data.parked_until && t.data.parked_until > app.todayIso);
   const restingPlanned = $derived(allTasks.filter((t) => isOpen(t) && !tierShown(t.data.tier as string | undefined, eff) && ((t.data.plan_day && t.data.plan_day >= range[0] && t.data.plan_day <= range[1]) || (t.data.due && t.data.due >= range[0] && t.data.due <= range[1]))).length);
   const restingInbox = $derived(allTasks.filter((t) => isUnscheduled(t, app.todayIso) && !tierShown(t.data.tier as string | undefined, eff)).length);
-  const chips = $derived<Chip[]>(studyDates(cases, eff));
+  const persons = $derived.by(() => { app.tick; return app.store.list('person') as any[]; });
+  const moments = $derived.by(() => { app.tick; return app.store.list('moment') as any[]; });
+  const chips = $derived<Chip[]>([...studyDates(cases, eff), ...planChips(persons, moments, range[0], range[1], eff)]);
+  /** For the "coming up" list: the next 30 days, whatever page is open. */
+  const soonChips = $derived<Chip[]>([...studyDates(cases, eff), ...planChips(persons, moments, app.todayIso, addDaysIso(app.todayIso, 30), eff)]);
   const map = $derived(itemsByDay(range[0], range[1], { events, tasks, chips, todayIso: app.todayIso }));
   /** Everything that occupies time on a day, including tasks resting above today's energy mode: they still take up their hour. */
   const busy = (day: string): PItem[] => itemsByDay(day, day, { events, tasks: allTasks, todayIso: app.todayIso }).get(day) ?? [];
@@ -67,7 +72,7 @@
   const dayBusy = $derived(view === 'day' ? busyBlocks(busy(date)) : []);
   const pool = $derived(tasks.filter((t) => isUnscheduled(t, app.todayIso)));
   const waiting = $derived(pool);
-  const upcoming = $derived(chips.filter((c) => c.date >= app.todayIso && c.date <= addDaysIso(app.todayIso, 30)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6));
+  const upcoming = $derived(soonChips.filter((c) => c.date >= app.todayIso && c.date <= addDaysIso(app.todayIso, 30)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6));
   let proposals = $state<Proposal[]>([]);
   const titleOf = (id: string) => String((allTasks.find((t) => t.id === id)?.data.title) ?? '');
   function acceptSuggestions(list: Proposal[]) {

@@ -2,6 +2,7 @@
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
+  import { todayItems } from '../core/people';
   import { SPAN_LABEL, currentIntentions, letterStatus } from '../core/garden';
   import { toggleTask } from '../core/tasks';
   import StuckPanel from './StuckPanel.svelte';
@@ -23,6 +24,11 @@
   const studyDue = $derived.by(() => {
     app.tick;
     return dueItems(app.store.list('case') as any, app.todayIso, eff);
+  });
+  /** From My People: only dates that are close and days she chose to ask about. Nothing is shown just because someone exists. */
+  const peopleDue = $derived.by(() => {
+    app.tick;
+    return todayItems(app.store.list('person') as any, app.store.list('moment') as any, app.todayIso, eff);
   });
   /** The Garden's quiet strip: only what she switched on, and in Recovery only the intention. */
   const garden = $derived.by(() => {
@@ -218,6 +224,17 @@
           {#if todayEvents.length > 6}<p class="muted small">and {todayEvents.length - 6} more in the Planner</p>{/if}
         </div>
       {/if}
+      {#if peopleDue.length}
+        <div class="card studycard" aria-labelledby="people-due-h">
+          <div class="head"><h2 id="people-due-h">From My People</h2><a href="#people" class="small">Open My People</a></div>
+          <ul class="sdue">
+            {#each peopleDue.slice(0, 5) as s (s.key)}
+              <li><a href={`#people/${s.personId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
+            {/each}
+          </ul>
+          {#if peopleDue.length > 5}<p class="muted small">and {peopleDue.length - 5} more in My People</p>{/if}
+        </div>
+      {/if}
       {#if studyDue.length}
         <div class="card studycard" aria-labelledby="study-due-h">
           <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
@@ -249,6 +266,7 @@
           {#if cur.id === 'study'}<p><a class="btn primary go" href="#study">Open the Study</a></p>{/if}
           {#if cur.id === 'garden'}<p><a class="btn primary go" href="#garden">Open the Garden</a></p>{/if}
           {#if cur.id === 'library'}<p><a class="btn primary go" href="#library">Open the Library</a></p>{/if}
+          {#if cur.id === 'friends'}<p><a class="btn primary go" href="#people">Open My People</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}

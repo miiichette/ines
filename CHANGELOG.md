@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+**My People.** A page for each friend.
+
+- **A room of its own.** "People" is in the main menu and behind the My People door on Today. The landing lists your friends as cards (photo or initials, name, nickname, how soon their birthday is), with a short "Coming up" list of dates in the next 30 days and days you chose to ask about something (six lines at most, the rest counted). Search appears once there are more than five.
+- **Adding someone** takes a name and, if you like, a birthday written the French way (14/03 or 14/03/1992). You land on their page to fill in what you know.
+- **A friend's page** opens to read, with Edit and Done as in the Library. It can hold a photo, a nickname, a birthday (with or without the year), other dates that come back every year, what is going on right now, how to reach them, favourite things, hobbies and interests, places they would like to visit, things they want or need, and notes. Parts left empty are not shown.
+- **A timeline for each friend** with three kinds of line: Update, Milestone and Memory. What is still ahead is listed first (nearest first), then the past (latest first). A memory can carry a small photo, shown like a snapshot. An update or milestone can carry a day to ask about it; "Asked" marks it done.
+- **Gift ideas** for each friend: add one, tick it when given, attach a link (only web links open). When a birthday is within 30 days it is said on the gift ideas, and the landing counts the ideas still open.
+- **Today and the Planner.** Today has a "From My People" card with birthdays and other dates in the next 14 days and follow-up days that have come. In Recovery it shows only a date today or tomorrow and no follow-ups. The Planner's "From your other rooms" lists the same as small links that open the friend. Nothing is moved, postponed or hidden for good, and there are no scores, no "last spoke" counters and no rules about how often to get in touch: the only reminders are days you typed.
+- **Search** (Ctrl or Cmd + K) finds a friend by name or nickname, and lines on their timeline and their gift ideas; each opens the friend. A friend in the recycle bin is not found.
+- **Deleting a friend** moves their timeline and gift ideas to the recycle bin with them; Undo and Restore bring all of it back together. (A line you removed on its own earlier stays removed.)
+- **29 February** is kept, and shown on 28 February in years that have no 29th.
+- **Photos** are shrunk in the browser before they are saved (the same way as Library covers); only a picture stored inside the record can be a photo. Nothing is fetched from anywhere and nothing is imported.
+- **Menu.** The phone menu is now two rows of five.
+- **Your data.** Nothing changed. Three new record types (person, moment, gift) are validated in backups; older backups restore as before. No database change.
+
 ## 0.6.3
 
 **Reading an item, and Currently first.**

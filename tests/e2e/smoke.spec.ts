@@ -3407,6 +3407,11 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
+  for (const hash of ['people', 'people/add']) {
+    await page.goto(`/#${hash}`);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
+  }
   // forms that are folded away until she asks for them
   await page.goto('/#study');
   await page.getByRole('button', { name: 'Start a case', exact: true }).click();
@@ -4233,4 +4238,316 @@ test('library: Currently stays the first thing on the page on a phone too', asyn
   expect(now.y).toBeLessThan(search.y);
   expect(search.y).toBeLessThan(shelfHead.y);
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
+});
+
+
+// ---- My People (0.7.0) ----
+const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const mmdd = (iso: string) => iso.slice(5);
+const person = (id: string, name: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'person', data: { name, ...data } });
+const moment = (id: string, p: string, date: string, text: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'moment', data: { person: p, kind: 'update', date, text, ...data } });
+const gift = (id: string, p: string, text: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'gift', data: { person: p, text, ...data } });
+
+test('people: add someone with a name and a birthday, fill in their page, and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#people');
+  await expect(page.getByRole('heading', { level: 1, name: 'My People' })).toBeVisible();
+  await expect(page.getByText('No one here yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add someone' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add someone' });
+  await expect(dlg).toBeVisible();
+  // refused: no name, a day that does not exist
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a name first.');
+  await dlg.getByLabel('Name', { exact: true }).fill('Ada');
+  await dlg.getByLabel('Birthday').fill('31/04');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('14/03');
+  await dlg.getByLabel('Birthday').fill('14/03/1992');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  // she lands on the page to fill in
+  await expect(page).toHaveURL(/#people\/[^/]+\/edit$/);
+  await expect(page.getByLabel('Birthday')).toHaveValue('14/03/1992');
+  await page.getByLabel('Right now').fill('Preparing for an interview');
+  await page.getByLabel('Favourite things').fill('Pistachio ice cream');
+  await page.locator('#pp-notes').fill('Met at the book club.\nAllergic to cats.');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page).not.toHaveURL(/edit$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ada' })).toBeVisible();
+  await expect(page.getByText('14 March 1992')).toBeVisible();
+  await expect(page.getByText('Preparing for an interview')).toBeVisible();
+  await expect(page.getByText('Pistachio ice cream')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Preparing for an interview')).toBeVisible();
+  await expect(page.getByText(/Allergic to cats/)).toBeVisible();
+  // the list shows her, with her birthday
+  await page.goto('/#people');
+  await expect(page.getByTestId('people-list').getByText('Ada')).toBeVisible();
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'person')!;
+  expect(rec.data).toMatchObject({ name: 'Ada', birthday: '03-14', birth_year: 1992, now: 'Preparing for an interview' });
+});
+
+test('people: a bad birthday on the edit page is refused and the old one comes back; an empty name never saves', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [person('pa', 'Ada', { birthday: '03-14', birth_year: 1992 })]);
+  await page.goto('/#people/pa/edit');
+  await page.getByLabel('Birthday').fill('45/13');
+  await page.getByLabel('Birthday').blur();
+  await expect(page.getByRole('alert')).toContainText('14/03');
+  await expect(page.getByLabel('Birthday')).toHaveValue('14/03/1992');
+  await page.getByLabel('Name', { exact: true }).first().fill('');
+  await page.getByLabel('Name', { exact: true }).first().blur();
+  await expect(page.getByLabel('Name', { exact: true }).first()).toHaveValue('Ada');
+  await page.getByLabel('Birthday').fill('');
+  await page.getByLabel('Birthday').blur();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('14 March')).toHaveCount(0);
+});
+
+test('people: the timeline puts what is ahead first, a memory keeps its photo, and "Asked" clears the follow-up', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    person('pa', 'Ada'),
+    moment('m1', 'pa', plusDays(today, 6), 'Job interview at the library', { kind: 'milestone', follow: plusDays(today, 7) }),
+    moment('m2', 'pa', plusDays(today, -10), 'Told me she is looking for a new flat', { follow: plusDays(today, -1) }),
+    moment('m3', 'pa', plusDays(today, -40), 'Finished her thesis')
+  ]);
+  await page.goto('/#people/pa');
+  const ahead = page.getByTestId('timeline-ahead');
+  const before = page.getByTestId('timeline-before');
+  await expect(ahead.getByRole('listitem')).toHaveCount(1);
+  await expect(ahead).toContainText('Job interview at the library');
+  await expect(before.getByRole('listitem')).toHaveCount(2);
+  await expect(before.getByRole('listitem').first()).toContainText('looking for a new flat'); // the latest first
+  // add a memory with a photo
+  await page.getByRole('button', { name: 'Add to the timeline' }).click();
+  await page.getByRole('button', { name: 'Memory', exact: true }).click();
+  await page.getByLabel('What happened').fill('The pottery afternoon');
+  await page.locator('#mo-photo').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: await gradientPng(80, 60) });
+  await expect(page.locator('img.thumb')).toBeVisible();
+  await page.locator('form.addm').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('Added to the timeline')).toBeVisible();
+  await expect(before).toContainText('The pottery afternoon');
+  await expect(before.locator('img.polaroid')).toHaveCount(1);
+  await expect(before.locator('img.polaroid')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  // a milestone with a day to ask about it
+  await page.getByRole('button', { name: 'Add to the timeline' }).click();
+  await page.getByRole('button', { name: 'Milestone', exact: true }).click();
+  await page.getByLabel('What happened').fill('Exam results');
+  await page.getByLabel('Day', { exact: true }).fill(plusDays(today, 3));
+  await page.getByLabel('Ask about it on').fill(plusDays(today, 4));
+  await page.locator('form.addm').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(ahead.getByRole('listitem')).toHaveCount(2);
+  await expect(ahead.getByRole('listitem').first()).toContainText('Exam results'); // nearest first
+  // Today shows the follow-up that has come due; "Asked" clears it everywhere
+  await page.goto('/#today');
+  const card = page.getByRole('heading', { name: 'From My People' }).locator('xpath=ancestor::div[contains(@class,"card")]');
+  await expect(card).toContainText('Ask about: Told me she is looking for a new flat');
+  await expect(card).not.toContainText('Job interview');
+  await page.goto('/#people/pa');
+  await before.getByRole('button', { name: 'Asked' }).click();
+  await page.goto('/#today');
+  await expect(page.getByRole('heading', { name: 'From My People' })).toHaveCount(0);
+  await page.goto('/#people/pa');
+  await expect(before).toContainText('Asked');
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'm2')!.data.follow_done).toBe(true);
+});
+
+test('people: Today shows near birthdays and days she chose, and in Recovery only a date today or tomorrow', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    person('pa', 'Ada', { birthday: mmdd(plusDays(today, 4)), birth_year: 1993 }),
+    person('pb', 'Bram', { birthday: mmdd(today) }),
+    person('pc', 'Cleo', { birthday: mmdd(plusDays(today, 40)) }),
+    moment('m1', 'pa', plusDays(today, -3), 'Started a new job', { follow: plusDays(today, -1) })
+  ]);
+  await page.goto('/#today');
+  const card = page.getByRole('heading', { name: 'From My People' }).locator('xpath=ancestor::div[contains(@class,"card")]');
+  await expect(card.getByText('Birthday today')).toBeVisible();
+  await expect(card).toContainText('Birthday in 4 days · turns');
+  await expect(card).toContainText('Ask about: Started a new job');
+  await expect(card).not.toContainText('Cleo');
+  // nothing moves: the cards link to the friend
+  await expect(card.getByRole('link', { name: /Bram/ })).toHaveAttribute('href', '#people/pb');
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(card).toContainText('Bram');
+  await expect(card).not.toContainText('Ada');
+  await expect(card).not.toContainText('Ask about');
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await expect(card).toContainText('Ask about: Started a new job');
+});
+
+test('people: the Planner lists birthdays and follow-ups as small links that open the friend', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    person('pa', 'Ada', { birthday: mmdd(plusDays(today, 5)), birth_year: 1990, dates: [{ label: 'Moving day', date: mmdd(plusDays(today, 8)) }] }),
+    moment('m1', 'pa', plusDays(today, -2), 'Interview', { follow: plusDays(today, 3) })
+  ]);
+  await page.goto('/#planner');
+  const list = page.locator('section.rooms');
+  await expect(list.getByRole('link', { name: /Ada’s birthday \(\d+\)/ })).toBeVisible();
+  await expect(list.getByRole('link', { name: 'Ada: Moving day' })).toBeVisible();
+  await expect(list.getByRole('link', { name: /Ask Ada about: Interview/ })).toBeVisible();
+  await list.getByRole('link', { name: 'Ada: Moving day' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ada' })).toBeVisible();
+});
+
+test('people: search finds a friend, a line on their timeline and a gift idea, and each opens the friend', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    person('pa', 'Ada', { nickname: 'Addie' }), person('pb', 'Bram'),
+    moment('m1', 'pa', plusDays(today, -2), 'Mentioned a pottery wheel'),
+    gift('g1', 'pb', 'Vintage compass'),
+    { id: 'pz', type: 'person', data: { name: 'Zed' } }, moment('mz', 'pz', plusDays(today, -2), 'Zebra secret line')
+  ]);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: /Search and commands/ }).click();
+  await page.getByRole('combobox').fill('addie');
+  await page.getByRole('option', { name: /Ada/ }).first().click();
+  await expect(page).toHaveURL(/#people\/pa$/);
+  await page.getByRole('button', { name: /Search and commands/ }).click();
+  await page.getByRole('combobox').fill('pottery wheel');
+  await page.getByRole('option', { name: /Mentioned a pottery wheel/ }).click();
+  await expect(page).toHaveURL(/#people\/pa$/);
+  await page.getByRole('button', { name: /Search and commands/ }).click();
+  await page.getByRole('combobox').fill('compass');
+  await expect(page.getByRole('option', { name: /Vintage compass/ })).toContainText('Gift idea, Bram');
+  await page.getByRole('option', { name: /Vintage compass/ }).click();
+  await expect(page).toHaveURL(/#people\/pb$/);
+  // a friend who is in the recycle bin is not found through their lines
+  await page.goto('/#people/pz/edit');
+  await page.getByRole('button', { name: /^Delete Zed/ }).click();
+  await page.getByRole('button', { name: /^Yes, move to the recycle bin/ }).click();
+  await page.getByRole('button', { name: /Search and commands/ }).click();
+  await page.getByRole('combobox').fill('zebra');
+  await expect(page.getByRole('option', { name: /Zebra secret line/ })).toHaveCount(0);
+});
+
+test('people: gift ideas can be added and marked given, and only a safe link becomes a link', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    person('pa', 'Ada'),
+    gift('g1', 'pa', 'A small lamp', { link: 'https://example.com/lamp' }),
+    gift('g2', 'pa', 'Sneaky', { link: 'javascript:alert(1)' })
+  ]);
+  await page.goto('/#people/pa');
+  await expect(page.getByRole('link', { name: 'Link' })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'Link' })).toHaveAttribute('href', 'https://example.com/lamp');
+  await expect(page.getByRole('link', { name: 'Link' })).toHaveAttribute('rel', /noopener/);
+  await page.getByLabel('New gift idea').fill('A map of Lisbon');
+  await page.locator('form.addg').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('A map of Lisbon')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'A map of Lisbon' }).check();
+  await expect(page.getByRole('checkbox', { name: 'A map of Lisbon' })).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'A map of Lisbon' })).toBeChecked();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'gift' && r.data.text === 'A map of Lisbon')!.data.given).toBe(true);
+});
+
+test('people: deleting a friend takes their timeline and gifts to the recycle bin, Undo and Restore bring them all back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    person('pa', 'Ada'), person('pb', 'Bram'),
+    moment('m1', 'pa', plusDays(today, -2), 'Mentioned a pottery wheel'), gift('g1', 'pa', 'A small lamp'),
+    moment('m2', 'pb', plusDays(today, -2), 'Bram only line')
+  ]);
+  await page.goto('/#people/pa/edit');
+  await page.getByRole('button', { name: /^Delete Ada/ }).click();
+  await expect(page.getByRole('button', { name: /with 1 moment and 1 gift idea/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Yes, move to the recycle bin/ }).click();
+  await expect(page).toHaveURL(/#people$/);
+  await expect(page.getByTestId('people-list')).not.toContainText('Ada');
+  await expect(page.getByTestId('people-list')).toContainText('Bram');
+  // Undo brings everything back at once
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.goto('/#people/pa');
+  await expect(page.getByText('Mentioned a pottery wheel')).toBeVisible();
+  await expect(page.getByText('A small lamp')).toBeVisible();
+  // delete again and restore from the bin
+  await page.goto('/#people/pa/edit');
+  await page.getByRole('button', { name: /^Delete Ada/ }).click();
+  await page.getByRole('button', { name: /^Yes, move to the recycle bin/ }).click();
+  await page.goto('/#settings');
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  const bin = page.getByRole('listitem').filter({ hasText: 'Ada' });
+  await bin.getByRole('button', { name: 'Restore' }).click();
+  await page.goto('/#people/pa');
+  await expect(page.getByText('Mentioned a pottery wheel')).toBeVisible();
+  await expect(page.getByText('A small lamp')).toBeVisible();
+  await expect(page.getByText('Bram only line')).toHaveCount(0);
+});
+
+test('people: a photo is shrunk before it is saved and shows as the avatar; nothing is fetched', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [person('pa', 'Ada')]);
+  const requests: string[] = [];
+  page.on('request', (r) => { if (!r.url().startsWith('http://localhost') && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) requests.push(r.url()); });
+  await page.goto('/#people/pa/edit');
+  await page.locator('#pp-photo').setInputFiles({ name: 'face.png', mimeType: 'image/png', buffer: await gradientPng(900, 1200) });
+  await expect(page.getByRole('button', { name: 'Remove the photo' }).or(page.getByText('Remove the photo'))).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('.ph img')).toHaveAttribute('src', /^data:image\/jpeg;base64,/);
+  const b = await readBackup(page);
+  const photo = String(b.records.find((r) => r.id === 'pa')!.data.photo);
+  expect(photo.length).toBeLessThan(120000);
+  expect(requests).toEqual([]);
+  // a file that is not a picture is refused with words
+  await page.goto('/#people/pa/edit');
+  await page.locator('#pp-photo').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(page.getByRole('alert')).toContainText('not a picture');
+});
+
+test('people: 29 February is kept on 28 February in a year without one, and the card says so in words', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [person('pa', 'Esme', { birthday: '02-29', birth_year: 1996 })]);
+  await page.goto('/#people');
+  await expect(page.getByTestId('people-list')).toContainText('Birthday 29 February');
+  await page.goto('/#people/pa');
+  await expect(page.getByText(/29 February 1996/)).toBeVisible();
+});
+
+test('people: long names and unbroken words never push the pages sideways, at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  const long = 'Averyveryveryverylongunbrokenwordthatcannotwrapbyitselfatallbecauseithasnospacesinitwhatsoever';
+  const people: SeedRec[] = [];
+  for (let i = 0; i < 12; i++) people.push(person(`p${i}`, i === 0 ? `Dev ${long}` : `Friend number ${i}`, i === 0 ? { nickname: long.slice(0, 78), birthday: mmdd(plusDays(today, 3)), notes: long, now: long, contact: long, favourites: long, hobbies: long, places: long, wants: long, dates: [{ label: long.slice(0, 55), date: mmdd(plusDays(today, 5)) }] } : { birthday: mmdd(plusDays(today, i * 7)) }));
+  people.push(moment('m1', 'p0', plusDays(today, -3), long, { follow: plusDays(today, -1) }), gift('g1', 'p0', long.slice(0, 280), { link: `https://example.com/${long}` }));
+  await seed(page, people);
+  for (const [w, h] of [[390, 844], [820, 1000], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['people', 'people/p0', 'people/p0/edit', 'today', 'planner', 'people/add']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('people: the Today door for My People opens the room, and the main menu has it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.getByRole('button', { name: /My People/ }).click();
+  await page.getByRole('link', { name: 'Open My People' }).click();
+  await expect(page).toHaveURL(/#people$/);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'People', exact: true })).toHaveAttribute('aria-current', 'page');
 });

@@ -19,6 +19,9 @@ export interface StoreOptions {
  * All records live in memory (a personal dataset is small) and are written through to IndexedDB.
  * Every change marks the record `dirty` until the sync engine confirms the server has it.
  */
+/** Which kinds of record belong to which, by the `person` field. */
+const OWNED: Record<string, string[]> = { person: ['moment', 'gift'] };
+
 export class Store {
   private map = new Map<string, LocalRec>();
   private listeners = new Set<() => void>();
@@ -132,11 +135,18 @@ export class Store {
   }
 
   /** Move to the recycle bin. Also moves links that touch it, so nothing dangles. */
+  /** Records that belong to another one and go to the recycle bin and come back with it: a friend's timeline and gift ideas. */
+  private owned(cur: LocalRec, deleted: boolean): LocalRec[] {
+    const kinds = OWNED[cur.type];
+    if (!kinds) return [];
+    return [...this.map.values()].filter((r) => kinds.includes(r.type) && r.data.person === cur.id && (deleted ? r.deleted_at === cur.deleted_at : !r.deleted_at));
+  }
+
   remove(id: string): void {
     const cur = this.must(id);
     if (cur.deleted_at) return;
     const t = this.now();
-    const affected = [cur, ...this.linksOf(id)];
+    const affected = [cur, ...this.linksOf(id), ...this.owned(cur, false)];
     this.pushUndo(`Delete ${cur.type}`, affected.map((r) => ({ id: r.id, rec: r })));
     this.commit(affected.map((r) => ({ ...r, deleted_at: t, updated_at: t, dirty: 1 as const })));
   }
@@ -146,7 +156,7 @@ export class Store {
     if (!cur.deleted_at) return;
     const t = this.now();
     const linked = this.trash().filter((r) => r.type === 'link' && (r.data.from === id || r.data.to === id));
-    const affected = [cur, ...linked];
+    const affected = [cur, ...linked, ...this.owned(cur, true)];
     this.pushUndo(`Restore ${cur.type}`, affected.map((r) => ({ id: r.id, rec: r })));
     this.commit(affected.map((r) => ({ ...r, deleted_at: null, updated_at: t, dirty: 1 as const })));
   }
