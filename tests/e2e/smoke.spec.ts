@@ -3531,7 +3531,7 @@ test('library: the item page saves as she goes — status, stars, review, dates,
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'Old Title', { creator: 'Someone' })]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByLabel('Title', { exact: true }).fill('New Title');
   await page.getByLabel('Title', { exact: true }).blur();
   await page.getByLabel('Year').fill('1999');
@@ -3546,7 +3546,7 @@ test('library: the item page saves as she goes — status, stars, review, dates,
   await page.getByLabel('Review').fill('A review typed quickly and left without clicking anywhere.');
   // navigating away straight after typing still keeps the words
   await page.getByRole('link', { name: '← Library' }).click();
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('New Title');
   await expect(page.getByLabel('Review')).toHaveValue('A review typed quickly and left without clicking anywhere.');
   await expect(page.getByRole('button', { name: 'Rate 4 of 5' })).toHaveAttribute('aria-pressed', 'true');
@@ -3555,7 +3555,7 @@ test('library: the item page saves as she goes — status, stars, review, dates,
   const d = (await readBackup(page)).records.find((r) => r.id === 'm1')!.data;
   expect(d).toMatchObject({ title: 'New Title', year: 1999, status: 'done', rating: 4, favourite: true, tags: ['cosy', 'slow burn'], characters: ['Ada', 'Bram'], finished: parisToday() });
   // a second tap on the same star clears it; an empty title is refused
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: 'Rate 4 of 5' }).click();
   await expect(page.getByRole('button', { name: 'Rate 4 of 5' })).toHaveAttribute('aria-pressed', 'false');
   await page.getByLabel('Title', { exact: true }).fill('   ');
@@ -3571,7 +3571,7 @@ test('library: the item page names its boxes after what is counted, offers no un
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'A Long Read', { creator: 'Someone', unit: 'pages', total: 300 })]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await expect(page.getByLabel('Counting'), 'the unit comes from the kind').toHaveCount(0);
   await expect(page.getByLabel('On page')).toBeVisible();
   await expect(page.getByLabel('Pages in all')).toHaveValue('300');
@@ -3580,7 +3580,7 @@ test('library: the item page names its boxes after what is counted, offers no un
   await page.getByLabel('On page').blur();
   await page.goto('/#library');
   await expect(page.getByRole('region', { name: 'Currently' }).getByText('p. 120 / 300')).toBeVisible();
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByLabel('Link').fill('javascript:alert(1)');
   await page.getByLabel('Link').blur();
   await expect(page.getByRole('link', { name: 'Open the link' })).toHaveCount(0);
@@ -3612,7 +3612,7 @@ test('library: all seven views show every item as a link with its name, and the 
   await page.reload();
   await expect(page.getByLabel('View', { exact: true })).toHaveValue('spines');
   await shelf(page).getByRole('link', { name: /Beta Film/ }).click();
-  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Beta Film');
+  await expect(page.getByRole('heading', { level: 1, name: 'Beta Film' })).toBeVisible();
   // spines are wide enough to press
   await page.goto('/#library');
   const sp = (await shelf(page).getByRole('link', { name: /Alpha Book/ }).boundingBox())!;
@@ -3681,7 +3681,7 @@ test('library: collections — make one, put things on it from either page, filt
   await page.getByLabel('Add something').selectOption({ label: 'On The Shelf' });
   await expect(box.getByRole('link', { name: /On The Shelf/ })).toBeVisible();
   // from the item page
-  await page.goto('/#library/item/m2');
+  await page.goto('/#library/item/m2/edit');
   await page.getByRole('checkbox', { name: 'Comfort things' }).check();
   await page.goto('/#library');
   await openFilters(page);
@@ -3714,7 +3714,7 @@ test('library: quotes — keep a line, remove it with Undo, and find it from sea
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'Quoted Book', { creator: 'Someone' })]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: 'Add the quote' }).click();
   await expect(page.getByRole('alert')).toHaveText('Write the line first.');
   await page.getByLabel('A line to keep').fill('A line worth keeping, said plainly.');
@@ -3734,7 +3734,7 @@ test('library: quotes — keep a line, remove it with Undo, and find it from sea
   await expect(res.getByRole('option').first()).toContainText('Quoted Book');
   await page.keyboard.press('Escape');
   // remove, then Undo brings it back
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: /^Remove quote/ }).click();
   await expect(page.getByRole('blockquote')).toHaveCount(0);
   await page.getByRole('button', { name: /^Undo/ }).click();
@@ -3745,7 +3745,7 @@ test('library: a writing idea is one note that points back to the item, and the 
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'Source Of An Idea', { creator: 'Someone' })]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: 'Make a writing idea' }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg).toBeVisible();
@@ -3763,7 +3763,7 @@ test('library: delete asks first, goes to the recycle bin with its quotes, and c
   await morning(page);
   await open(page);
   await seed(page, [media('m1', 'Doomed Book', { rating: 5 }), { id: 'q1', type: 'quote', data: { media: 'm1', text: 'A saved line.' } }]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: 'Delete this…' }).click();
   await page.getByRole('button', { name: 'Keep it' }).click();
   await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
@@ -3781,7 +3781,7 @@ test('library: delete asks first, goes to the recycle bin with its quotes, and c
   await page.goto('/#settings');
   await page.getByRole('button', { name: 'Data and backup' }).click();
   await page.getByRole('listitem').filter({ hasText: 'Doomed Book' }).getByRole('button', { name: 'Restore' }).click();
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Doomed Book');
   await expect(page.getByRole('blockquote')).toContainText('A saved line.');
   await expect(page.getByRole('button', { name: 'Rate 5 of 5' })).toHaveAttribute('aria-pressed', 'true');
@@ -3845,7 +3845,7 @@ test('library: no sideways scrolling at phone, tablet and desktop width, in ever
     await addWindow(page).getByLabel('Title', { exact: true }).fill(long + long);
     expect(await overflowX(page), `add window at ${w}`).toBeLessThanOrEqual(0);
     expect(await addWindow(page).evaluate((d) => d.scrollWidth - d.clientWidth), `the add window itself at ${w}`).toBeLessThanOrEqual(0);
-    for (const hash of ['library/item/m1', 'library/item/m2', 'library/lists', 'library/year']) {
+    for (const hash of ['library/item/m1', 'library/item/m2', 'library/item/m1/edit', 'library/item/m2/edit', 'library/lists', 'library/year']) {
       await page.goto(`/#${hash}`);
       await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
       expect(await overflowX(page), `${hash} at ${w}`).toBeLessThanOrEqual(0);
@@ -3864,7 +3864,7 @@ test('library: touch targets on the item page and the shelf are at least 44 px',
     const b = (await loc.first().boundingBox())!;
     expect(b.height).toBeGreaterThanOrEqual(43);
   }
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   for (let n = 1; n <= 5; n++) {
     const b = (await page.getByRole('button', { name: `Rate ${n} of 5` }).boundingBox())!;
     expect(b.width).toBeGreaterThanOrEqual(43);
@@ -3892,7 +3892,7 @@ test('library: her own cover is shrunk before it is saved, shows on the shelf, s
   page.on('request', (r) => { try { const u = new URL(r.url()); if (u.protocol === 'http:' || u.protocol === 'https:') hosts.add(u.host); } catch { /* not a web address */ } });
   await open(page);
   await seed(page, [media('m1', 'Covered Book', { creator: 'Someone' })]);
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await expect(page.locator('.cv img')).toHaveCount(0);
   await expect(page.getByText('Add a cover')).toBeVisible();
   // a text file is refused with a plain message and nothing changes
@@ -3921,7 +3921,7 @@ test('library: her own cover is shrunk before it is saved, shows on the shelf, s
   await page.reload();
   await expect(shelf(page).getByRole('link', { name: /Covered Book/ }).locator('img')).toBeVisible();
   // remove it: back to letters; Undo brings the picture back
-  await page.goto('/#library/item/m1');
+  await page.goto('/#library/item/m1/edit');
   await page.getByRole('button', { name: 'Remove cover' }).click();
   await expect(page.locator('.cv img')).toHaveCount(0);
   await page.getByRole('button', { name: /^Undo/ }).click();
@@ -3947,7 +3947,7 @@ test('library: a backup with a web address or a script as a cover is refused, an
 
 
 // ---- the Library, shelves first (0.6.2) ----
-test('library: the shelves are the first thing, one for each kind, with the Add button in the header and Currently below', async ({ page }) => {
+test('library: Currently comes first, then the shelves, one for each kind, with the Add button in the header', async ({ page }) => {
   await morning(page);
   await open(page);
   await seed(page, [
@@ -3966,8 +3966,8 @@ test('library: the shelves are the first thing, one for each kind, with the Add 
   const firstShelf = (await shelf(page).getByRole('heading', { level: 2 }).first().boundingBox())!;
   const now = (await page.getByRole('region', { name: 'Currently' }).boundingBox())!;
   expect(addBox.y, 'the Add button is up in the header').toBeLessThan(200);
-  expect(firstShelf.y, 'the first shelf starts near the top').toBeLessThan(400);
-  expect(now.y, 'Currently comes after the shelves').toBeGreaterThan(firstShelf.y + 300);
+  expect(now.y, 'Currently is the first thing under the header').toBeLessThan(300);
+  expect(firstShelf.y, 'the shelves come after Currently').toBeGreaterThan(now.y + now.height - 1);
   // every view keeps the shelves; the table stays one flat list
   for (const v of ['Bookshelf', 'Spines', 'Covers', 'Tapes', 'Posters', 'List']) {
     await page.getByLabel('View', { exact: true }).selectOption({ label: v });
@@ -4046,16 +4046,16 @@ test('library: counting follows what is counted — a page number for books, +1 
   const book = (await readBackup(page)).records.find((r) => r.id === 'm1')!;
   expect(book.data).toMatchObject({ status: 'done', current: 559, finished: parisToday() });
   // the item pages
-  await page.goto('/#library/item/m3');
+  await page.goto('/#library/item/m3/edit');
   await expect(page.getByLabel('Counting')).toHaveCount(0);
   await expect(page.getByLabel('On episode')).toHaveValue('14');
   await expect(page.getByLabel('Episodes in all')).toHaveValue('28');
   await expect(page.getByLabel('Season')).toHaveValue('1');
   await expect(page.getByRole('button', { name: 'One more episode' })).toBeVisible();
-  await page.goto('/#library/item/m4');
+  await page.goto('/#library/item/m4/edit');
   await expect(page.getByRole('region', { name: 'Progress' }), 'a film has nothing to count').toHaveCount(0);
   // changing the kind changes what is counted
-  await page.goto('/#library/item/m2');
+  await page.goto('/#library/item/m2/edit');
   await expect(page.getByLabel('On chapter')).toHaveValue('61');
   await page.getByLabel('Kind', { exact: true }).fill('Anime');
   await page.getByLabel('Kind', { exact: true }).blur();
@@ -4142,4 +4142,95 @@ test('library: every dropdown draws the same arrow, in the middle of the box, aw
     expect(s.pos, id).toContain('50%');
     expect(s.pr, id).toBeGreaterThanOrEqual(32);
   }
+});
+
+
+// ---- the Library, reading an item (0.6.3) ----
+test('library: an item opens to read — all she added is there, nothing to type in — and Edit and Done switch modes', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    media('m1', 'A Read Title', {
+      kind: 'anime', creator: 'Some Studio', year: 2023, status: 'doing', unit: 'episodes', season: 2, current: 5, total: 12, rating: 4, favourite: true, again: true,
+      tags: ['cosy', 'slow burn'], characters: ['Ada', 'Bram'], why: 'A friend', where: 'On the sofa', link: 'example.org/show',
+      started: '2026-11-20', finished: '2026-12-01', review: 'First line of the review.\nSecond line.'
+    }),
+    media('m2', 'Only A Title'),
+    { id: 'q1', type: 'quote', data: { media: 'm1', text: 'A line worth keeping.', where: 'ep 3' } },
+    { id: 'l1', type: 'medialist', data: { name: 'Comfort rewatches' } },
+    { id: 'k1', type: 'link', data: { from: 'm1', to: 'l1', rel: 'in-list' } },
+    { id: 'n1', type: 'note', data: { text: 'Inspired by A Read Title\n', room: 'writing' } },
+    { id: 'k2', type: 'link', data: { from: 'n1', to: 'm1', rel: 'inspired-by' } }
+  ]);
+  await page.goto('/#library');
+  await shelf(page).getByRole('link', { name: /A Read Title/ }).click();
+  await expect(page).toHaveURL(/#library\/item\/m1$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'A Read Title' })).toBeVisible();
+  // everything she wrote is on the page
+  const main = page.locator('main');
+  for (const text of ['Some Studio · 2023 · Anime', 'Watching', 'Favourite', 'Again', 'cosy', 'slow burn', 'S2 · ep 5 / 12', 'On the sofa', '20/11/2026', '01/12/2026', 'A friend', 'Ada, Bram', 'First line of the review.', 'Second line.', 'A line worth keeping.', 'ep 3', 'Comfort rewatches']) {
+    await expect(main.getByText(text, { exact: false }).first(), text).toBeVisible();
+  }
+  await expect(page.getByRole('img', { name: 'Rated 4 of 5' })).toBeVisible();
+  const a = page.getByRole('link', { name: 'Open the link' });
+  await expect(a).toHaveAttribute('href', 'https://example.org/show');
+  await expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(page.getByRole('button', { name: 'Inspired by A Read Title' })).toBeVisible();
+  // and nothing in it can be typed in or changed by accident
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Rate/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete this…' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+  // a page with only a title leaves every empty part out
+  await page.goto('/#library/item/m2');
+  await expect(page.getByRole('heading', { level: 1, name: 'Only A Title' })).toBeVisible();
+  for (const h of ['Review', 'Quotes', 'Collections', 'Writing ideas']) await expect(page.getByRole('heading', { level: 2, name: h }), h).toHaveCount(0);
+  await expect(page.locator('dl')).toHaveCount(0);
+  // Edit turns the fields on at their own address; Done saves what was typed and goes back to reading
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page).toHaveURL(/#library\/item\/m2\/edit$/);
+  await page.getByLabel('Title', { exact: true }).fill('A Better Title');
+  await page.getByLabel('Review').fill('Typed and left at once.');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page).toHaveURL(/#library\/item\/m2$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'A Better Title' })).toBeVisible();
+  await expect(page.getByText('Typed and left at once.')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  // search lands on the reading page
+  await page.goto('/#today');
+  const res = await palette(page, 'better title');
+  await res.first().click();
+  await expect(page).toHaveURL(/#library\/item\/m2$/);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+});
+
+test('library: the reading page fits at phone, tablet and desktop width with very long text', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const long = 'A title that just keeps going and going without ever stopping for breath or for a comma in sight';
+  const word = 'Pneumonoultramicroscopicsilicovolcanoconiosis'.repeat(2);
+  await seed(page, [
+    media('m1', long + ' ' + word, { creator: word, kind: 'a category with a very long name indeed', where: word, why: long, characters: [word, long], tags: [word.slice(0, 58), long.slice(0, 58)], review: word + '\n' + long.repeat(8), link: 'example.org/' + word }),
+    { id: 'q1', type: 'quote', data: { media: 'm1', text: word + ' ' + long, where: word } }
+  ]);
+  for (const w of [390, 820, 1440]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto('/#library/item/m1');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await overflowX(page), `reading page at ${w}`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('library: Currently stays the first thing on the page on a phone too', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, [media('m1', 'Reading Now', { status: 'doing', unit: 'pages', current: 10, total: 100 }), media('m2', 'On The Shelf')]);
+  await page.goto('/#library');
+  const now = (await page.getByRole('region', { name: 'Currently' }).boundingBox())!;
+  const search = (await page.getByLabel('Search the Library').boundingBox())!;
+  const shelfHead = (await shelf(page).getByRole('heading', { level: 2 }).first().boundingBox())!;
+  expect(now.y).toBeLessThan(search.y);
+  expect(search.y).toBeLessThan(shelfHead.y);
+  expect(await overflowX(page)).toBeLessThanOrEqual(0);
 });

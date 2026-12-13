@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.3
+
+**Reading an item, and Currently first.**
+
+- **Items open to read.** Clicking a book, anime or anything else in the Library now shows what you added as a page to read: cover, title, creator, year and kind, status, stars, Favourite and Again, tags, progress with a bar, where, started and finished dates, who recommended it, favourite characters, the link, your review, quotes, collections and writing ideas. Parts you left empty are left out. Nothing on it can be typed in or changed by accident.
+- **Edit and Done.** "Edit" at the top right turns the fields on (the same form as before, at `#library/item/<id>/edit`); "Done" saves what you typed, including a review typed a moment ago, and goes back to reading. Deleting, rating, status changes and the cover picker are in Edit. Searching for an item opens it to read.
+- **Currently is first again.** It sits right under the header, above search and the shelves. On a phone each item is one row with its buttons beside it, so the shelves are not pushed far down.
+- **Your data.** Nothing changed.
+
 ## 0.6.2
 
 **The Library, shelves first.**

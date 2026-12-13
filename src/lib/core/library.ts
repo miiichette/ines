@@ -243,6 +243,9 @@ export function kindsInUse(items: MediaRec[]): string[] {
   return [...KINDS, ...extra];
 }
 
+/** 2026-03-14 as 14/03/2026, the way dates are written here. */
+export const dateFr = (iso?: string | null): string => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
+
 /** One shelf per kind: built-in kinds first, then her own in the order she started using them. Order inside a shelf is kept. */
 export function groupByKind<T extends MediaRec>(items: T[]): { kind: string; items: T[] }[] {
   const by = new Map<string, T[]>();

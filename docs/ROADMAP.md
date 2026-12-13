@@ -32,6 +32,7 @@ Health tracking was deliberately removed from the plan.
 | **The Library: 0.6.0** (released) | Books, manga, anime, series, films and your own kinds on a bookshelf with seven views; Currently with "+1"; search, filters and sorts; an item page with stars, review, quotes, collections and writing ideas; a year in review | Nothing new |
 | **The Library, covers: 0.6.1** (released) | Upload your own cover picture, shrunk in the browser before it is saved; only a picture stored in the record can be a cover | Nothing new |
 | **The Library, shelves first: 0.6.2** (released) | One shelf for each kind, Add as a button that opens a window, filters folded behind one button, counting by what is counted, cover names kept inside the cover, one arrow style for every dropdown | Nothing new |
+| **The Library, reading an item: 0.6.3** (released) | Items open to read with an Edit button; Currently above the shelves | Nothing new |
 | **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
 | **0.7 onward** | Friends, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 

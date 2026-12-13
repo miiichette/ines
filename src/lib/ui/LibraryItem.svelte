@@ -1,14 +1,14 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import {
-    IN_LIST, STATUSES, bump, canTick, defaultUnit, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, normKind, parseCount, parseList, progressLabels, progressText, statusLabel,
+    IN_LIST, STATUSES, bump, canTick, dateFr, progressFraction, defaultUnit, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, normKind, parseCount, parseList, progressLabels, progressText, statusLabel,
     setProgress, statusOf, statusPatch, unitOf, unitSingular, kindOf, type MediaRec, type Status
   } from '../core/library';
   import { safeUrl } from '../core/writing';
   import { CoverError, shrinkCover } from '../core/image';
   import LibraryCover from './LibraryCover.svelte';
 
-  let { id }: { id: string } = $props();
+  let { id, editing = false }: { id: string; editing?: boolean } = $props();
 
   type Rec = MediaRec & { data: Record<string, any> };
   const rec = $derived.by(() => { app.tick; const r = app.store.get(id); return r && !r.deleted_at && r.type === 'media' ? (r as unknown as Rec) : null; });
@@ -154,12 +154,94 @@
   }
 
   const stars = [1, 2, 3, 4, 5];
+  const starsText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+  // the page opens to read; Edit turns the fields on, and Done saves what is typed and goes back to reading
+  function startEdit() { location.hash = `library/item/${id}/edit`; }
+  function doneEditing() {
+    if (timer) { clearTimeout(timer); saveReview(); }
+    confirmDel = false;
+    location.hash = `library/item/${id}`;
+  }
+  const memberLists = $derived(lists.filter((l) => onLists.has(l.id)));
+  const frac = $derived(rec ? progressFraction(rec) : null);
+  const progress = $derived(rec ? progressText(rec) : '');
+  const facts = $derived.by(() => {
+    const rows: { k: string; v: string }[] = [];
+    if (d.where?.trim()) rows.push({ k: 'Where', v: d.where.trim() });
+    if (d.started) rows.push({ k: 'Started', v: dateFr(d.started) });
+    if (d.finished) rows.push({ k: 'Finished', v: dateFr(d.finished) });
+    if (d.why?.trim()) rows.push({ k: 'Recommended by', v: d.why.trim() });
+    if ((d.characters ?? []).length) rows.push({ k: 'Favourite characters', v: (d.characters as string[]).join(', ') });
+    return rows;
+  });
 </script>
 
-<p class="back"><a href="#library">← Library</a></p>
+<div class="bar">
+  <p class="back"><a href="#library">← Library</a></p>
+  {#if rec}
+    {#if editing}<button class="btn primary" onclick={doneEditing}>Done</button>{:else}<button class="btn" onclick={startEdit}>Edit</button>{/if}
+  {/if}
+</div>
 
 {#if !rec}
   <p class="muted">This is not in the Library any more.</p>
+{:else if !editing}
+  <div class="page">
+    <aside class="side"><div class="cv"><LibraryCover data={d as any} /></div></aside>
+    <div class="main">
+      <div class="vhead">
+        <h1 class="vt">{d.title}</h1>
+        {#if [d.creator?.trim(), d.year, kindLabel(kind)].filter(Boolean).length}
+          <p class="muted by">{[d.creator?.trim(), d.year, kindLabel(kind)].filter(Boolean).join(' · ')}</p>
+        {/if}
+      </div>
+      <p class="tags">
+        <span class="tag">{statusLabel(kind, statusOf(rec))}</span>
+        {#if d.rating}<span class="tag" role="img" aria-label={`Rated ${d.rating} of 5`}>{starsText(d.rating)}</span>{/if}
+        {#if d.favourite}<span class="tag">Favourite</span>{/if}
+        {#if d.again}<span class="tag">Again</span>{/if}
+        {#each d.tags ?? [] as tg (tg)}<span class="tag soft">{tg}</span>{/each}
+      </p>
+      {#if progress}
+        <div class="vprog">
+          <span>{progress}</span>
+          {#if frac !== null}<span class="bar2" aria-hidden="true"><i style="width:{frac * 100}%"></i></span>{/if}
+        </div>
+      {/if}
+      {#if facts.length || link}
+        <dl class="facts">
+          {#each facts as f (f.k)}<dt>{f.k}</dt><dd>{f.v}</dd>{/each}
+          {#if link}<dt>Link</dt><dd><a href={link} target="_blank" rel="noopener noreferrer">Open the link</a></dd>{/if}
+        </dl>
+      {/if}
+      {#if d.review?.trim()}
+        <section class="card" aria-labelledby="v-rh"><h2 id="v-rh">Review</h2><p class="rv">{d.review}</p></section>
+      {/if}
+      {#if quotes.length}
+        <section class="card" aria-labelledby="v-qh">
+          <h2 id="v-qh">Quotes</h2>
+          <ul class="quotes">
+            {#each quotes as q (q.id)}<li><blockquote>{q.data.text}</blockquote>{#if q.data.where}<span class="muted small">{q.data.where}</span>{/if}</li>{/each}
+          </ul>
+        </section>
+      {/if}
+      {#if memberLists.length}
+        <section class="card" aria-labelledby="v-lh">
+          <h2 id="v-lh">Collections</h2>
+          <p class="tags">{#each memberLists as l (l.id)}<span class="tag soft">{l.data.name}</span>{/each}</p>
+        </section>
+      {/if}
+      {#if ideas.length}
+        <section class="card" aria-labelledby="v-ih">
+          <h2 id="v-ih">Writing ideas</h2>
+          <ul class="checks">
+            {#each ideas as n (n.id)}<li><button class="linkbtn" onclick={() => (app.openRecordId = n.id)}>{String(n.data.text).split('\n')[0]!.slice(0, 80) || 'An idea'}</button></li>{/each}
+          </ul>
+        </section>
+      {/if}
+    </div>
+  </div>
 {:else}
   <div class="page">
     <aside class="side">
@@ -279,13 +361,14 @@
 {/if}
 
 <style>
-  .back { margin: 0 0 0.8rem; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+  .back { margin: 0; }
   .back a { display: inline-flex; align-items: center; min-height: 44px; }
   .page { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
   @media (max-width: 760px) { .page { grid-template-columns: minmax(0, 1fr); } }
   .side { display: grid; gap: 0.8rem; justify-items: start; }
   .cv { width: 9rem; aspect-ratio: 2 / 3; }
-  .main { display: grid; gap: 0.9rem; min-width: 0; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; min-width: 0; }
   .h { font-family: var(--display); font-size: clamp(1.6rem, 5vw, 2.2rem); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.7rem; }
   .f { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
@@ -297,9 +380,9 @@
   label.btn { display: inline-flex; align-items: center; }
   .prog { display: grid; gap: 0.7rem; }
   .card h2 { font-size: 1.3rem; margin: 0 0 0.5rem; }
-  .card { display: grid; gap: 0.5rem; min-width: 0; }
+  .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
   .quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
-  .quotes li { display: grid; gap: 0.15rem; justify-items: start; }
+  .quotes li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; justify-items: start; overflow-wrap: anywhere; }
   blockquote { margin: 0; padding-left: 0.8rem; border-left: 3px solid var(--accent); font-style: italic; overflow-wrap: anywhere; white-space: pre-wrap; }
   .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
   .checks li { min-height: 44px; display: flex; align-items: center; }
@@ -309,4 +392,17 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .err { margin: 0; font-weight: 600; color: var(--link); }
   .small { font-size: 0.9rem; }
+  .vt { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 0; overflow-wrap: anywhere; }
+  .by { margin: 0.2rem 0 0; overflow-wrap: anywhere; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0; }
+  .tag { display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0 0.85rem; border-radius: var(--r-ctl); background: var(--accent); color: var(--accent-ink); font-weight: 500; overflow-wrap: anywhere; }
+  .tag.soft { background: transparent; color: var(--ink); border: 1px solid var(--muted); }
+  .vprog { display: grid; gap: 0.4rem; }
+  .bar2 { display: block; height: 0.4rem; border-radius: 1rem; background: var(--line); overflow: hidden; max-width: 28rem; }
+  .bar2 i { display: block; height: 100%; background: var(--accent); }
+  .facts { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: 0.45rem 1.2rem; margin: 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  @media (max-width: 560px) { .facts { grid-template-columns: minmax(0, 1fr); gap: 0; } .facts dd { margin-bottom: 0.5rem; } }
+  .rv { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 </style>

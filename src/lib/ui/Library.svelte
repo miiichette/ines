@@ -128,7 +128,7 @@
 </script>
 
 {#if where === 'item' && parts[1]}
-  {#key parts[1]}<LibraryItem id={parts[1]} />{/key}
+  {#key parts[1]}<LibraryItem id={parts[1]} editing={parts[2] === 'edit'} />{/key}
 {:else if where === 'lists'}
   <LibraryLists />
 {:else if where === 'year'}
@@ -145,6 +145,33 @@
   {#if live === 0}
     <p class="muted empty">Nothing here yet.</p>
   {:else}
+    {#if now.length && plain}
+      <section class="card now" aria-labelledby="lib-now">
+        <h2 id="lib-now">Currently</h2>
+        <ul>
+          {#each now as m (m.id)}
+            {@const frac = progressFraction(m)}
+            {@const u = unitOf(m)}
+            <li>
+              <a class="nlink" href={`#library/item/${m.id}`}>
+                <span class="mini"><LibraryCover data={m.data} variant="mini" /></span>
+                <span class="nt"><b>{m.data.title}</b><span class="muted small">{[kindLabel(kindOf(m)), progressText(m)].filter(Boolean).join(' · ')}</span></span>
+              </a>
+              {#if frac !== null}<span class="bar" aria-hidden="true"><i style="width:{frac * 100}%"></i></span>{/if}
+              <span class="nb">
+                {#if canTick(u)}
+                  <button class="btn sm" aria-label={`One more ${unitSingular(u)}: ${m.data.title}`} onclick={() => more(m)}>+1</button>
+                {:else if u}
+                  <input class="pg" type="text" inputmode="numeric" maxlength="7" aria-label={`Current ${unitSingular(u)}: ${m.data.title}`} value={m.data.current ?? ''} onchange={(e) => setPage(m, e)} />
+                {/if}
+                <button class="btn sm" aria-label={`Finished: ${m.data.title}`} onclick={() => finish(m)}>Done</button>
+              </span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
     <div class="controls">
       <div class="f search">
         <label class="sr" for="lib-q">Search the Library</label>
@@ -182,32 +209,6 @@
       <p class="muted empty">Nothing matches. {#if !plain}<button class="linkbtn" onclick={clearFilters}>Clear</button>{/if}</p>
     {/if}
 
-    {#if now.length && plain}
-      <section class="card now" aria-labelledby="lib-now">
-        <h2 id="lib-now">Currently</h2>
-        <ul>
-          {#each now as m (m.id)}
-            {@const frac = progressFraction(m)}
-            {@const u = unitOf(m)}
-            <li>
-              <a class="nlink" href={`#library/item/${m.id}`}>
-                <span class="mini"><LibraryCover data={m.data} variant="mini" /></span>
-                <span class="nt"><b>{m.data.title}</b><span class="muted small">{[kindLabel(kindOf(m)), progressText(m)].filter(Boolean).join(' · ')}</span></span>
-              </a>
-              {#if frac !== null}<span class="bar" aria-hidden="true"><i style="width:{frac * 100}%"></i></span>{/if}
-              <span class="nb">
-                {#if canTick(u)}
-                  <button class="btn sm" aria-label={`One more ${unitSingular(u)}: ${m.data.title}`} onclick={() => more(m)}>+1</button>
-                {:else if u}
-                  <input class="pg" type="text" inputmode="numeric" maxlength="7" aria-label={`Current ${unitSingular(u)}: ${m.data.title}`} value={m.data.current ?? ''} onchange={(e) => setPage(m, e)} />
-                {/if}
-                <button class="btn sm" aria-label={`Finished: ${m.data.title}`} onclick={() => finish(m)}>Done</button>
-              </span>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
   {/if}
 
   <dialog bind:this={dlg} aria-labelledby="lib-add-h" use:backdropClose onclose={onAddClosed}>
@@ -253,7 +254,7 @@
   .f { display: grid; gap: 0.25rem; min-width: 0; }
   .err { margin: 0; font-weight: 600; color: var(--link); }
   .added { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
-  .now { margin-top: 1.8rem; display: grid; gap: 0.6rem; }
+  .now { margin-bottom: 1.4rem; display: grid; gap: 0.6rem; }
   .now h2 { font-size: 1.4rem; margin: 0; }
   .now ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
   .now li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.8rem; align-items: center; }
@@ -266,7 +267,7 @@
   .bar i { display: block; height: 100%; background: var(--accent); }
   .nb { grid-column: 2; grid-row: 1; display: flex; gap: 0.4rem; align-items: center; }
   .pg { width: 5rem; text-align: center; }
-  @media (max-width: 560px) { .now li { grid-template-columns: minmax(0, 1fr); } .nb { grid-column: 1; grid-row: 3; } }
+  @media (max-width: 560px) { .pg { width: 4rem; } .nb { gap: 0.3rem; } .nlink { gap: 0.55rem; } .now { padding: 0.9rem; } }
   .controls { display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(2, minmax(8rem, 1fr)); gap: 0.7rem; align-items: end; margin-bottom: 0.8rem; }
   @media (max-width: 640px) { .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } .search { grid-column: 1 / -1; } }
   .sg { display: flex; gap: 0.5rem; align-items: stretch; }

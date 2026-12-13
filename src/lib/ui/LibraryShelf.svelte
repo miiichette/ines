@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { byline, coverColours, groupByKind, hueOf, kindLabel, kindOf, kindPlural, progressText, statusLabel, statusOf, type MediaRec, type SortKey, type View } from '../core/library';
+  import { byline, coverColours, dateFr, groupByKind, hueOf, kindLabel, kindOf, kindPlural, progressText, statusLabel, statusOf, type MediaRec, type SortKey, type View } from '../core/library';
   import LibraryCover from './LibraryCover.svelte';
 
   let { items, view, sort, onsort, highlight = '' }: { items: MediaRec[]; view: View; sort: SortKey; onsort: (k: SortKey) => void; highlight?: string } = $props();
@@ -9,7 +9,6 @@
   const name = (m: MediaRec) => `${m.data.title}${m.data.creator?.trim() ? `, ${m.data.creator.trim()}` : ''}`;
   const href = (m: MediaRec) => `#library/item/${m.id}`;
   const spineHeight = (t: string) => 9.5 + (hueOf(t) % 5) * 0.6;
-  const dateFr = (iso?: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '');
 </script>
 
 {#if view !== 'table'}
