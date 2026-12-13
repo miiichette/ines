@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from '../app.svelte';
-  import { SPANS, SPAN_LABEL, currentIntentions, earlierIntentions, spanWhen, type Span } from '../core/garden';
+  import { SPANS, SPAN_LABEL, currentIntentions, earlierIntentions, spanWhen, waitingIntentions, type Span } from '../core/garden';
   import { dayShort } from '../core/planner';
 
   type Rec = { id: string; created_at: string; data: Record<string, any> };
@@ -10,6 +10,7 @@
   const before = $derived(goods.filter((x) => x.data.day !== app.todayIso).sort((a, b) => (a.data.day < b.data.day ? 1 : a.data.day > b.data.day ? -1 : a.created_at < b.created_at ? 1 : -1)));
   const cur = $derived(currentIntentions(intentions as any, app.todayIso) as Record<Span, Rec | null>);
   const earlier = $derived(earlierIntentions(intentions as any, app.todayIso) as Rec[]);
+  const waiting = $derived(waitingIntentions(intentions as any, app.todayIso) as Rec[]);
 
   let line = $state('');
   let lineErr = $state<string | null>(null);
@@ -77,6 +78,11 @@
             {:else}<span class="muted">None set</span>{/if}</dd></div>
       {/each}
     </dl>
+    {#if waiting.length}
+      <ul class="lines" aria-label="Waiting for their day" data-testid="intentions-waiting">
+        {#each waiting as w (w.id)}<li><span class="t"><span class="muted small">Waiting for {dayShort(w.data.from)}</span><br />{w.data.text}</span><button class="linkbtn" aria-label={`Remove: ${w.data.text}`} onclick={() => removeRec(w.id, 'Intention')}>Remove</button></li>{/each}
+      </ul>
+    {/if}
     <form onsubmit={setIntention} aria-label="Set an intention">
       <label for="gi-in">A new intention</label>
       <input id="gi-in" type="text" maxlength="300" placeholder="A few words" autocomplete="off" bind:value={words} />

@@ -1,10 +1,12 @@
 <script lang="ts">
   import { app } from '../app.svelte';
-  import { currentIntentions, MOOD_LABEL, pageOfDay, type Mood, type Span } from '../core/garden';
+  import { currentIntentions, letterGroups, MOOD_LABEL, pageOfDay, type Mood, type Span } from '../core/garden';
   import { dayLong } from '../core/planner';
   import GardenPage from './GardenPage.svelte';
   import GardenGood from './GardenGood.svelte';
   import GardenSeeds from './GardenSeeds.svelte';
+  import GardenLetters from './GardenLetters.svelte';
+  import GardenClose from './GardenClose.svelte';
 
   let { sub = '' }: { sub?: string } = $props();
   const parts = $derived(sub.split('/'));
@@ -15,6 +17,8 @@
   const pages = $derived.by(() => { app.tick; return app.store.list('journal') as Rec[]; });
   const goods = $derived.by(() => { app.tick; return app.store.list('goodthing') as Rec[]; });
   const intentions = $derived.by(() => { app.tick; return app.store.list('intention') as Rec[]; });
+  const letterInfo = $derived.by(() => { app.tick; const g = letterGroups(app.store.list('letter') as any, app.todayIso); return { ready: g.ready.length, sealed: g.sealed.length }; });
+  const closedToday = $derived.by(() => { app.tick; return (app.store.list('closing') as Rec[]).some((c) => c.data.day === app.todayIso); });
   const seedCount = $derived.by(() => { app.tick; return (app.store.list('seed') as Rec[]).filter((s) => s.data.stage !== 'resting').length; });
 
   const today = $derived(pageOfDay(pages as any, app.todayIso) as Rec | null);
@@ -39,6 +43,10 @@
   <GardenGood />
 {:else if view === 'seeds'}
   <GardenSeeds />
+{:else if view === 'letters'}
+  <GardenLetters />
+{:else if view === 'close'}
+  <GardenClose />
 {:else}
   <header class="head">
     <p class="eyebrow">Garden</p>
@@ -67,8 +75,18 @@
       <span class="st">{seedCount ? `Quiet · ${seedCount} ${seedCount === 1 ? 'seed' : 'seeds'}` : 'Quiet'}</span>
       <span class="muted small">Things you want in your life. Rest as long as you like.</span>
     </a>
+    <a class="bed" class:lit={letterInfo.ready > 0} href="#garden/letters">
+      <h2>Letters</h2>
+      <span class="st">{letterInfo.ready ? (letterInfo.ready === 1 ? 'One is ready to open' : `${letterInfo.ready} are ready to open`) : letterInfo.sealed ? `Quiet · ${letterInfo.sealed} sealed` : 'Quiet'}</span>
+      <span class="muted small">To your future self, sealed until a day you choose.</span>
+    </a>
+    <a class="bed" href="#garden/close">
+      <h2>Closing the day</h2>
+      <span class="st">{closedToday ? 'Closed for today' : 'Optional · any evening'}</span>
+      <span class="muted small">Three small things at the end of a day. Take one, all or none.</span>
+    </a>
   </div>
-  <p class="muted small coming">Coming next: letters to your future self, and a page for looking back.</p>
+  <p class="muted small coming">Coming next: a page for looking back.</p>
 
   <details class="card list" data-testid="earlier-pages">
     <summary>{earlier.length ? `Earlier pages (${earlier.length})` : 'Earlier pages'}</summary>
@@ -90,6 +108,8 @@
     <label class="sw"><input type="checkbox" checked={g.search} onchange={(e) => app.setGarden({ search: e.currentTarget.checked })} /> Allow the Garden in search (Ctrl/Cmd+K). Otherwise only pages you take off “Keep this page out of search” appear.</label>
     <label class="sw"><input type="checkbox" checked={g.todayIntention} onchange={(e) => app.setGarden({ todayIntention: e.currentTarget.checked })} /> Show my current intention on Today</label>
     <label class="sw"><input type="checkbox" checked={g.todayGood} onchange={(e) => app.setGarden({ todayGood: e.currentTarget.checked })} /> Show my latest good thing on Today (not in Recovery)</label>
+    <label class="sw"><input type="checkbox" checked={g.todayLetter} onchange={(e) => app.setGarden({ todayLetter: e.currentTarget.checked })} /> A quiet line on Today when a letter is ready to open (not in Recovery)</label>
+    <label class="sw"><input type="checkbox" checked={g.closing} onchange={(e) => app.setGarden({ closing: e.currentTarget.checked })} /> A quiet link on Today from 18:00 to close the day (not in Recovery)</label>
     <label class="sw"><input type="checkbox" checked={g.yearAgo} onchange={(e) => app.setGarden({ yearAgo: e.currentTarget.checked })} /> “A year ago today” on Today’s page (good things only, and a link if you wrote a page)</label>
   </details>
 

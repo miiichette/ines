@@ -180,3 +180,79 @@ describe('seeds', () => {
     expect(seedSchema.safeParse({ title: 'x', stage: 'wilted' }).success).toBe(false);
   });
 });
+
+// ---- letters and closing the day (0.5.2) ----
+import { appendClosing, closingLines, letterGroups, letterStatus, sealProblem, waitingIntentions, earlierIntentions as earlierI, pastIntentions as pastI } from '../src/lib/core/garden';
+import { letterSchema, closingSchema } from '../src/lib/core/schemas';
+
+describe('letters', () => {
+  const L = (id: string, state: string | undefined, openOn: string | null | undefined, extra: Record<string, unknown> = {}) => ({ id, created_at: `2026-01-0${id.length}`, data: { state, open_on: openOn, ...extra } });
+  const today = '2026-12-13';
+
+  it('a sealed letter is hidden until its day, ready on the day and after, and anything odd counts as a draft', () => {
+    expect(letterStatus(L('a', 'sealed', '2027-03-14'), today)).toBe('sealed');
+    expect(letterStatus(L('b', 'sealed', today), today)).toBe('ready');
+    expect(letterStatus(L('c', 'sealed', '2026-01-01'), today)).toBe('ready');
+    expect(letterStatus(L('d', 'sealed', null), today)).toBe('draft'); // sealed with no date is never hidden by mistake
+    expect(letterStatus(L('e', 'opened', '2027-01-01'), today)).toBe('opened');
+    expect(letterStatus(L('f', undefined, '2027-01-01'), today)).toBe('draft');
+    expect(letterStatus(L('g', 'weird', '2027-01-01'), today)).toBe('draft');
+  });
+
+  it('can only be sealed with words and a day after today', () => {
+    expect(sealProblem('   ', '2027-01-01', today)).toMatch(/Write something/);
+    expect(sealProblem('Dear me', '', today)).toMatch(/Choose the day/);
+    expect(sealProblem('Dear me', null, today)).toMatch(/Choose the day/);
+    expect(sealProblem('Dear me', today, today)).toMatch(/after today/);
+    expect(sealProblem('Dear me', '2026-12-12', today)).toMatch(/after today/);
+    expect(sealProblem('Dear me', '2026-12-14', today)).toBeNull();
+  });
+
+  it('groups letters: soonest first for sealed and ready, newest first for opened and drafts', () => {
+    const g = letterGroups([L('a', 'sealed', '2027-05-01'), L('bb', 'sealed', '2027-02-01'), L('ccc', 'sealed', '2026-12-01'), L('dddd', 'opened', null, { opened_on: '2026-06-01' }), L('eeeee', 'opened', null, { opened_on: '2026-09-01' }), L('f', 'draft', null)], today);
+    expect(g.sealed.map((l) => l.id)).toEqual(['bb', 'a']);
+    expect(g.ready.map((l) => l.id)).toEqual(['ccc']);
+    expect(g.opened.map((l) => l.id)).toEqual(['eeeee', 'dddd']);
+    expect(g.drafts.map((l) => l.id)).toEqual(['f']);
+  });
+
+  it('validates a letter and a closing record, keeping unknown fields', () => {
+    expect(letterSchema.safeParse({ title: ' ', written: '2026-12-13' }).success).toBe(false);
+    expect(letterSchema.safeParse({ title: 'x', written: 'yesterday' }).success).toBe(false);
+    expect(letterSchema.safeParse({ title: 'x', written: '2026-12-13', state: 'lost' }).success).toBe(false);
+    const ok = letterSchema.parse({ title: ' Hello ', written: '2026-12-13', extra: 1 }) as Record<string, unknown>;
+    expect(ok.title).toBe('Hello');
+    expect(ok.state).toBe('draft');
+    expect(ok.body).toBe('');
+    expect(ok.extra).toBe(1);
+    expect(closingSchema.safeParse({ day: '2026-12-13' }).success).toBe(true);
+    expect(closingSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('closing the day', () => {
+  const none = { open: false, good: false, tomorrow: false };
+
+  it('writes only what she ticked, and nothing for an empty box', () => {
+    expect(closingLines({ openTasks: 2, good: 'Tea', tomorrow: 'Open the window', take: none })).toEqual([]);
+    expect(closingLines({ openTasks: 2, good: 'Tea', tomorrow: '', take: { open: true, good: true, tomorrow: true } })).toEqual(['Set down for tonight: 2 open tasks, left where they are.', 'One good thing: Tea']);
+    expect(closingLines({ openTasks: 1, good: '', tomorrow: '  Open the window ', take: { open: true, good: true, tomorrow: true } })).toEqual(['Set down for tonight: 1 open task, left where it is.', 'Tomorrow, first: Open the window']);
+    expect(closingLines({ openTasks: 0, good: '', tomorrow: '', take: { ...none, open: true } })).toEqual(['Nothing is waiting for today.']);
+  });
+
+  it('adds the lines under what she already wrote and never changes it', () => {
+    expect(appendClosing('My page.   \n\n', ['One good thing: Tea'])).toBe('My page.\n\nClosing the day\nOne good thing: Tea');
+    expect(appendClosing('', ['A', 'B'])).toBe('Closing the day\nA\nB');
+    expect(appendClosing('Unchanged', [])).toBe('Unchanged');
+  });
+
+  it('an intention set for tomorrow waits for its day and is not listed as earlier or past today', () => {
+    const I = (id: string, from: string, span: 'day' | 'week' | 'season' = 'day') => ({ id, created_at: `2026-12-1${id.length}`, data: { text: id, span, from } });
+    const list = [I('next', '2026-12-14'), I('now', '2026-12-13'), I('old', '2026-12-10')];
+    expect(waitingIntentions(list, '2026-12-13').map((i) => i.id)).toEqual(['next']);
+    expect(earlierI(list, '2026-12-13').map((i) => i.id)).toEqual(['old']);
+    expect(pastI(list, '2026-12-13').map((i) => i.id)).toEqual(['old']);
+    // and on the next day it is simply current
+    expect(waitingIntentions(list, '2026-12-14')).toEqual([]);
+  });
+});

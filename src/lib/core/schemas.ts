@@ -300,6 +300,20 @@ export const seedSchema = z
   })
   .loose();
 
+/** A letter to her future self. "Sealed" only hides the text until `open_on`; it is a kindness to herself, not encryption. */
+export const letterSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    body: z.string().max(200000).default(''),
+    written: isoDate,
+    state: z.enum(['draft', 'sealed', 'opened']).default('draft'),
+    open_on: isoDate.nullable().optional(),
+    opened_on: isoDate.nullable().optional()
+  })
+  .loose();
+/** Marks that she closed a day (the optional evening step). It only says that, so Today stops offering it. */
+export const closingSchema = z.object({ day: isoDate }).loose();
+
 export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
 
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
@@ -372,6 +386,8 @@ const registry: Record<string, z.ZodType> = {
   goodthing: goodthingSchema,
   intention: intentionSchema,
   seed: seedSchema,
+  letter: letterSchema,
+  closing: closingSchema,
   link: linkSchema,
   pref: prefSchema
 };

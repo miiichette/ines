@@ -2,7 +2,7 @@
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
-  import { SPAN_LABEL, currentIntentions } from '../core/garden';
+  import { SPAN_LABEL, currentIntentions, letterStatus } from '../core/garden';
   import { toggleTask } from '../core/tasks';
   import StuckPanel from './StuckPanel.svelte';
   import { focus } from './focusState.svelte';
@@ -28,12 +28,14 @@
   const garden = $derived.by(() => {
     app.tick;
     const g = app.garden;
-    if (!g.todayIntention && !g.todayGood) return null;
+    const letter = g.todayLetter && eff !== 'recovery' && (app.store.list('letter') as { data: Record<string, any>; id: string; created_at: string }[]).some((l) => letterStatus(l, app.todayIso) === 'ready');
+    const closing = g.closing && eff !== 'recovery' && hour >= 18 && !(app.store.list('closing') as { data: { day: string } }[]).some((c) => c.data.day === app.todayIso);
+    if (!g.todayIntention && !g.todayGood && !letter && !closing) return null;
     const c = g.todayIntention ? currentIntentions(app.store.list('intention') as any, app.todayIso) : null;
     const span = c ? (c.day ? 'day' : c.week ? 'week' : c.season ? 'season' : null) : null;
     const intention = c && span ? (c[span] as { data: { text: string } }).data.text : null;
     const good = g.todayGood && eff !== 'recovery' ? ((app.store.list('goodthing')[0]?.data.text as string | undefined) ?? null) : null;
-    return intention || good ? { intention, label: span ? SPAN_LABEL[span] : '', good } : null;
+    return intention || good || letter || closing ? { intention, label: span ? SPAN_LABEL[span] : '', good, letter, closing } : null;
   });
   const openVisible = $derived(day.visible.filter((t) => !t.data.done_at));
 
@@ -204,6 +206,8 @@
           <div class="head"><h2 id="garden-h">From your garden</h2><a href="#garden/page" class="small">Today’s page</a></div>
           {#if garden.intention}<p class="gline">{garden.intention}</p><p class="muted small gcap">{garden.label}’s intention</p>{/if}
           {#if garden.good}<p class="gline sm">{garden.good}</p><p class="muted small gcap">A good thing you noticed</p>{/if}
+          {#if garden.letter}<p class="gline sm">A letter is ready to open.</p><p class="muted small gcap"><a href="#garden/letters">Open the letters</a></p>{/if}
+          {#if garden.closing}<p class="muted small gcap"><a href="#garden/close">Closing the day, if you like</a></p>{/if}
         </div>
       {/if}
       {#if todayEvents.length}

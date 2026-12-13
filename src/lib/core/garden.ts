@@ -58,7 +58,7 @@ export function currentIntentions<T extends IntentionLike>(list: readonly T[], t
 /** Intentions whose time has passed, newest first. */
 export function pastIntentions<T extends IntentionLike>(list: readonly T[], today: string): T[] {
   return list
-    .filter((i) => !isCurrent(i, today))
+    .filter((i) => !isCurrent(i, today) && i.data.from <= today)
     .sort((a, b) => (a.data.from < b.data.from ? 1 : a.data.from > b.data.from ? -1 : a.created_at < b.created_at ? 1 : -1));
 }
 
@@ -66,8 +66,13 @@ export function pastIntentions<T extends IntentionLike>(list: readonly T[], toda
 export function earlierIntentions<T extends IntentionLike>(list: readonly T[], today: string): T[] {
   const shown = new Set(Object.values(currentIntentions(list, today)).filter(Boolean).map((i) => i!.id));
   return list
-    .filter((i) => !shown.has(i.id))
+    .filter((i) => !shown.has(i.id) && i.data.from <= today)
     .sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0));
+}
+
+/** Intentions set for a day that has not come yet (the evening step writes tomorrow's). They show on their own day. */
+export function waitingIntentions<T extends IntentionLike>(list: readonly T[], today: string): T[] {
+  return list.filter((i) => i.data.from > today).sort((a, b) => (a.data.from < b.data.from ? -1 : a.data.from > b.data.from ? 1 : 0));
 }
 
 export const SPAN_LABEL: Record<Span, string> = { day: 'Today', week: 'This week', season: 'This season' };
@@ -136,8 +141,61 @@ export function linkedSteps<T extends { deleted_at?: string | null }>(
   return out;
 }
 
-export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean }
-export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false };
+// ---- letters to her future self ----
+export type LetterState = 'draft' | 'sealed' | 'opened';
+export type LetterStatus = 'draft' | 'sealed' | 'ready' | 'opened';
+export interface LetterLike { id: string; created_at: string; data: { state?: string; open_on?: string | null; opened_on?: string | null } }
+
+/** `ready` means sealed and its day has come. A letter with no valid state counts as a draft, so nothing is ever hidden by mistake. */
+export function letterStatus(l: LetterLike, today: string): LetterStatus {
+  if (l.data.state === 'opened') return 'opened';
+  if (l.data.state === 'sealed') return l.data.open_on && l.data.open_on <= today ? 'ready' : l.data.open_on ? 'sealed' : 'draft';
+  return 'draft';
+}
+
+/** A letter can only be sealed with some words and a date after today. Returns the problem in plain words, or null. */
+export function sealProblem(body: string, openOn: string | null | undefined, today: string): string | null {
+  if (!body.trim()) return 'Write something in the letter first.';
+  if (!openOn) return 'Choose the day it should open.';
+  if (openOn <= today) return 'Choose a day after today. A letter that opens now would not be sealed.';
+  return null;
+}
+
+export function letterGroups<T extends LetterLike>(list: readonly T[], today: string) {
+  const g = { ready: [] as T[], sealed: [] as T[], drafts: [] as T[], opened: [] as T[] };
+  for (const l of list) {
+    const s = letterStatus(l, today);
+    (s === 'ready' ? g.ready : s === 'sealed' ? g.sealed : s === 'opened' ? g.opened : g.drafts).push(l);
+  }
+  g.ready.sort((a, b) => ((a.data.open_on ?? '') < (b.data.open_on ?? '') ? -1 : 1));
+  g.sealed.sort((a, b) => ((a.data.open_on ?? '') < (b.data.open_on ?? '') ? -1 : 1));
+  g.opened.sort((a, b) => ((a.data.opened_on ?? '') < (b.data.opened_on ?? '') ? 1 : -1));
+  g.drafts.sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  return g;
+}
+
+// ---- closing the day ----
+export interface ClosingInput { openTasks: number; good: string; tomorrow: string; take: { open: boolean; good: boolean; tomorrow: boolean } }
+
+/** The lines the evening step writes on today's page: only what she ticked, and nothing for an empty box. */
+export function closingLines(c: ClosingInput): string[] {
+  const out: string[] = [];
+  if (c.take.open) out.push(c.openTasks === 0 ? 'Nothing is waiting for today.' : `Set down for tonight: ${c.openTasks} open ${c.openTasks === 1 ? 'task, left where it is' : 'tasks, left where they are'}.`);
+  if (c.take.good && c.good.trim()) out.push(`One good thing: ${c.good.trim()}`);
+  if (c.take.tomorrow && c.tomorrow.trim()) out.push(`Tomorrow, first: ${c.tomorrow.trim()}`);
+  return out;
+}
+
+/** Adds the closing lines under what she already wrote. Nothing she wrote is changed or removed. */
+export function appendClosing(existing: string, lines: string[]): string {
+  if (!lines.length) return existing;
+  const block = `Closing the day\n${lines.join('\n')}`;
+  const base = existing.replace(/\s+$/, '');
+  return base ? `${base}\n\n${block}` : block;
+}
+
+export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean; todayLetter: boolean; closing: boolean }
+export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false, todayLetter: false, closing: false };
 
 /** Whether a journal page may appear in search: only if she allowed everything, or took this page off the "keep out" switch. */
 export const pageSearchable = (hideSearch: boolean | undefined, prefs: GardenPrefs) => prefs.search || hideSearch === false;
