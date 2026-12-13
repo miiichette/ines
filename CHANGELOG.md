@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.0
+
+**The Library.** Books, manga, anime, series, films and categories of your own, on a bookshelf you can arrange seven ways.
+
+- **Adding.** An "Add" button opens a short form: pick a kind (Book, Manga, Anime, Series, Film, or "Other" to name your own), type a title and a creator, pick Wishlist, Reading/Watching or Finished, press Enter. The form stays open for the next one, the new item is outlined for a moment, and Undo is on the toast. Your own kinds are offered from then on.
+- **Seven views of the same things.** Bookshelf (covers standing on a plank), Spines (vertical titles), Covers, Tapes (video cases with a label), Posters, List and Table. The choice is remembered on each device. With no picture, a cover is the title set in type on a steady colour made from the title, with pale text that always reads well.
+- **Currently.** What you are in the middle of sits at the top with its progress, a "+1" (page, chapter or episode) and "Done". Reaching the total finishes it and fills in the date, and Undo is on the toast. There are no goals, streaks or scores.
+- **Finding things.** Search (title, creator, tags, characters, accents ignored), filters with counts (Currently, Wishlist, Finished, Paused, Dropped, Again, Favourites), a kind filter, a collection filter and six sorts (recently added, title, rating, creator, year, date finished). A filter that points at something that has gone never hides the shelf.
+- **The page for each item.** Status, five stars, Favourite, Again (read or watch again), creator, year, kind, where, progress (what it counts, season, now, of), started and finished dates, tags, favourite characters, who recommended it, a link (only web links are offered), a review that saves as you type, quotes, collections and writing ideas. Changing the status only fills dates that are empty and never erases one.
+- **Quotes.** Keep a line with where it was. Quotes are found by search and come back with the item if you restore it.
+- **Collections.** Shelves of your own ("comfort rewatches", "to watch with friends"). Put things on them from the collection page or the item page, filter the Library by one, take things off. Deleting a collection asks first, keeps what was on it in the Library and can be restored.
+- **Writing ideas.** "Make a writing idea" creates one note in your Inbox, in the writing room, that points back to the item, and opens it. The item lists the ideas it inspired.
+- **Year in review.** Choose a year and see what you finished in it, by kind, with favourites and the full list. It uses the finished dates on your items, and it sets no goal and compares nothing.
+- **Search and Today.** The command palette finds titles, creators, tags and quotes, and has "Go to the Library", "Library: add something", "Library: collections" and "Library: year in review". The Library door on Today opens it.
+- **Not built on purpose.** Looking things up on an outside service to fill in covers and details is not included: it would send the title you type to a third party, so it needs your go-ahead first. Uploading your own cover picture is the next release.
+- **Fixed on the way.** Two bugs the new tests caught before release: the add form vanished after the first thing was added to an empty Library, and deleting an item from its own page failed to leave the page.
+- **Your data.** Nothing changed. Three new record types (things, quotes, collections) are added; old backups restore as before.
+
 ## 0.5.4
 
 **Quieter screens.** The explanations, reassurances and "optional" labels are gone from the whole app, so layouts have room to be right. Nothing about what the app does changed.

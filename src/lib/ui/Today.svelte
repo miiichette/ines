@@ -248,6 +248,7 @@
           {#if cur.id === 'writing'}<p><a class="btn primary go" href="#writing">Open the Writing Room</a></p>{/if}
           {#if cur.id === 'study'}<p><a class="btn primary go" href="#study">Open the Study</a></p>{/if}
           {#if cur.id === 'garden'}<p><a class="btn primary go" href="#garden">Open the Garden</a></p>{/if}
+          {#if cur.id === 'library'}<p><a class="btn primary go" href="#library">Open the Library</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}

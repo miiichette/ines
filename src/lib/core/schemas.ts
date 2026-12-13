@@ -316,6 +316,44 @@ export const letterSchema = z
 /** Marks that she closed a day (the optional evening step). It only says that, so Today stops offering it. */
 export const closingSchema = z.object({ day: isoDate }).loose();
 
+// ---- Library ----
+export const MEDIA_STATUS = ['want', 'doing', 'done', 'paused', 'dropped'] as const;
+/** One book, manga, anime, series, film (or anything in a category she typed herself). `kind` is free text so her own categories need no setup. */
+export const mediaSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    kind: z.string().trim().min(1).max(40).default('book'),
+    creator: z.string().max(200).optional(),
+    year: z.number().int().min(0).max(3000).nullable().optional(),
+    tags: z.array(z.string().trim().min(1).max(60)).max(40).optional(),
+    status: z.enum(MEDIA_STATUS).default('want'),
+    /** What progress counts: pages, chapters, volumes, episodes... */
+    unit: z.string().max(30).optional(),
+    current: z.number().int().min(0).max(1000000).nullable().optional(),
+    total: z.number().int().min(0).max(1000000).nullable().optional(),
+    season: z.number().int().min(0).max(1000).nullable().optional(),
+    rating: z.number().int().min(1).max(5).nullable().optional(),
+    review: z.string().max(20000).optional(),
+    started: isoDate.nullable().optional(),
+    finished: isoDate.nullable().optional(),
+    favourite: z.boolean().optional(),
+    /** On the list of things to read or watch again. */
+    again: z.boolean().optional(),
+    why: z.string().max(300).optional(),
+    where: z.string().max(200).optional(),
+    link: z.string().max(2000).optional(),
+    characters: z.array(z.string().trim().min(1).max(120)).max(40).optional(),
+    /** A small picture she uploaded, shrunk in the browser first (a data URL). Nothing is fetched from anywhere. */
+    cover: z.string().max(200000).nullable().optional()
+  })
+  .loose();
+/** A line she wants to keep from something in the Library. `media` is that record's id. */
+export const quoteSchema = z
+  .object({ media: z.string(), text: z.string().trim().min(1).max(2000), where: z.string().max(100).optional() })
+  .loose();
+/** A shelf of her own ("comfort anime", "to watch with friends"). Which things are on it is kept as link records. */
+export const medialistSchema = z.object({ name: z.string().trim().min(1).max(120), note: z.string().max(2000).optional() }).loose();
+
 export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
 
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
@@ -390,6 +428,9 @@ const registry: Record<string, z.ZodType> = {
   seed: seedSchema,
   letter: letterSchema,
   closing: closingSchema,
+  media: mediaSchema,
+  quote: quoteSchema,
+  medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema
 };

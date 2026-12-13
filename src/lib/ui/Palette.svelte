@@ -4,6 +4,7 @@
   import { exportBackupFile } from '../download';
   import type { Mode } from '../core/modes';
   import { pageSearchable, snippet } from '../core/garden';
+  import { kindLabel, normKind } from '../core/library';
   import { dayShort } from '../core/planner';
 
   let dlg: HTMLDialogElement;
@@ -21,6 +22,10 @@
       { id: 'c-writing', label: 'Go to the Writing Room', hint: 'Page', run: go('writing') },
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
+      { id: 'c-library', label: 'Go to the Library', hint: 'Page', run: go('library') },
+      { id: 'c-lib-add', label: 'Library: add something', hint: 'Library', run: () => { location.hash = 'library/add'; } },
+      { id: 'c-lib-lists', label: 'Library: collections', hint: 'Library', run: () => { location.hash = 'library/lists'; } },
+      { id: 'c-lib-year', label: 'Library: year in review', hint: 'Library', run: () => { location.hash = 'library/year'; } },
       { id: 'c-letters', label: 'Garden: letters', hint: 'Garden', run: () => { location.hash = 'garden/letters'; } },
       { id: 'c-back', label: 'Garden: looking back', hint: 'Garden', run: () => { location.hash = 'garden/back'; } },
       { id: 'c-close', label: 'Garden: close the day', hint: 'Garden', run: () => { location.hash = 'garden/close'; } },
@@ -82,6 +87,21 @@
       const d = cs.data;
       const hay = [d.org, d.subject, d.summary, d.next, d.notes, d.contact, d.stage, ...((d.refs as { v: string }[] | undefined) ?? []).map((r) => r.v)].filter(Boolean).join(' ').toLowerCase();
       if (hay.includes(s)) recs.push({ id: cs.id, label: [d.org, d.subject].filter(Boolean).join(' · ') || 'A case', hint: 'Study case', run: () => { location.hash = `study/${cs.id}`; } });
+    }
+    // the Library is not private like the journal: titles, creators, tags and her own saved lines are searchable
+    for (const md of app.store.list<Record<string, any>>('media')) {
+      const d = md.data;
+      const hay = [d.title, d.creator, d.why, d.where, ...(d.tags ?? []), ...(d.characters ?? [])].filter(Boolean).join(' ').toLowerCase();
+      if (hay.includes(s)) recs.push({ id: md.id, label: d.title, hint: `Library, ${kindLabel(normKind(d.kind)).toLowerCase()}`, run: () => { location.hash = `library/item/${md.id}`; } });
+    }
+    for (const q of app.store.list<{ media: string; text: string }>('quote')) {
+      if (!q.data.text.toLowerCase().includes(s)) continue;
+      const owner = app.store.get(q.data.media);
+      if (!owner || owner.deleted_at) continue;
+      recs.push({ id: q.id, label: q.data.text.slice(0, 120), hint: `Quote, ${owner.data.title}`, run: () => { location.hash = `library/item/${owner.id}`; } });
+    }
+    for (const l of app.store.list<{ name: string }>('medialist')) {
+      if (l.data.name.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.name, hint: 'Collection', run: () => { location.hash = 'library/lists'; } });
     }
     const gp = app.garden;
     for (const pg of app.store.list<{ day: string; text: string; hide_search?: boolean }>('journal')) {

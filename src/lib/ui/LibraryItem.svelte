@@ -1,0 +1,278 @@
+<script lang="ts">
+  import { app } from '../app.svelte';
+  import {
+    IN_LIST, STATUSES, bump, defaultUnit, ideaText, kindLabel, kindsInUse, linkOf, listIdsOf, normKind, parseCount, parseList, progressText, statusLabel,
+    statusOf, statusPatch, unitOf, unitSingular, kindOf, type MediaRec, type Status
+  } from '../core/library';
+  import { safeUrl } from '../core/writing';
+  import LibraryCover from './LibraryCover.svelte';
+
+  let { id }: { id: string } = $props();
+
+  type Rec = MediaRec & { data: Record<string, any> };
+  const rec = $derived.by(() => { app.tick; const r = app.store.get(id); return r && !r.deleted_at && r.type === 'media' ? (r as unknown as Rec) : null; });
+  const d = $derived(rec?.data ?? ({} as Record<string, any>));
+  const kind = $derived(rec ? kindOf(rec) : 'book');
+  const unit = $derived(rec ? unitOf(rec) : '');
+  const allMedia = $derived.by(() => { app.tick; return app.store.list('media') as unknown as Rec[]; });
+  const quotes = $derived.by(() => { app.tick; return (app.store.list('quote') as any[]).filter((q) => q.data.media === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); });
+  const lists = $derived.by(() => { app.tick; return (app.store.list('medialist') as any[]).sort((a, b) => (a.data.name.toLowerCase() < b.data.name.toLowerCase() ? -1 : 1)); });
+  const links = $derived.by(() => { app.tick; return app.store.list('link') as any[]; });
+  const onLists = $derived(new Set(listIdsOf(id, links)));
+  const ideas = $derived.by(() => {
+    app.tick;
+    return links
+      .filter((l) => l.data.rel === 'inspired-by' && l.data.to === id)
+      .map((l) => app.store.get(l.data.from))
+      .filter((n): n is NonNullable<typeof n> => !!n && !n.deleted_at);
+  });
+
+  // ---- saving a field ----
+  function set(patch: Record<string, unknown>, label: string | null = null) {
+    if (!rec) return;
+    try { app.store.update(id, patch, label); err = null; } catch (x) { err = x instanceof Error ? x.message : 'This could not be saved.'; }
+  }
+  let err = $state<string | null>(null);
+  const text = (field: string, max: number) => (e: Event) => { const v = (e.currentTarget as HTMLInputElement).value.trim().slice(0, max); set({ [field]: v }); };
+  function setTitle(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    const v = el.value.trim();
+    if (!v) { el.value = d.title; return; } // a title is never empty
+    set({ title: v.slice(0, 200) });
+  }
+  function setKind(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    const k = normKind(el.value);
+    el.value = kindLabel(k);
+    const patch: Record<string, unknown> = { kind: k };
+    if (!d.unit || d.unit === defaultUnit(kind)) { const u = defaultUnit(k); patch.unit = u; }
+    set(patch);
+  }
+  function setCount(field: 'current' | 'total' | 'season' | 'year', max: number) {
+    return (e: Event) => {
+      const el = e.currentTarget as HTMLInputElement;
+      const n = parseCount(el.value, max);
+      if (el.value.trim() !== '' && n === null) { el.value = d[field] ?? ''; return; }
+      set({ [field]: n });
+      el.value = n === null ? '' : String(n);
+    };
+  }
+  function setDate(field: 'started' | 'finished') {
+    return (e: Event) => { const v = (e.currentTarget as HTMLInputElement).value; set({ [field]: v || null }); };
+  }
+  function setStatus(s: Status) {
+    if (!rec || statusOf(rec) === s) return;
+    set(statusPatch(rec, s, app.todayIso), 'Change status');
+  }
+  function rate(n: number) { set({ rating: d.rating === n ? null : n }, 'Rate'); }
+  function more() {
+    if (!rec) return;
+    const r = bump(rec, app.todayIso);
+    app.store.update(id, r.patch, 'One more');
+    app.toast(r.finished ? `Finished “${d.title.slice(0, 60)}”` : progressText({ data: { ...d, ...r.patch } } as any), true);
+  }
+  const link = $derived(safeUrl(d.link));
+
+  // ---- the review saves while she types ----
+  let review = $state('');
+  let reviewLoaded = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let touched = false;
+  $effect(() => { if (rec && !reviewLoaded) { reviewLoaded = true; review = rec.data.review ?? ''; } });
+  function saveReview() {
+    timer = null;
+    const cur = app.store.get(id);
+    if (!cur || cur.deleted_at || (cur.data.review ?? '') === review) return;
+    app.store.update(id, { review: review.slice(0, 20000) }, null);
+  }
+  function typed() { touched = true; if (timer) clearTimeout(timer); timer = setTimeout(saveReview, 600); }
+  $effect(() => () => { if (timer) { clearTimeout(timer); timer = null; } if (touched) saveReview(); });
+
+  // ---- quotes ----
+  let qText = $state('');
+  let qWhere = $state('');
+  let qErr = $state<string | null>(null);
+  function addQuote(e: SubmitEvent) {
+    e.preventDefault();
+    const t = qText.trim();
+    if (!t) { qErr = 'Write the line first.'; return; }
+    app.store.create('quote', { media: id, text: t.slice(0, 2000), ...(qWhere.trim() ? { where: qWhere.trim().slice(0, 100) } : {}) }, { label: 'Add a quote' });
+    qText = ''; qWhere = ''; qErr = null;
+  }
+  function removeQuote(qid: string) { app.store.remove(qid); app.toast('Quote removed', true); }
+
+  // ---- collections ----
+  function toggleList(listId: string, on: boolean) {
+    if (on) app.store.link(id, listId, IN_LIST);
+    else { const l = linkOf(id, listId, links); if (l) app.store.remove(l.id); }
+  }
+
+  // ---- a writing idea that points back here ----
+  function makeIdea() {
+    if (!rec) return;
+    const noteId = crypto.randomUUID();
+    app.store.transaction('Make a writing idea', {
+      create: [
+        { type: 'note', id: noteId, data: { text: ideaText(rec), room: 'writing' } },
+        { type: 'link', id: crypto.randomUUID(), data: { from: noteId, to: id, rel: 'inspired-by' } }
+      ]
+    });
+    app.openRecordId = noteId;
+  }
+
+  let confirmDel = $state(false);
+  function del() {
+    const name = String(d.title ?? '').slice(0, 60); // read before the record goes, because the page has nothing to show after that
+    app.store.remove(id);
+    confirmDel = false;
+    app.toast(`“${name}” moved to the recycle bin`, true);
+    location.hash = 'library';
+  }
+
+  const stars = [1, 2, 3, 4, 5];
+</script>
+
+<p class="back"><a href="#library">← Library</a></p>
+
+{#if !rec}
+  <p class="muted">This is not in the Library any more.</p>
+{:else}
+  <div class="page">
+    <aside class="side">
+      <div class="cv"><LibraryCover data={d as any} /></div>
+      <div class="pills" role="group" aria-label="Status">
+        {#each STATUSES as s (s)}
+          <button class="pill" aria-pressed={statusOf(rec) === s} onclick={() => setStatus(s)}>{statusLabel(kind, s)}</button>
+        {/each}
+      </div>
+      <div class="stars" role="group" aria-label="Rating">
+        {#each stars as n (n)}
+          <button class="star" aria-label={`Rate ${n} of 5`} aria-pressed={d.rating === n} onclick={() => rate(n)}>{d.rating && n <= d.rating ? '★' : '☆'}</button>
+        {/each}
+      </div>
+      <div class="pills">
+        <button class="pill" aria-pressed={!!d.favourite} onclick={() => set({ favourite: !d.favourite }, 'Favourite')}>Favourite</button>
+        <button class="pill" aria-pressed={!!d.again} onclick={() => set({ again: !d.again }, 'Again')}>Again</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <label class="sr" for="li-title">Title</label>
+      <input id="li-title" class="h" type="text" maxlength="200" value={d.title} onchange={setTitle} />
+      {#if err}<p class="err" role="alert">{err}</p>{/if}
+
+      <div class="grid">
+        <div class="f"><label for="li-creator">Creator</label><input id="li-creator" type="text" maxlength="200" value={d.creator ?? ''} onchange={text('creator', 200)} /></div>
+        <div class="f"><label for="li-year">Year</label><input id="li-year" type="text" inputmode="numeric" maxlength="4" value={d.year ?? ''} onchange={setCount('year', 3000)} /></div>
+        <div class="f"><label for="li-kind">Kind</label><input id="li-kind" type="text" maxlength="40" list="li-kinds" value={kindLabel(kind)} onchange={setKind} /><datalist id="li-kinds">{#each kindsInUse(allMedia) as k (k)}<option value={kindLabel(k)}></option>{/each}</datalist></div>
+        <div class="f"><label for="li-where">Where</label><input id="li-where" type="text" maxlength="200" value={d.where ?? ''} onchange={text('where', 200)} /></div>
+      </div>
+
+      <section class="card prog" aria-label="Progress">
+        <div class="grid">
+          <div class="f"><label for="li-unit">Counting</label><input id="li-unit" type="text" maxlength="30" list="li-units" value={unit} onchange={text('unit', 30)} /><datalist id="li-units"><option value="pages"></option><option value="chapters"></option><option value="volumes"></option><option value="episodes"></option></datalist></div>
+          {#if kind === 'anime' || kind === 'tv' || d.season}
+            <div class="f"><label for="li-season">Season</label><input id="li-season" type="text" inputmode="numeric" maxlength="4" value={d.season ?? ''} onchange={setCount('season', 1000)} /></div>
+          {/if}
+          <div class="f"><label for="li-cur">Now</label><input id="li-cur" type="text" inputmode="numeric" maxlength="7" value={d.current ?? ''} onchange={setCount('current', 1000000)} /></div>
+          <div class="f"><label for="li-tot">Of</label><input id="li-tot" type="text" inputmode="numeric" maxlength="7" value={d.total ?? ''} onchange={setCount('total', 1000000)} /></div>
+        </div>
+        {#if unit}<div><button class="btn sm" aria-label={`One more ${unitSingular(unit)}`} onclick={more}>+1</button></div>{/if}
+      </section>
+
+      <div class="grid">
+        <div class="f"><label for="li-start">Started</label><input id="li-start" type="date" value={d.started ?? ''} onchange={setDate('started')} /></div>
+        <div class="f"><label for="li-fin">Finished</label><input id="li-fin" type="date" value={d.finished ?? ''} onchange={setDate('finished')} /></div>
+      </div>
+
+      <div class="grid">
+        <div class="f"><label for="li-tags">Tags</label><input id="li-tags" type="text" value={(d.tags ?? []).join(', ')} onchange={(e) => set({ tags: parseList(e.currentTarget.value) })} /></div>
+        <div class="f"><label for="li-chars">Favourite characters</label><input id="li-chars" type="text" value={(d.characters ?? []).join(', ')} onchange={(e) => set({ characters: parseList(e.currentTarget.value, 40, 120) })} /></div>
+        <div class="f"><label for="li-why">Recommended by</label><input id="li-why" type="text" maxlength="300" value={d.why ?? ''} onchange={text('why', 300)} /></div>
+        <div class="f"><label for="li-link">Link</label><input id="li-link" type="text" maxlength="2000" value={d.link ?? ''} onchange={text('link', 2000)} />{#if link}<a class="small" href={link} target="_blank" rel="noopener noreferrer">Open the link</a>{/if}</div>
+      </div>
+
+      <div class="f"><label for="li-review">Review</label><textarea id="li-review" rows="7" maxlength="20000" bind:value={review} oninput={typed}></textarea></div>
+
+      <section class="card" aria-labelledby="li-qh">
+        <h2 id="li-qh">Quotes</h2>
+        {#if quotes.length}
+          <ul class="quotes">
+            {#each quotes as q (q.id)}
+              <li><blockquote>{q.data.text}</blockquote>{#if q.data.where}<span class="muted small">{q.data.where}</span>{/if}<button class="linkbtn" aria-label={`Remove quote: ${q.data.text.slice(0, 40)}`} onclick={() => removeQuote(q.id)}>Remove</button></li>
+            {/each}
+          </ul>
+        {/if}
+        <form onsubmit={addQuote} aria-label="Add a quote">
+          <label for="li-q">A line to keep</label>
+          <textarea id="li-q" rows="2" maxlength="2000" bind:value={qText}></textarea>
+          <label for="li-qw">Where in it</label>
+          <input id="li-qw" type="text" maxlength="100" bind:value={qWhere} />
+          {#if qErr}<p class="err" role="alert">{qErr}</p>{/if}
+          <div><button class="btn sm" type="submit">Add the quote</button></div>
+        </form>
+      </section>
+
+      {#if lists.length}
+        <section class="card" aria-labelledby="li-lh">
+          <h2 id="li-lh">Collections</h2>
+          <ul class="checks">
+            {#each lists as l (l.id)}
+              <li><label><input type="checkbox" checked={onLists.has(l.id)} onchange={(e) => toggleList(l.id, e.currentTarget.checked)} /> {l.data.name}</label></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      <section class="card" aria-labelledby="li-ih">
+        <h2 id="li-ih">Writing ideas</h2>
+        {#if ideas.length}
+          <ul class="checks">
+            {#each ideas as n (n.id)}<li><button class="linkbtn" onclick={() => (app.openRecordId = n.id)}>{String(n.data.text).split('\n')[0]!.slice(0, 80) || 'An idea'}</button></li>{/each}
+          </ul>
+        {/if}
+        <div><button class="btn sm" onclick={makeIdea}>Make a writing idea</button></div>
+      </section>
+
+      <div class="row">
+        {#if confirmDel}
+          <button class="btn danger" onclick={del}>Yes, move it to the recycle bin</button>
+          <button class="btn" onclick={() => (confirmDel = false)}>Keep it</button>
+        {:else}
+          <button class="linkbtn" onclick={() => (confirmDel = true)}>Delete this…</button>
+        {/if}
+      </div>
+    </div>
+  </div>
+{/if}
+
+<style>
+  .back { margin: 0 0 0.8rem; }
+  .back a { display: inline-flex; align-items: center; min-height: 44px; }
+  .page { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  @media (max-width: 760px) { .page { grid-template-columns: minmax(0, 1fr); } }
+  .side { display: grid; gap: 0.8rem; justify-items: start; }
+  .cv { width: 9rem; aspect-ratio: 2 / 3; }
+  .main { display: grid; gap: 0.9rem; min-width: 0; }
+  .h { font-family: var(--display); font-size: clamp(1.6rem, 5vw, 2.2rem); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.7rem; }
+  .f { display: grid; gap: 0.25rem; min-width: 0; align-content: start; }
+  .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .stars { display: flex; gap: 0.1rem; }
+  .star { min-width: 44px; min-height: 44px; font-size: 1.6rem; line-height: 1; background: transparent; border: 0; color: var(--ink); cursor: pointer; border-radius: 0.4rem; }
+  .star:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .prog { display: grid; gap: 0.7rem; }
+  .card h2 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+  .card { display: grid; gap: 0.5rem; min-width: 0; }
+  .quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+  .quotes li { display: grid; gap: 0.15rem; justify-items: start; }
+  blockquote { margin: 0; padding-left: 0.8rem; border-left: 3px solid var(--accent); font-style: italic; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+  .checks li { min-height: 44px; display: flex; align-items: center; }
+  .checks label { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+  .checks input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+  form { display: grid; gap: 0.4rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .err { margin: 0; font-weight: 600; color: var(--link); }
+  .small { font-size: 0.9rem; }
+</style>

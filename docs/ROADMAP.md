@@ -29,7 +29,10 @@ Health tracking was deliberately removed from the plan.
 | **The Private Garden, part 3: 0.5.2** (released) | Letters to your future self (sealed until a date you choose; this is not encryption), with drafts saved as you type, and an optional "closing the day" evening step that only writes what you tick and never moves or deletes a task. Tomorrow’s first thing becomes tomorrow’s intention | Nothing new |
 | **The Private Garden, part 4: 0.5.3** (released) | Looking back: a month page of your own words (good things, passed intentions, seeds that moved). Numbers off by default, never a score | Nothing new |
 | **Quieter screens: 0.5.4** (released) | Explanations, reassurances and "optional" labels removed from the whole app; the journal page prompt and mood row fixed on a phone; the Garden privacy block removed | Nothing new |
-| **0.6 onward** | Friends, Library, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **The Library: 0.6.0** (released) | Books, manga, anime, series, films and your own kinds on a bookshelf with seven views; Currently with "+1"; search, filters and sorts; an item page with stars, review, quotes, collections and writing ideas; a year in review | Nothing new |
+| **The Library, covers: 0.6.1** | Upload your own cover picture, shrunk in the browser before it is saved | Nothing new |
+| **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
+| **0.7 onward** | Friends, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions
 
