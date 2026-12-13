@@ -5,6 +5,7 @@
   import type { Mode } from '../core/modes';
   import { pageSearchable, snippet } from '../core/garden';
   import { kindLabel, normKind } from '../core/library';
+  import { cardsLine, dreamLabel, readingLabel } from '../core/stars';
   import { dayShort } from '../core/planner';
   import { dayName } from '../core/people';
 
@@ -28,6 +29,10 @@
       { id: 'c-money-bill', label: 'Money: add a bill or income to expect', hint: 'Money', run: () => { location.hash = 'study/money/bills/add'; } },
       { id: 'c-money-ahead', label: 'Money: what is ahead', hint: 'Money', run: () => { location.hash = 'study/money/ahead'; } },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
+      { id: 'c-stars', label: 'Go to the Celestial Room', hint: 'Page', run: go('stars') },
+      { id: 'c-st-read', label: 'Celestial Room: add a reading', hint: 'Celestial Room', run: () => { location.hash = 'stars/add'; } },
+      { id: 'c-st-dream', label: 'Celestial Room: add a dream', hint: 'Celestial Room', run: () => { location.hash = 'stars/dreams/add'; } },
+      { id: 'c-st-chart', label: 'Celestial Room: add a chart', hint: 'Celestial Room', run: () => { location.hash = 'stars/charts/add'; } },
       { id: 'c-people', label: 'Go to My People', hint: 'Page', run: go('people') },
       { id: 'c-ppl-add', label: 'My People: add someone', hint: 'My People', run: () => { location.hash = 'people/add'; } },
       { id: 'c-kitchen', label: 'Go to the Kitchen', hint: 'Page', run: go('kitchen') },
@@ -186,6 +191,16 @@
     }
     for (const l of app.store.list<{ name: string }>('medialist')) {
       if (l.data.name.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.name, hint: 'Collection', run: () => { location.hash = 'library/lists'; } });
+    }
+    // readings, dreams and charts: only a reading's question or cards, a dream's title and a chart's name are searched, never what was written in them
+    for (const rd of app.store.list<{ question?: string; cards?: { name: string; reversed?: boolean }[]; spread?: string; date: string }>('reading')) {
+      if ((rd.data.question ?? '').toLowerCase().includes(s) || cardsLine(rd.data.cards).toLowerCase().includes(s)) recs.push({ id: rd.id, label: readingLabel(rd.data), hint: `Reading, ${dayShort(rd.data.date)} ${rd.data.date.slice(0, 4)}`, run: () => { location.hash = `stars/reading/${rd.id}`; } });
+    }
+    for (const dr of app.store.list<{ title?: string; date: string }>('dream')) {
+      if ((dr.data.title ?? '').toLowerCase().includes(s)) recs.push({ id: dr.id, label: dreamLabel(dr.data), hint: `Dream, ${dayShort(dr.data.date)} ${dr.data.date.slice(0, 4)}`, run: () => { location.hash = `stars/dream/${dr.id}`; } });
+    }
+    for (const ch of app.store.list<{ name: string }>('chart')) {
+      if (ch.data.name.toLowerCase().includes(s)) recs.push({ id: ch.id, label: ch.data.name, hint: 'Chart', run: () => { location.hash = `stars/chart/${ch.id}`; } });
     }
     const gp = app.garden;
     for (const pg of app.store.list<{ day: string; text: string; hide_search?: boolean }>('journal')) {

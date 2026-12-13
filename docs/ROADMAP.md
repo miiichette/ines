@@ -38,7 +38,7 @@ Health tracking was deliberately removed from the plan.
 | **The Dressing Room: 0.9.0** (released) | Routines by energy level and weekday with ticks for today; a product shelf with opened and replace-by dates and a "not in a routine" filter; a wishlist that says what you already own; looks with photos; beauty appointments in the Planner; a Today care card; search; delete and restore | Nothing new |
 | **Home: 0.10.0** (released) | Rooms with sizes, colours, materials and a budget; projects with tasks, a landlord mark and before and after photos; things you have or want that add up against budgets; an inspiration board for each room with colours picked in your browser; chores that come round again, with a Today card; search; delete and restore together | Nothing new |
 | **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
-| **0.12 onward** | The Celestial Room | A separate release |
+| **The Celestial Room: 0.12.0** (released) | A log of readings you do with your own cards (typed, no deck, no draws); a dream journal with tags that came back; birth charts worked out in your browser (planets, Ascendant, Midheaven, whole-sign houses, aspects, a wheel), friends' charts linked to My People, placements you can correct by hand; search by titles only | Not built: moon phase, a transit journal, other house systems, place lookup |
 
 ## Principles for later versions
 

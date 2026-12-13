@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0
+
+**The Celestial Room.** A place for your own readings, dreams and birth charts. There is no digital deck: you use your physical cards and type what you pulled.
+
+- **Readings.** After a reading you add the day, the question, the cards in order (typed in one line, separated by commas, with "reversed" if it was), your interpretation and an "afterwards" note. A reading can have a spread name and a deck name. The cards can be reordered, given a position, flipped to reversed and removed. The 78 standard card names appear only as typing suggestions; nothing is drawn and no card images exist.
+- **Dreams.** Dated pages with a title, text and tags. Tags that came back at least twice appear at the top, and tapping one filters the list.
+- **Birth charts.** Type a birth date, time, time zone and place (as latitude and longitude). Inès works out the Sun, Moon, planets and Pluto, the Ascendant and the Midheaven in your browser, and shows a wheel, a table of signs, degrees and houses (whole-sign), and the aspects. A friend from My People can have a chart linked to their page, with a list of aspects between your chart and theirs. You can add or correct a placement by hand; these are marked "by hand". Only what you typed is saved; the planets are worked out again each time.
+- **Honest limits.** Houses are whole-sign only. With no birth time the chart is worked out for noon and has no houses or angles. The place is typed as coordinates; nothing is looked up or sent anywhere. Years 1900 to 2100 only. Chiron, the nodes and other points can only be typed by hand. A clock time that never existed (clocks going forward) is refused with a message; a time that happened twice uses the first.
+- **Checked against something other than itself.** The positions were compared with a separate astronomy library (PyEphem) on 14 dates between 1905 and 2087, and with known events (equinoxes, solstices, a new and a full moon, three planets turning retrograde); see `docs/TEST-REPORT.md` for the numbers. This is a cross-check, not a comparison with a chart website you use.
+- **Quiet and private.** Search finds a reading by its question or cards, a dream by its title and a chart by its name, never the words you wrote inside. The Celestial Room is on Today as a door, in the menu (now two rows of seven on a phone) and in Ctrl/Cmd+K. Deleted pages go to the bin and can be restored.
+- **Added a dependency.** `astronomy-engine` (MIT licence). It loads only when you open a chart, as a separate 49 KB file.
+- **Fixed while building it.** Long sign names broke in the phone table; a card's row was four lines tall on a phone; the readings list ran sideways at 360 px; a test claimed Undo worked without ever pressing it.
+- **Not built.** Moon phase, a transit journal, other house systems, place lookup, and a digital deck (by your choice).
+
 ## 0.11.0
 
 **Study, part 2: money.** What you spent and earned, what is coming, and what is left after the essentials.

@@ -714,6 +714,49 @@ const debtSchema = z
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
+// ---------------------------------------------------------------- Celestial Room
+/** A reading she did with her own physical cards, typed in afterwards. Nothing here is drawn or shown by the app. */
+export const readingSchema = z
+  .object({
+    date: ISO_DATE,
+    question: z.string().trim().max(500).optional(),
+    spread: z.string().trim().max(80).optional(),
+    deck: z.string().trim().max(80).optional(),
+    cards: z.array(z.object({ name: z.string().trim().min(1).max(80), pos: z.string().trim().max(80).optional(), reversed: z.boolean().optional() }).loose()).max(40).optional(),
+    text: z.string().max(8000).optional(),
+    /** Written later: what she noticed afterwards. */
+    after: z.string().max(4000).optional()
+  })
+  .loose();
+export const dreamSchema = z
+  .object({
+    date: ISO_DATE,
+    title: z.string().trim().max(120).optional(),
+    text: z.string().max(20000).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).optional()
+  })
+  .loose();
+/** A birth chart's inputs. The planets are worked out from these each time, never stored, so a fix to the maths fixes every chart. */
+export const chartSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(120),
+    /** A record in My People, if this chart is a friend's. */
+    person: z.string().max(100).nullable().optional(),
+    mine: z.boolean().optional(),
+    born: ISO_DATE,
+    /** HH:MM, or empty when the birth time is not known. */
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Write the time like 14:30.').nullable().optional(),
+    tz: z.string().trim().min(1).max(64).default('Europe/Paris'),
+    place: z.string().trim().max(120).optional(),
+    lat: z.number().min(-89).max(89).nullable().optional(),
+    lon: z.number().min(-180).max(180).nullable().optional(),
+    /** Points she typed by hand: they replace a calculated point of the same name. */
+    manual: z.array(z.object({ body: z.string().trim().min(1).max(40), lon: z.number().min(0).lt(360) }).loose()).max(30).optional(),
+    notes: z.string().max(8000).optional(),
+    synastry: z.string().max(8000).optional()
+  })
+  .loose();
+
 const registry: Record<string, z.ZodType> = {
   task: taskSchema,
   note: noteSchema,
@@ -761,6 +804,9 @@ const registry: Record<string, z.ZodType> = {
   limit: limitSchema,
   goal: goalSchema,
   debt: debtSchema,
+  reading: readingSchema,
+  dream: dreamSchema,
+  chart: chartSchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema

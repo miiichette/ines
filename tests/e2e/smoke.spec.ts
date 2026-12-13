@@ -3410,6 +3410,11 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
+  for (const hash of ['stars', 'stars/add', 'stars/dreams', 'stars/dreams/add', 'stars/charts', 'stars/charts/add']) {
+    await page.goto(`/#${hash}`);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
+  }
   for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add', 'study/money', 'study/money/add', 'study/money/ahead', 'study/money/bills', 'study/money/bills/add', 'study/money/goals', 'study/money/goals/add', 'study/money/goals/add/debt']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
@@ -5987,3 +5992,348 @@ for (const w of [390, 820, 1440]) {
     expect(await overflowX(page), 'an open goal').toBeLessThanOrEqual(0);
   });
 }
+
+// ---- the Celestial Room (0.12.0): readings from her own cards, dreams, and charts worked out in the browser ----
+async function addChart(page: Page, f: { name: string; born: string; time?: string; place?: string; coords?: string; mine?: boolean }) {
+  await page.goto('/#stars/charts/add');
+  const dlg = page.getByRole('dialog', { name: 'Add a chart' });
+  await dlg.getByLabel('Name', { exact: true }).fill(f.name);
+  await dlg.getByLabel('Born on').fill(f.born);
+  if (f.time !== undefined) await dlg.getByLabel('Birth time').fill(f.time);
+  if (f.place) await dlg.getByLabel('Birthplace').fill(f.place);
+  if (f.coords) await dlg.getByLabel('Latitude and longitude').fill(f.coords);
+  const mine = dlg.getByLabel('My own chart');
+  if (f.mine !== undefined && (await mine.isChecked()) !== f.mine) await mine.setChecked(f.mine);
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText(/Worked out for/)).toBeVisible();
+}
+const row = (page: Page, name: string) => page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: new RegExp(`^\\s*(\\S\\s)?${name}`) }) });
+
+test('stars: log a reading from your own cards, read it, edit it, and it survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#stars');
+  await expect(page.getByRole('link', { name: 'Readings', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText('No readings yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a reading' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a reading' });
+  await dlg.getByLabel('Question').fill('What should I let go of?');
+  await dlg.getByLabel(/^Cards, in order/).fill('the tower, Three of Cups (reversed), Le Bateleur');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  // the edit page opens at once, with the cards in order and names she typed kept
+  await expect(page).toHaveURL(/#stars\/reading\/[^/]+\/edit$/);
+  await expect(page.getByLabel('Card 1', { exact: true })).toHaveValue('The Tower');
+  await expect(page.getByLabel('Card 2', { exact: true })).toHaveValue('Three of Cups');
+  await expect(page.getByLabel('Card 3', { exact: true })).toHaveValue('Le Bateleur');
+  await expect(page.getByLabel('Card 2', { exact: true }).locator('xpath=ancestor::li[1]').getByLabel('Reversed')).toBeChecked();
+  await page.getByLabel('Position of card 1', { exact: true }).fill('Past');
+  await page.getByLabel('Position of card 1', { exact: true }).blur();
+  await page.getByRole('button', { name: 'Move Le Bateleur up' }).click();
+  await expect(page.getByLabel('Card 2', { exact: true })).toHaveValue('Le Bateleur');
+  await page.getByLabel('Add cards').fill('The Star');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByLabel('Card 4', { exact: true })).toHaveValue('The Star');
+  await page.getByLabel('Spread').fill('Four cards');
+  await page.getByLabel('Deck').fill('My own deck');
+  await page.getByLabel('Reading', { exact: true }).fill('The first card felt like the move.');
+  await page.getByLabel('Afterwards').fill('Two weeks later I did let go.');
+  await page.getByRole('button', { name: 'Done' }).click();
+  // reading mode shows everything and no boxes
+  await expect(page.getByRole('heading', { level: 1, name: 'What should I let go of?' })).toBeVisible();
+  const cards = page.getByRole('list', { name: 'Cards' });
+  await expect(cards.getByRole('listitem')).toHaveCount(4);
+  await expect(cards.getByRole('listitem').nth(0)).toContainText('The Tower');
+  await expect(cards.getByRole('listitem').nth(0)).toContainText('Past');
+  await expect(cards.getByRole('listitem').nth(2)).toContainText('Three of Cups');
+  await expect(cards.getByRole('listitem').nth(2)).toContainText('reversed');
+  await expect(page.getByText('The first card felt like the move.')).toBeVisible();
+  await expect(page.getByText('Two weeks later I did let go.')).toBeVisible();
+  await expect(page.getByText('Four cards · My own deck')).toBeVisible();
+  await expect(page.locator('main textarea')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Two weeks later I did let go.')).toBeVisible();
+  const b = await readBackup(page);
+  const r = b.records.find((x) => x.type === 'reading')!;
+  expect(r.data).toMatchObject({ question: 'What should I let go of?', spread: 'Four cards', deck: 'My own deck', text: 'The first card felt like the move.', after: 'Two weeks later I did let go.' });
+  expect(r.data.cards).toEqual([{ name: 'The Tower', pos: 'Past' }, { name: 'Le Bateleur' }, { name: 'Three of Cups', reversed: true }, { name: 'The Star' }]);
+  expect(b.records.filter((x) => x.type === 'reading')).toHaveLength(1);
+});
+
+test('stars: a reading needs a question or cards, and delete goes to the bin and can be undone', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#stars/add');
+  const dlg = page.getByRole('dialog', { name: 'Add a reading' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('Write a question or the cards first.');
+  await dlg.getByLabel(/^Cards, in order/).fill('The Star');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#stars\/reading\/[^/]+\/edit$/);
+  await page.getByRole('button', { name: 'Delete this reading' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  await expect(page).toHaveURL(/#stars$/);
+  await expect(page.getByText('No readings yet.')).toBeVisible();
+  // Undo brings it back
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('link', { name: /The Star/ })).toBeVisible();
+  // delete again and check the record is in the bin, not gone
+  await page.getByRole('link', { name: /The Star/ }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Delete this reading' }).click();
+  await page.getByRole('button', { name: 'Yes, move it' }).click();
+  const b = await readBackup(page);
+  const rd = b.records.find((x) => x.type === 'reading')!;
+  expect(delAt(b, rd.id)).not.toBeNull();
+  expect(b.records.filter((x) => x.type === 'reading')).toHaveLength(1);
+});
+
+test('stars: dreams are written, tagged, and the tags that come back are counted and filter the list', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#stars/dreams');
+  await expect(page.getByText('No dreams yet.')).toBeVisible();
+  for (const [text, tags] of [['The water kept rising in my old flat.', 'Water, house'], ['A long corridor and the lights went out.', 'house'], ['Flying very low over the sea.', 'water, flying']] as const) {
+    await page.getByRole('button', { name: 'Add a dream' }).click();
+    const dlg = page.getByRole('dialog', { name: 'Add a dream' });
+    await dlg.getByLabel('What you remember').fill(text);
+    await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/#stars\/dream\/[^/]+\/edit$/);
+    await page.getByLabel('Tags, separated by commas').fill(tags);
+    await page.getByLabel('Tags, separated by commas').blur();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('list', { name: 'Tags' })).toBeVisible();
+    await page.goto('/#stars/dreams');
+  }
+  const again = page.getByRole('group', { name: 'Tags that came back' });
+  await expect(again.getByRole('button')).toHaveCount(2);
+  await expect(again.getByRole('button', { name: /^house 2$/ })).toBeVisible();
+  await expect(again.getByRole('button', { name: /^water 2$/ })).toBeVisible();
+  await expect(again.getByRole('button', { name: /flying/ })).toHaveCount(0); // used once: not counted
+  await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(3);
+  await again.getByRole('button', { name: /^water/ }).click();
+  await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(2);
+  await again.getByRole('button', { name: /^water/ }).click();
+  await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(3);
+  const b = await readBackup(page);
+  const ds = b.records.filter((x) => x.type === 'dream');
+  expect(ds).toHaveLength(3);
+  expect(ds.map((x) => x.data.tags).sort()).toEqual([['house'], ['water', 'flying'], ['water', 'house']].sort());
+  // the title is optional in the data: a dream without one shows its first words
+  expect(ds.every((x) => !x.data.title)).toBe(true);
+});
+
+test('stars: a chart is worked out in the browser and matches an independent calculation', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'Test chart', born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522', mine: true });
+  await expect(page.getByText('Worked out for 15/06/1990 12:30 UTC (Europe/Paris, UTC+2).')).toBeVisible();
+  // these degrees are the same as an independent library (PyEphem) gives for 1990-06-15 12:30 UTC
+  await expect(row(page, 'Sun')).toContainText('Gemini');
+  await expect(row(page, 'Sun')).toContainText('24°09′');
+  await expect(row(page, 'Moon')).toContainText('Pisces');
+  await expect(row(page, 'Moon')).toContainText('15°38′');
+  await expect(row(page, 'Mercury')).toContainText('5°44′');
+  await expect(row(page, 'Venus')).toContainText('Taurus');
+  await expect(row(page, 'Mars')).toContainText('Aries');
+  await expect(row(page, 'Saturn')).toContainText('24°02′');
+  await expect(row(page, 'Saturn')).toContainText('R'); // retrograde
+  await expect(row(page, 'Sun')).not.toContainText(/\bR\b/);
+  await expect(row(page, 'Ascendant')).toContainText('Libra');
+  await expect(row(page, 'Midheaven')).toContainText('Cancer');
+  await expect(page.getByRole('columnheader', { name: 'House' })).toBeVisible();
+  await expect(row(page, 'Sun')).toContainText(/\b9\b/);
+  await expect(page.getByRole('img', { name: /Chart wheel for Test chart/ })).toBeVisible();
+  await expect(page.getByText('Mine', { exact: true })).toBeVisible();
+  await page.getByText(/^Aspects/).click();
+  await expect(page.getByRole('listitem').filter({ hasText: /conjunction|trine|square|sextile|opposition/ }).first()).toBeVisible();
+  // the list page shows a short line for it
+  await page.goto('/#stars/charts');
+  await expect(page.getByRole('link', { name: /Test chart/ })).toContainText('Sun Gemini · Moon Pisces · Ascendant Libra');
+  // what is saved is only what she typed: the planets are never stored
+  const b = await readBackup(page);
+  const c = b.records.find((x) => x.type === 'chart')!;
+  expect(Object.keys(c.data).sort()).toEqual(['born', 'lat', 'lon', 'mine', 'name', 'person', 'place', 'time', 'tz']);
+  expect(c.data).toMatchObject({ born: '1990-06-15', time: '14:30', tz: 'Europe/Paris', lat: 48.8566, lon: 2.3522, mine: true, person: null });
+});
+
+test('stars: with no birth time there is no Ascendant, no houses, and a line that says so', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'No time', born: '1988-11-02', time: '', mine: false });
+  await expect(page.getByText(/The birth time is not known, so this is worked out for noon/)).toBeVisible();
+  await expect(row(page, 'Sun')).toContainText('Scorpio');
+  await expect(page.getByRole('rowheader', { name: /Ascendant/ })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'House' })).toHaveCount(0);
+  // a known time but no place: planets only, and one line says what to add
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Birth time').fill('9h15');
+  await page.getByLabel('Birth time').blur();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText(/Add the birthplace’s latitude and longitude for the Ascendant and the houses/)).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: /Ascendant/ })).toHaveCount(0);
+});
+
+test('stars: editing a chart checks what she typed, and a point typed by hand replaces the calculated one', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'Edit me', born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522' });
+  await page.getByRole('button', { name: 'Edit' }).click();
+  // a wrong place is refused and nothing changes
+  await page.getByLabel('Latitude and longitude').fill('Paris');
+  await page.getByLabel('Latitude and longitude').blur();
+  await expect(page.getByRole('alert')).toContainText('Write the place like 48.8566, 2.3522');
+  await page.getByLabel('Latitude and longitude').fill('48,8566 ; 2,3522');
+  await page.getByLabel('Birth time').fill('25:00');
+  await page.getByLabel('Birth time').blur();
+  await expect(page.getByRole('alert')).toContainText('Write the time like 14:30');
+  await page.getByLabel('Birth time').fill('14:30');
+  await page.getByLabel('Birth time').blur();
+  // a point typed by hand: Chiron added, and the Moon replaced
+  const hand = page.getByRole('region', { name: 'Points by hand' }).or(page.locator('section').filter({ has: page.getByRole('heading', { name: 'Points by hand' }) }));
+  await hand.getByLabel('Point').fill('Chiron');
+  await hand.getByLabel('Sign').selectOption({ label: 'Scorpio' });
+  await hand.getByLabel('Degree').fill('4');
+  await hand.getByLabel('Minutes').fill('30');
+  await hand.getByRole('button', { name: 'Add', exact: true }).click();
+  await hand.getByLabel('Point').fill('moon');
+  await hand.getByLabel('Sign').selectOption({ label: 'Leo' });
+  await hand.getByLabel('Degree').fill('10');
+  await hand.getByRole('button', { name: 'Add', exact: true }).click();
+  await hand.getByLabel('Point').fill('Moon too far');
+  await hand.getByLabel('Degree').fill('45');
+  await hand.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(hand.getByRole('alert')).toContainText('The degree is a whole number from 0 to 29.');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(row(page, 'Chiron')).toContainText('Scorpio');
+  await expect(row(page, 'Chiron')).toContainText('4°30′');
+  await expect(row(page, 'Chiron')).toContainText('by hand');
+  await expect(row(page, 'Moon')).toContainText('Leo');
+  await expect(row(page, 'Moon')).toContainText('10°00′');
+  await expect(row(page, 'Moon')).toContainText('by hand');
+  await expect(page.getByRole('rowheader', { name: /^\s*(\S\s)?Moon/ })).toHaveCount(1); // replaced, not added twice
+  const b = await readBackup(page);
+  const c = b.records.find((x) => x.type === 'chart')!;
+  expect(c.data.time).toBe('14:30');
+  expect(c.data.manual).toEqual([{ body: 'Chiron', lon: 214.5 }, { body: 'moon', lon: 130 }]);
+});
+
+test('stars: a friend’s chart links to My People and is compared with my own', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [{ id: 'pf', type: 'person', data: { name: 'Alex Moreau' } }]);
+  await addChart(page, { name: 'Mine', born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522', mine: true });
+  await page.goto('/#stars/charts/add');
+  const dlg = page.getByRole('dialog', { name: 'Add a chart' });
+  await dlg.getByLabel('Friend').selectOption({ label: 'Alex Moreau' });
+  await expect(dlg.getByLabel('Name', { exact: true })).toHaveValue('Alex Moreau'); // the name comes with the friend
+  await dlg.getByLabel('Born on').fill('1988-11-02');
+  await dlg.getByLabel('Birth time').fill('21:10');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText(/Worked out for/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Alex Moreau in My People' })).toHaveAttribute('href', /#people\/pf$/);
+  const between = page.locator('details').filter({ hasText: /^Between your chart and Alex’s/ });
+  await expect(between).toBeVisible();
+  await between.locator('summary').click();
+  await expect(between.getByRole('listitem').first()).toContainText(/^Your .* Alex’s /);
+  // only one chart is mine
+  await page.goto('/#stars/charts');
+  await expect(page.getByText('Mine', { exact: true })).toHaveCount(1);
+  // making the friend's chart mine moves the mark
+  await page.getByRole('link', { name: /Alex Moreau/ }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('My own chart').check();
+  await expect(page.getByLabel('Friend')).toHaveValue('');
+  await page.getByRole('button', { name: 'Done' }).click();
+  const b = await readBackup(page);
+  expect(b.records.filter((x) => x.type === 'chart' && x.data.mine)).toHaveLength(1);
+  expect(b.records.find((x) => x.type === 'chart' && x.data.name === 'Mine')!.data.mine).toBe(false);
+});
+
+test('stars: a clock time that did not exist is refused, and one that happened twice says so', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    { id: 'g1', type: 'chart', data: { name: 'Skipped hour', born: '2000-03-26', time: '02:30', tz: 'Europe/Paris' } },
+    { id: 'g2', type: 'chart', data: { name: 'Twice', born: '2000-10-29', time: '02:30', tz: 'Europe/Paris' } }
+  ]);
+  await page.goto('/#stars/chart/g1');
+  await expect(page.getByRole('alert')).toContainText('That clock time did not exist in this time zone on that day');
+  await page.goto('/#stars/chart/g2');
+  await expect(page.getByText('That clock time happened twice that night. The first one was used.')).toBeVisible();
+  await expect(page.getByText('Worked out for 29/10/2000 00:30 UTC (Europe/Paris, UTC+2).')).toBeVisible();
+});
+
+test('stars: search finds a reading’s question, a dream’s title and a chart’s name, never the words written inside', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    { id: 'sr', type: 'reading', data: { date: parisToday(), question: 'Quokka question', cards: [{ name: 'The Star' }], text: 'secretwordinreading', after: 'secretwordafter' } },
+    { id: 'sd', type: 'dream', data: { date: parisToday(), title: 'Wombat dream', text: 'secretwordindream' } },
+    { id: 'sc', type: 'chart', data: { name: 'Numbat chart', born: '1990-06-15', time: '14:30', tz: 'Europe/Paris', notes: 'secretwordinchart' } }
+  ]);
+  await page.goto('/#today');
+  for (const [q, hint] of [['quokka', 'Reading'], ['wombat', 'Dream'], ['numbat', 'Chart']] as const) {
+    const list = await palette(page, q);
+    await expect(list.getByRole('option').first()).toContainText(hint);
+    await page.keyboard.press('Escape');
+    await page.clock.fastForward(1000);
+  }
+  const star = await palette(page, 'the star'); // the cards of a reading are searchable too
+  await expect(star.getByRole('option').first()).toContainText('Reading');
+  await page.keyboard.press('Escape');
+  await page.clock.fastForward(1000);
+  for (const q of ['secretwordinreading', 'secretwordafter', 'secretwordindream', 'secretwordinchart']) {
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox').fill(q);
+    await expect(page.getByRole('option').filter({ hasText: /Reading|Dream|Chart/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.clock.fastForward(1000);
+  }
+});
+
+test('stars: the menu has the room, Today has its door, and the commands work', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Stars' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Stars' }).click();
+  await expect(page).toHaveURL(/#stars$/);
+  await page.goto('/#today');
+  await page.getByRole('button', { name: /Celestial Room/ }).click();
+  await expect(page.getByText(/A log for the readings you do with your own cards/)).toBeVisible();
+  await page.getByRole('link', { name: 'Open the Celestial Room' }).click();
+  await expect(page).toHaveURL(/#stars$/);
+  for (const [cmd, dlgName] of [['add a reading', 'Add a reading'], ['add a dream', 'Add a dream'], ['add a chart', 'Add a chart']] as const) {
+    const list = await palette(page, `Celestial Room: ${cmd}`);
+    await list.getByRole('option').first().click();
+    await expect(page.getByRole('dialog', { name: dlgName })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.clock.fastForward(1000);
+  }
+});
+
+test('stars: no sideways scrolling and nothing cut off in the menu, with very long names, at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const long = 'Averyveryverylongunbrokenwordtoseehowthingswrap'.repeat(3);
+  await seed(page, [
+    { id: 'lp', type: 'person', data: { name: long.slice(0, 120) } },
+    { id: 'lr', type: 'reading', data: { date: parisToday(), question: long, spread: long.slice(0, 80), deck: long.slice(0, 80), cards: [{ name: long.slice(0, 80), pos: long.slice(0, 80), reversed: true }, { name: 'The Star' }], text: long.repeat(3), after: long } },
+    { id: 'ld', type: 'dream', data: { date: parisToday(), title: long.slice(0, 120), text: long.repeat(4), tags: [long.slice(0, 40), 'water'] } },
+    { id: 'ld2', type: 'dream', data: { date: parisToday(), text: 'x', tags: ['water'] } },
+    { id: 'lc', type: 'chart', data: { name: long.slice(0, 120), person: 'lp', born: '1990-06-15', time: '14:30', tz: 'Europe/Paris', place: long.slice(0, 120), lat: 48.8, lon: 2.3, notes: long.repeat(3), synastry: long, manual: [{ body: long.slice(0, 40), lon: 100 }], mine: true } },
+    { id: 'lc2', type: 'chart', data: { name: 'Other', born: '1975-07-01', time: null, tz: 'Europe/Paris' } }
+  ]);
+  const pages = ['stars', 'stars/add', 'stars/reading/lr', 'stars/reading/lr/edit', 'stars/dreams', 'stars/dreams/add', 'stars/dream/ld', 'stars/dream/ld/edit', 'stars/charts', 'stars/charts/add', 'stars/chart/lc', 'stars/chart/lc/edit', 'stars/chart/lc2'];
+  for (const [w, h] of [[360, 780], [390, 844], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of pages) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      await page.waitForTimeout(150);
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+    // every label in the menu fits inside its own box: nothing is clipped
+    const clipped = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(clipped, `menu at ${w}px`).toEqual([]);
+  }
+});

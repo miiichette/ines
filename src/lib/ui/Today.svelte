@@ -346,6 +346,7 @@
           {#if cur.id === 'kitchen'}<p><a class="btn primary go" href="#kitchen">Open the Kitchen</a></p>{/if}
           {#if cur.id === 'dressing'}<p><a class="btn primary go" href="#dressing">Open the Dressing Room</a></p>{/if}
           {#if cur.id === 'home'}<p><a class="btn primary go" href="#home">Open Home</a></p>{/if}
+          {#if cur.id === 'stars'}<p><a class="btn primary go" href="#stars">Open the Celestial Room</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}
