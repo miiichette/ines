@@ -27,7 +27,7 @@ Health tracking was deliberately removed from the plan.
 | **The Private Garden, part 1: 0.5.0** (released) | A page for each day (saves as you type, optional mood and prompt), good things, intentions with "Make it a task", optional strip on Today, "A year ago today" (off). Journal pages stay out of search unless you allow it. Not end-to-end encrypted | Nothing new |
 | **The Private Garden, part 2: 0.5.1** (released) | Seeds: things you want to grow in your life, with a stage (Seed, Sprouting, In bloom, Resting) you move yourself, and "Plant a first step" that creates a linked task. Ticking a step never moves a seed | Nothing new |
 | **The Private Garden, part 3: 0.5.2** (released) | Letters to your future self (sealed until a date you choose; this is not encryption), with drafts saved as you type, and an optional "closing the day" evening step that only writes what you tick and never moves or deletes a task. Tomorrow’s first thing becomes tomorrow’s intention | Nothing new |
-| **The Private Garden, part 4: 0.5.3** | Looking back: a month page of your own words (good things, passed intentions, seeds that moved). Numbers off by default, never a score | Nothing new |
+| **The Private Garden, part 4: 0.5.3** (released) | Looking back: a month page of your own words (good things, passed intentions, seeds that moved). Numbers off by default, never a score | Nothing new |
 | **0.6 onward** | Friends, Library, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions

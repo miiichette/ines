@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isMonth, lookBack, monthName, monthOf, shiftMonth, type BackData } from '../src/lib/core/garden';
 import { DEFAULT_GARDEN_PREFS, currentIntentions, earlierIntentions, isCurrent, pageOfDay, pageSearchable, pastIntentions, periodKey, sameDayEarlier, seasonOf, snippet, weekStart } from '../src/lib/core/garden';
 import { validate, ValidationError } from '../src/lib/core/schemas';
 
@@ -254,5 +255,92 @@ describe('closing the day', () => {
     expect(pastI(list, '2026-12-13').map((i) => i.id)).toEqual(['old']);
     // and on the next day it is simply current
     expect(waitingIntentions(list, '2026-12-14')).toEqual([]);
+  });
+});
+
+
+describe('looking back', () => {
+  const G = (id: string, day: string, text = id) => ({ id, created_at: `${day}T10:00:00Z`, data: { day, text } });
+  const I = (id: string, from: string, span: 'day' | 'week' | 'season' = 'day') => ({ id, created_at: `${from}T08:00:00Z`, data: { text: id, span, from } });
+  const S = (id: string, moved?: string, stage = 'growing') => ({ id, created_at: '2026-01-01T00:00:00Z', data: { title: id, stage, moved } });
+  const P = (day: string, text: string, starred?: boolean, mood?: string | null) => ({ id: `p-${day}`, created_at: `${day}T20:00:00Z`, data: { day, text, starred, mood } });
+  const none: BackData = { goods: [], intentions: [], seeds: [], pages: [] };
+
+  it('knows a month string and moves between months across years', () => {
+    expect(isMonth('2026-11')).toBe(true);
+    for (const bad of ['2026-13', '2026-00', '2026-1', '26-11', '2026-11-01', '', 'x']) expect(isMonth(bad)).toBe(false);
+    expect(monthOf('2026-11-30')).toBe('2026-11');
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2026-03', -14)).toBe('2025-01');
+    expect(shiftMonth('2026-03', 0)).toBe('2026-03');
+    expect(monthName('2026-11')).toBe('November 2026');
+  });
+
+  it('is empty for a month with nothing in it', () => {
+    const b = lookBack('2026-11', '2026-12-13', none);
+    expect(b.empty).toBe(true);
+    expect(b.line).toBeNull();
+    expect(b.numbers).toEqual({ pages: 0, goods: 0, seeds: 0 });
+  });
+
+  it('keeps only that month, oldest good thing first', () => {
+    const b = lookBack('2026-11', '2026-12-13', { ...none, goods: [G('late', '2026-11-20'), G('dec', '2026-12-01'), G('early', '2026-11-02'), G('oct', '2026-10-31')] });
+    expect(b.goods.map((g) => g.id)).toEqual(['early', 'late']);
+    expect(b.empty).toBe(false);
+  });
+
+  it('lists intentions that passed, not the ones still current or still to come', () => {
+    const d = { ...none, intentions: [I('passed', '2026-11-03'), I('autumn', '2026-11-05', 'season'), I('winter', '2026-12-02', 'season'), I('later', '2026-12-20'), I('oct', '2026-10-05')] };
+    // on 13 December an autumn season intention (set in November) has passed, and the day one too
+    expect(lookBack('2026-11', '2026-12-13', d).intentions.map((i) => i.id)).toEqual(['passed', 'autumn']);
+    // a winter season set on 2 December is still current, and one starting on the 20th has not begun
+    expect(lookBack('2026-12', '2026-12-13', d).intentions).toEqual([]);
+    // a month later, the winter one is still current and the 20 December day one has passed
+    expect(lookBack('2026-12', '2027-01-05', d).intentions.map((i) => i.id)).toEqual(['later']);
+  });
+
+  it('lists seeds by the month they last moved, and never one that did not move', () => {
+    const d = { ...none, seeds: [S('moved', '2026-11-09'), S('never'), S('other', '2026-10-09')] };
+    const b = lookBack('2026-11', '2026-12-13', d);
+    expect(b.seeds.map((s) => s.id)).toEqual(['moved']);
+    expect(b.numbers.seeds).toBe(1);
+  });
+
+  it('only a starred page can lend a line, and it lends the first non-empty line of one page', () => {
+    const pages = [P('2026-11-02', 'private words that must never show'), P('2026-11-05', '\n\n  A starred first line  \nSecond line stays home', true)];
+    const b = lookBack('2026-11', '2026-12-13', { ...none, pages });
+    expect(b.line).toEqual({ day: '2026-11-05', text: 'A starred first line' });
+    const all = JSON.stringify(b);
+    expect(all).not.toContain('private words');
+    expect(all).not.toContain('Second line');
+  });
+
+  it('with no starred page there is no line, whatever else was written', () => {
+    const b = lookBack('2026-11', '2026-12-13', { ...none, pages: [P('2026-11-02', 'plain words'), P('2026-11-03', 'also plain', false)] });
+    expect(b.line).toBeNull();
+    expect(JSON.stringify(b)).not.toContain('plain words');
+    expect(b.numbers.pages).toBe(2);
+    expect(b.empty).toBe(true);
+  });
+
+  it('a starred page that is empty lends nothing, and a mood-only page counts as written', () => {
+    const b = lookBack('2026-11', '2026-12-13', { ...none, pages: [P('2026-11-02', '   ', true), P('2026-11-04', '', undefined, 'good')] });
+    expect(b.line).toBeNull();
+    expect(b.numbers.pages).toBe(1);
+  });
+
+  it('chooses the same starred page every time, and a starred page of another month never leaks in', () => {
+    const pages = ['02', '09', '16', '23'].map((d) => P(`2026-11-${d}`, `line ${d}`, true)).concat([P('2026-10-30', 'october line', true)]);
+    const a = lookBack('2026-11', '2026-12-13', { ...none, pages });
+    const b = lookBack('2026-11', '2026-12-13', { ...none, pages: [...pages].reverse() });
+    expect(a.line).toEqual(b.line);
+    expect(a.line?.text).toMatch(/^line /);
+    expect(lookBack('2026-10', '2026-12-13', { ...none, pages }).line?.text).toBe('october line');
+  });
+
+  it('cuts a very long first line', () => {
+    const b = lookBack('2026-11', '2026-12-13', { ...none, pages: [P('2026-11-02', 'x'.repeat(900), true)] });
+    expect(b.line!.text.length).toBeLessThanOrEqual(221);
   });
 });

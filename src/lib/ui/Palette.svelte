@@ -22,6 +22,7 @@
       { id: 'c-study', label: 'Go to the Study', hint: 'Page', run: go('study') },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
       { id: 'c-letters', label: 'Garden: letters', hint: 'Garden', run: () => { location.hash = 'garden/letters'; } },
+      { id: 'c-back', label: 'Garden: looking back', hint: 'Garden', run: () => { location.hash = 'garden/back'; } },
       { id: 'c-close', label: 'Garden: close the day', hint: 'Garden', run: () => { location.hash = 'garden/close'; } },
       { id: 'c-seeds', label: 'Garden: seeds', hint: 'Garden', run: () => { location.hash = 'garden/seeds'; } },
       { id: 'c-page', label: 'Garden: write today’s page', hint: 'Garden', run: () => { location.hash = 'garden/page'; } },

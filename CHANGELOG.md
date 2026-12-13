@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.3
+
+**The Private Garden, part 4: looking back.** A month page made only of your own words. Nothing is scored, counted against another month or sent anywhere.
+
+- **A month page.** It opens on the month that just ended, or on this month when that one was quiet. It puts side by side the good things you noticed, the intentions that have passed and the seeds that moved that month, with a small link to the previous and next month. A month in the future is never shown.
+- **A line from a page you starred.** Each journal page has a new switch, "Star this page: one line of it may appear in Looking back". It is off for every page. Only a starred page can lend anything, and only its first non-empty line (cut at about 220 characters). Pages you did not star never appear on the month page, even if you allowed them in search. The same month always shows the same line.
+- **Numbers are off by default.** "Show a few numbers" adds one plain sentence (pages written, good things, seeds moved). It is never a score and never compared with another month.
+- **A quiet landing bed.** The Garden landing has a "Looking back" bed that says "A month page is ready" when last month has something in it, and "Quiet" when it does not. It never counts as something you are behind on.
+- **A kind empty month.** "Nothing from this month yet, and that is fine."
+- **Two questions, if you want them.** "What do you want to carry into the next month? What would you like to leave in this one?" with a button to today's page. Nothing is written for you.
+- **Search.** "Garden: looking back" is in the command palette. The month page adds no new records, so nothing new is searchable.
+- **Your data.** One optional field was added to journal pages (starred). Old pages are untouched and count as not starred.
+- **Not built:** a year-in-review. ("A year ago today" from 0.5.0 is unchanged: it still only appears on today's page, when you turned it on.)
+
 ## 0.5.2
 
 **The Private Garden, part 3: letters to your future self, and closing the day.** Nothing is sent, scored or timed.

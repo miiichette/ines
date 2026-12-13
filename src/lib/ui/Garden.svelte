@@ -1,12 +1,13 @@
 <script lang="ts">
   import { app } from '../app.svelte';
-  import { currentIntentions, letterGroups, MOOD_LABEL, pageOfDay, type Mood, type Span } from '../core/garden';
+  import { currentIntentions, letterGroups, lookBack, monthOf, shiftMonth, MOOD_LABEL, pageOfDay, type BackData, type Mood, type Span } from '../core/garden';
   import { dayLong } from '../core/planner';
   import GardenPage from './GardenPage.svelte';
   import GardenGood from './GardenGood.svelte';
   import GardenSeeds from './GardenSeeds.svelte';
   import GardenLetters from './GardenLetters.svelte';
   import GardenClose from './GardenClose.svelte';
+  import GardenBack from './GardenBack.svelte';
 
   let { sub = '' }: { sub?: string } = $props();
   const parts = $derived(sub.split('/'));
@@ -17,6 +18,12 @@
   const pages = $derived.by(() => { app.tick; return app.store.list('journal') as Rec[]; });
   const goods = $derived.by(() => { app.tick; return app.store.list('goodthing') as Rec[]; });
   const intentions = $derived.by(() => { app.tick; return app.store.list('intention') as Rec[]; });
+  // a month page is "ready" when the month that just ended has something in it
+  const backReady = $derived.by(() => {
+    app.tick;
+    const d: BackData = { goods: app.store.list('goodthing') as any, intentions: app.store.list('intention') as any, seeds: app.store.list('seed') as any, pages: app.store.list('journal') as any };
+    return !lookBack(shiftMonth(monthOf(app.todayIso), -1), app.todayIso, d).empty;
+  });
   const letterInfo = $derived.by(() => { app.tick; const g = letterGroups(app.store.list('letter') as any, app.todayIso); return { ready: g.ready.length, sealed: g.sealed.length }; });
   const closedToday = $derived.by(() => { app.tick; return (app.store.list('closing') as Rec[]).some((c) => c.data.day === app.todayIso); });
   const seedCount = $derived.by(() => { app.tick; return (app.store.list('seed') as Rec[]).filter((s) => s.data.stage !== 'resting').length; });
@@ -47,6 +54,8 @@
   <GardenLetters />
 {:else if view === 'close'}
   <GardenClose />
+{:else if view === 'back'}
+  <GardenBack month={parts[1] ?? ''} />
 {:else}
   <header class="head">
     <p class="eyebrow">Garden</p>
@@ -85,8 +94,12 @@
       <span class="st">{closedToday ? 'Closed for today' : 'Optional · any evening'}</span>
       <span class="muted small">Three small things at the end of a day. Take one, all or none.</span>
     </a>
+    <a class="bed" href="#garden/back">
+      <h2>Looking back</h2>
+      <span class="st">{backReady ? 'A month page is ready' : 'Quiet'}</span>
+      <span class="muted small">Your own words from a month, side by side. No scores.</span>
+    </a>
   </div>
-  <p class="muted small coming">Coming next: a page for looking back.</p>
 
   <details class="card list" data-testid="earlier-pages">
     <summary>{earlier.length ? `Earlier pages (${earlier.length})` : 'Earlier pages'}</summary>
@@ -135,7 +148,6 @@
   .bed h2 { font-size: 1.6rem; margin: 0; }
   .st { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
   .bed.lit .st { color: var(--link); }
-  .coming { margin: 0.4rem 0 1.2rem; }
   .list { margin: 1rem 0; }
   .list.card { padding-top: 0.3rem; padding-bottom: 0.3rem; }
   .list summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }

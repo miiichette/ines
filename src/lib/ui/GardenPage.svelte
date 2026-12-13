@@ -20,6 +20,7 @@
   let draft = $state('');
   let mood = $state<Mood | null>(null);
   let hide = $state(true);
+  let star = $state(false);
   let created: string | null = null; // the page made on this screen, until the list catches up
   let touched = false;
   let saveState = $state<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -35,9 +36,9 @@
     untrack(() => {
       if (!loaded) {
         loaded = true;
-        draft = r?.data.text ?? ''; mood = r?.data.mood ?? null; hide = r?.data.hide_search ?? true;
+        draft = r?.data.text ?? ''; mood = r?.data.mood ?? null; hide = r?.data.hide_search ?? true; star = r?.data.starred ?? false;
         promptAt = [...day].reduce((a, c) => a + c.charCodeAt(0), 0) % PROMPTS.length;
-      } else if (r && !touched && draft === '' && r.data.text) { draft = r.data.text; mood = r.data.mood ?? null; hide = r.data.hide_search ?? true; }
+      } else if (r && !touched && draft === '' && r.data.text) { draft = r.data.text; mood = r.data.mood ?? null; hide = r.data.hide_search ?? true; star = r.data.starred ?? false; }
     });
   });
 
@@ -49,12 +50,12 @@
     try {
       if (!id) {
         if (text === '' && !mood) return; // nothing written, no page
-        created = app.store.create('journal', { day, text, mood, hide_search: hide }, { undoable: false }).id;
+        created = app.store.create('journal', { day, text, mood, hide_search: hide, starred: star }, { undoable: false }).id;
       } else {
         const cur = app.store.get(id);
         if (!cur || cur.deleted_at) return;
-        if (cur.data.text === text && (cur.data.mood ?? null) === mood && (cur.data.hide_search ?? true) === hide) { saveState = 'saved'; return; }
-        app.store.update(id, { text, mood, hide_search: hide }, null);
+        if (cur.data.text === text && (cur.data.mood ?? null) === mood && (cur.data.hide_search ?? true) === hide && (cur.data.starred ?? false) === star) { saveState = 'saved'; return; }
+        app.store.update(id, { text, mood, hide_search: hide, starred: star }, null);
       }
       saveState = 'saved'; err = null;
     } catch (e) {
@@ -106,6 +107,7 @@
     {#each MOODS as m}<button class="pill" aria-pressed={mood === m} onclick={() => setMood(m)}>{MOOD_LABEL[m]}</button>{/each}
   </div>
   <label class="sw"><input type="checkbox" bind:checked={hide} onchange={changed} /> Keep this page out of search</label>
+  <label class="sw"><input type="checkbox" bind:checked={star} onchange={changed} /> Star this page: one line of it may appear in Looking back</label>
 
   {#if yearAgo.length || yearAgoGood.length}
     <details class="card year">

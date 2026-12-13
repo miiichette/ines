@@ -2942,7 +2942,11 @@ test('garden: the door on Today opens it, the nav and palette reach it, and noth
     { id: 'sd2', type: 'seed', data: { title: 'A seed that rests', stage: 'resting' } },
     { id: 'lt1', type: 'letter', data: { title: long.slice(0, 190), body: long.repeat(20), written: shiftDay(t, -3), state: 'opened', opened_on: t } },
     { id: 'lt2', type: 'letter', data: { title: long.slice(0, 190), body: long, written: shiftDay(t, -3), state: 'sealed', open_on: shiftDay(t, 30) } },
-    { id: 'lt3', type: 'letter', data: { title: long.slice(0, 190), body: long, written: shiftDay(t, -3), state: 'sealed', open_on: t } }
+    { id: 'lt3', type: 'letter', data: { title: long.slice(0, 190), body: long, written: shiftDay(t, -3), state: 'sealed', open_on: t } },
+    { id: 'bg1', type: 'goodthing', data: { day: `${monthBefore(t.slice(0, 7))}-04`, text: long } },
+    { id: 'bi1', type: 'intention', data: { text: long, span: 'day', from: `${monthBefore(t.slice(0, 7))}-05` } },
+    { id: 'bs1', type: 'seed', data: { title: long.slice(0, 190), stage: 'sprouting', moved: `${monthBefore(t.slice(0, 7))}-06` } },
+    { id: 'bj1', type: 'journal', data: { day: `${monthBefore(t.slice(0, 7))}-07`, text: long.repeat(8), hide_search: true, starred: true } }
   ]);
   await page.goto('/#today');
   await page.getByRole('button', { name: /Private Garden/ }).click();
@@ -2955,7 +2959,7 @@ test('garden: the door on Today opens it, the nav and palette reach it, and noth
   await page.keyboard.press('Escape');
   for (const [w, h] of [[390, 844], [820, 1180], [1440, 900]] as const) {
     await page.setViewportSize({ width: w, height: h });
-    for (const hash of ['garden', 'garden/page', `garden/page/${shiftDay(t, -1)}`, 'garden/good', 'garden/seeds', 'garden/letters', 'garden/close']) {
+    for (const hash of ['garden', 'garden/page', `garden/page/${shiftDay(t, -1)}`, 'garden/good', 'garden/seeds', 'garden/letters', 'garden/close', 'garden/back', `garden/back/${t.slice(0, 7)}`]) {
       await page.goto(`/#${hash}`);
       await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Garden' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `overflow at ${w} on ${hash}`).toBeLessThanOrEqual(1);
@@ -3267,4 +3271,104 @@ test('closing the day: in the morning Today does not offer it', async ({ page })
   await page.getByRole('checkbox', { name: /link on Today from 18:00 to close the day/ }).check();
   await page.goto('/#today');
   await expect(page.getByTestId('garden-strip')).toHaveCount(0);
+});
+
+
+// ---- looking back (0.5.3) ----
+const monthBefore = (ym: string, n = 1) => { const [y, m] = ym.split('-').map(Number) as [number, number]; const d = new Date(Date.UTC(y, m - 1 - n, 1)); return d.toISOString().slice(0, 7); };
+const monthTitle = (ym: string) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T00:00:00Z`));
+
+test('looking back: the month that just ended is shown in her own words, only a starred page lends one line, and numbers stay off until she asks', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  const now = t.slice(0, 7);
+  const prev = monthBefore(now);
+  await seed(page, [
+    { id: 'g1', type: 'goodthing', data: { day: `${prev}-03`, text: 'The first snow of the year.' } },
+    { id: 'g2', type: 'goodthing', data: { day: `${prev}-12`, text: 'A long call with a friend.' } },
+    { id: 'g3', type: 'goodthing', data: { day: t, text: 'This month’s tea.' } },
+    { id: 'i1', type: 'intention', data: { text: 'Go gently with mornings', span: 'day', from: `${prev}-04` } },
+    { id: 's1', type: 'seed', data: { title: 'Learn to bake bread', stage: 'sprouting', moved: `${prev}-08` } },
+    { id: 's2', type: 'seed', data: { title: 'A seed that did not move', stage: 'seed' } },
+    { id: 'p1', type: 'journal', data: { day: `${prev}-02`, text: 'UNSTARRED PRIVATE WORDS', hide_search: false } },
+    { id: 'p2', type: 'journal', data: { day: `${prev}-10`, text: '\nA line I chose to keep.\nHIDDEN SECOND LINE', hide_search: true, starred: true } }
+  ]);
+  await page.goto('/#garden');
+  const bed = page.getByRole('link', { name: /Looking back/ });
+  await expect(bed.getByText('A month page is ready')).toBeVisible();
+  await bed.click();
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(prev) })).toBeVisible();
+  await expect(page.getByText('The first snow of the year.')).toBeVisible();
+  await expect(page.getByText('A long call with a friend.')).toBeVisible();
+  await expect(page.getByText('This month’s tea.')).toHaveCount(0);
+  await expect(page.getByText('Go gently with mornings')).toBeVisible();
+  await expect(page.getByTestId('back-seeds').getByText('Learn to bake bread')).toBeVisible();
+  await expect(page.getByText('A seed that did not move')).toHaveCount(0);
+  await expect(page.getByTestId('back-line')).toContainText('A line I chose to keep.');
+  // nothing she did not star ever shows, even a page she allowed into search
+  const body = await page.locator('main, body').first().innerText();
+  expect(body).not.toContain('UNSTARRED PRIVATE WORDS');
+  expect(body).not.toContain('HIDDEN SECOND LINE');
+  // numbers are off by default, and the choice is kept
+  await expect(page.getByTestId('back-numbers')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Show a few numbers' }).check();
+  await expect(page.getByTestId('back-numbers')).toContainText('2 pages written · 2 good things · 1 seed moved');
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Show a few numbers' })).toBeChecked();
+  // the other months: next goes to this month, which has its own tea and no "next"
+  await page.getByRole('link', { name: /→/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible();
+  await expect(page.getByText('This month’s tea.')).toBeVisible();
+  await expect(page.getByText('The first snow of the year.')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /→/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /←/ }).filter({ hasNotText: 'The Garden' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(prev) })).toBeVisible();
+});
+
+test('looking back: with nothing in the month it says so kindly, never shows a future month, and the palette reaches it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  const now = t.slice(0, 7);
+  await page.goto('/#garden');
+  await expect(page.getByRole('link', { name: /Looking back/ }).getByText('Quiet')).toBeVisible();
+  await page.goto('/#garden/back');
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible(); // last month is empty, so this one
+  await expect(page.getByTestId('back-empty')).toContainText('Nothing from this month yet, and that is fine.');
+  await expect(page.getByText(/Star a page and one line of it can appear here/)).toBeVisible();
+  // a month in the future, or nonsense, falls back instead of showing an empty future
+  await page.goto('/#garden/back/2999-01');
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible();
+  await page.goto('/#garden/back/not-a-month');
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible();
+  // an older month she chooses is shown as asked
+  const old = monthBefore(now, 5);
+  await page.goto(`/#garden/back/${old}`);
+  await expect(page.getByRole('heading', { level: 1, name: monthTitle(old) })).toBeVisible();
+  await page.goto('/#today');
+  const results = await palette(page, 'looking back');
+  await expect(results.getByRole('option', { name: /Garden: looking back/ })).toBeVisible();
+});
+
+test('looking back: starring a page is saved, and a page is never starred unless she ticks it', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const t = parisToday();
+  await page.goto('/#garden/page');
+  const star = page.getByRole('checkbox', { name: /Star this page/ });
+  await expect(star).not.toBeChecked();
+  await page.getByRole('textbox', { name: /Your page for/ }).fill('One quiet line to keep.');
+  await page.getByRole('textbox', { name: /Your page for/ }).blur();
+  await expect(page.getByText(/Saved/).first()).toBeVisible();
+  let b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'journal' && r.data.day === t)!.data.starred).toBeFalsy();
+  await page.goto('/#garden/page'); // reading the backup leaves this page
+  await page.getByRole('checkbox', { name: /Star this page/ }).check();
+  await page.getByRole('textbox', { name: /Your page for/ }).blur();
+  await expect(page.getByText(/Saved/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /Star this page/ })).toBeChecked();
+  b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'journal' && r.data.day === t)!.data.starred).toBe(true);
 });

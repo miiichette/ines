@@ -280,7 +280,9 @@ export const journalSchema = z
     day: isoDate,
     text: z.string().max(200000).default(''),
     mood: z.enum(['low', 'okay', 'good']).nullable().optional(),
-    hide_search: z.boolean().default(true)
+    hide_search: z.boolean().default(true),
+    /** Only a starred page can lend a line to Looking back. */
+    starred: z.boolean().optional()
   })
   .loose();
 /** One small good thing she noticed. */

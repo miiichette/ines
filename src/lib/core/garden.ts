@@ -194,8 +194,47 @@ export function appendClosing(existing: string, lines: string[]): string {
   return base ? `${base}\n\n${block}` : block;
 }
 
-export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean; todayLetter: boolean; closing: boolean }
-export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false, todayLetter: false, closing: false };
+// ---- looking back: one month of her own words, side by side ----
+export const isMonth = (s: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+export const monthOf = (iso: string) => iso.slice(0, 7);
+export function shiftMonth(ym: string, n: number): string {
+  const total = Number(ym.slice(0, 4)) * 12 + (Number(ym.slice(5, 7)) - 1) + n;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}
+const monthFmt = (o: Intl.DateTimeFormatOptions) => (ym: string) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(new Date(`${ym}-15T12:00:00Z`));
+export const monthName = monthFmt({ month: 'long', year: 'numeric' });
+export const monthWord = monthFmt({ month: 'long' });
+
+export interface BackData {
+  goods: readonly { id: string; created_at: string; data: { day: string; text: string } }[];
+  intentions: readonly (IntentionLike & { data: { text: string; span: Span; from: string } })[];
+  seeds: readonly { id: string; created_at: string; data: { title: string; stage?: string; moved?: string } }[];
+  pages: readonly { id: string; created_at: string; data: { day: string; text: string; mood?: string | null; starred?: boolean } }[];
+}
+
+/**
+ * What the month page shows. Only data she entered as a short line (good things, intentions, seed titles) is listed,
+ * and a journal page can contribute one line only if she starred it. Nothing is scored or compared with another month.
+ */
+export function lookBack(ym: string, today: string, d: BackData) {
+  const goods = d.goods.filter((g) => monthOf(g.data.day) === ym).sort((a, b) => (a.data.day < b.data.day ? -1 : a.data.day > b.data.day ? 1 : a.created_at < b.created_at ? -1 : 1));
+  const intentions = d.intentions
+    .filter((i) => monthOf(i.data.from) === ym && i.data.from <= today && !isCurrent(i, today))
+    .sort((a, b) => (a.data.from < b.data.from ? -1 : a.data.from > b.data.from ? 1 : 0));
+  const seeds = d.seeds.filter((s) => !!s.data.moved && monthOf(s.data.moved) === ym).sort((a, b) => ((a.data.moved ?? '') < (b.data.moved ?? '') ? -1 : 1));
+  const written = d.pages.filter((p) => monthOf(p.data.day) === ym && (p.data.text.trim() !== '' || !!p.data.mood));
+  const starred = written.filter((p) => p.data.starred === true && p.data.text.trim() !== '').sort((a, b) => (a.data.day < b.data.day ? -1 : 1));
+  let line: { day: string; text: string } | null = null;
+  if (starred.length) {
+    const pick = starred[[...ym].reduce((a, c) => a + c.charCodeAt(0), 0) % starred.length]!;
+    const first = pick.data.text.split('\n').map((x) => x.trim()).find((x) => x !== '') ?? '';
+    line = { day: pick.data.day, text: snippet(first, 220) };
+  }
+  return { goods, intentions, seeds, line, numbers: { pages: written.length, goods: goods.length, seeds: seeds.length }, empty: !goods.length && !intentions.length && !seeds.length && !line };
+}
+
+export interface GardenPrefs { search: boolean; todayIntention: boolean; todayGood: boolean; yearAgo: boolean; todayLetter: boolean; closing: boolean; backNumbers: boolean }
+export const DEFAULT_GARDEN_PREFS: GardenPrefs = { search: false, todayIntention: false, todayGood: false, yearAgo: false, todayLetter: false, closing: false, backNumbers: false };
 
 /** Whether a journal page may appear in search: only if she allowed everything, or took this page off the "keep out" switch. */
 export const pageSearchable = (hideSearch: boolean | undefined, prefs: GardenPrefs) => prefs.search || hideSearch === false;
