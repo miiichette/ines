@@ -2,6 +2,7 @@
   import { app, longDate, parisHour, addDays } from '../app.svelte';
   import { SLOTS, SLOT_LABEL, mealsOn, type Slot } from '../core/kitchen';
   import { routineNow, routinesFor, stepsDone, todayWeekday, type RoutineLike } from '../core/beauty';
+  import { choreEvery, choreState, choreText, choresDue } from '../core/home';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
   import { todayItems } from '../core/people';
@@ -49,6 +50,13 @@
     return routinesFor(rts, todayWeekday(app.todayIso), eff).shown
       .filter((r) => routineNow(r.data, hour))
       .map((r) => ({ id: r.id, name: r.data.name, done: stepsDone(r.id, app.todayIso, logs).length, total: r.data.steps?.length ?? 0 }));
+  });
+  /** Home: chores that are ready, at most three. Hidden in Recovery, and nothing here is ever moved or marked for her. */
+  const homeDue = $derived.by(() => {
+    app.tick;
+    if (eff === 'recovery') return { rows: [] as { id: string; title: string; text: string }[], more: 0 };
+    const all = choresDue(app.store.list('chore') as unknown as { id: string; data: { title: string; last?: string | null; every?: number; unit?: string } }[], app.todayIso);
+    return { rows: all.slice(0, 3).map((c) => ({ id: c.id, title: c.data.title, text: `${choreEvery(c.data)} · ${choreText(choreState(c.data, app.todayIso))}` })), more: Math.max(0, all.length - 3) };
   });
   /** The Garden's quiet strip: only what she switched on, and in Recovery only the intention. */
   const garden = $derived.by(() => {
@@ -275,6 +283,17 @@
           </ul>
         </div>
       {/if}
+      {#if homeDue.rows.length}
+        <div class="card studycard" aria-labelledby="home-today-h">
+          <div class="head"><h2 id="home-today-h">Home</h2><a href="#home/care" class="small">Open Home care</a></div>
+          <ul class="sdue">
+            {#each homeDue.rows as c (c.id)}
+              <li><a href="#home/care"><span class="stitle">{c.title}</span><span class="muted small">{c.text}</span></a></li>
+            {/each}
+          </ul>
+          {#if homeDue.more}<p class="muted small">and {homeDue.more} more</p>{/if}
+        </div>
+      {/if}
       {#if studyDue.length}
         <div class="card studycard" aria-labelledby="study-due-h">
           <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
@@ -309,6 +328,7 @@
           {#if cur.id === 'friends'}<p><a class="btn primary go" href="#people">Open My People</a></p>{/if}
           {#if cur.id === 'kitchen'}<p><a class="btn primary go" href="#kitchen">Open the Kitchen</a></p>{/if}
           {#if cur.id === 'dressing'}<p><a class="btn primary go" href="#dressing">Open the Dressing Room</a></p>{/if}
+          {#if cur.id === 'home'}<p><a class="btn primary go" href="#home">Open Home</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}
@@ -397,7 +417,7 @@
     .cols { flex-direction: column; flex-wrap: nowrap; gap: 1.4rem; align-items: stretch; }
     .side { order: 1; flex: none; width: 100%; scroll-margin-top: 0.5rem; }
     .cols > section:first-child { order: 2; flex: none; width: 100%; }
-    .house { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+    .house { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     .room { min-height: 0; padding: 1.3rem 0.2rem 0.6rem; border-radius: 999px 999px 14px 14px; gap: 0.3rem; }
     .room svg { width: 26px; height: 26px; }
     .rname { font-size: 1rem; }

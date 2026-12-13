@@ -3410,7 +3410,7 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
-  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add']) {
+  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
@@ -3479,6 +3479,7 @@ test('library: Add opens a window; adding keeps it open, shows the item at once,
   await expect(win).toBeHidden();
   await expect(page).toHaveURL(/#library$/);
   await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(win).toBeVisible(); // clicking outside before the window has opened does nothing, and the window then stays open
   await page.mouse.click(4, 4);
   await expect(win).toBeHidden();
   const rec = (await readBackup(page)).records.find((r) => r.type === 'media' && r.data.title === 'Sample Show')!;
@@ -4663,6 +4664,7 @@ test('kitchen: plan a meal in the week — never-made recipes come first, leftov
   await expect(todayCard(page)).toContainText('Leftovers');
   // something that is not a recipe
   await todayCard(page).getByRole('button', { name: /^Add lunch/ }).click();
+  await expect(page.getByLabel('Search the recipes')).toBeFocused(); // the picker moves focus here a moment after it opens; typing before that can be lost
   await page.getByLabel('Something else').fill('Takeaway sushi');
   await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(todayCard(page)).toContainText('Takeaway sushi');
@@ -5293,4 +5295,359 @@ test('dressing: the Today door opens the room, the main menu has it and fits on 
     const clipped = await nav.locator('a').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
     expect(clipped, `menu labels cut off at ${w}px`).toEqual([]);
   }
+});
+
+
+// ---- the Home room (0.10.0) ----
+const delAt = (b: Awaited<ReturnType<typeof readBackup>>, id: string): string | null => (b.records.find((r) => r.id === id) as { deleted_at?: string | null } | undefined)?.deleted_at ?? null;
+const space = (id: string, name: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'space', data: { name, ...data } });
+const hitem = (id: string, name: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'homeitem', data: { name, status: 'have', ...data } });
+const hproj = (id: string, title: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'homeproject', data: { title, kind: 'decorate', status: 'idea', ...data } });
+const chore = (id: string, title: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'chore', data: { title, every: 1, unit: 'weeks', ...data } });
+const inspo = async (id: string, data: Record<string, unknown> = {}): Promise<SeedRec> => ({ id, type: 'inspo', data: { photo: `data:image/png;base64,${(await gradientPng(40, 30)).toString('base64')}`, kind: 'other', ...data } });
+
+test('home: add a room, fill its page, and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#home');
+  await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+  await expect(page.getByText('No rooms yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a room' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a room' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a name first.');
+  await dlg.getByLabel('Name', { exact: true }).fill('Bedroom');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#home\/room\/[^/]+\/edit$/);
+  await page.getByLabel('Width (cm)').fill('320');
+  await page.getByLabel('Width (cm)').blur();
+  await page.getByLabel('Length (cm)').fill('410');
+  await page.getByLabel('Length (cm)').blur();
+  await page.getByLabel('Height (cm)').fill('250');
+  await page.getByLabel('Height (cm)').blur();
+  await page.getByLabel('Budget (€)').fill('450');
+  await page.getByLabel('Budget (€)').blur();
+  await page.getByRole('button', { name: 'Add a colour' }).click();
+  await page.getByLabel('Name of colour 1').fill('Sage green');
+  await page.getByLabel('Name of colour 1').blur();
+  await page.getByLabel('Colour of Sage green').fill('#8a9a7b');
+  await page.getByLabel('Materials').fill('Oak veneer, linen');
+  await page.getByLabel('Placement ideas and notes').fill('Bed under the window.');
+  await page.locator('.bar').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page).not.toHaveURL(/edit$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Bedroom' })).toBeVisible();
+  await expect(page.getByText('Width 320 cm · Length 410 cm · Height 250 cm')).toBeVisible();
+  await expect(page.getByText('Sage green', { exact: true })).toBeVisible();
+  await expect(page.getByText('Bed under the window.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Oak veneer, linen')).toBeVisible();
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'space')!;
+  expect(rec.data).toMatchObject({ name: 'Bedroom', width: 320, length: 410, height: 250, budget: 450, materials: 'Oak veneer, linen', note: 'Bed under the window.' });
+  expect(rec.data.colours).toEqual([{ name: 'Sage green', hex: '#8a9a7b' }]);
+});
+
+test('home: a bad size or amount is refused and the old one comes back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [space('s1', 'Bedroom', { width: 300, budget: 200 })]);
+  await page.goto('/#home/room/s1/edit');
+  await page.getByLabel('Width (cm)').fill('abc');
+  await page.getByLabel('Width (cm)').blur();
+  await expect(page.getByRole('alert')).toContainText('centimetres');
+  await expect(page.getByLabel('Width (cm)')).toHaveValue('300');
+  await page.getByLabel('Budget (€)').fill('lots');
+  await page.getByLabel('Budget (€)').blur();
+  await expect(page.getByRole('alert')).toContainText('450,50');
+  await expect(page.getByLabel('Budget (€)')).toHaveValue('200');
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 's1')!.data).toMatchObject({ width: 300, budget: 200 });
+});
+
+test('home: things you have and want add up against the room budget, and "Got it" moves a wish onto the shelf', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    space('s1', 'Bedroom', { budget: 500 }),
+    hitem('i1', 'Lamp', { space: 's1', price: 40 }),
+    hitem('i2', 'Rug', { space: 's1', status: 'want', price: 120 }),
+    hitem('i3', 'Shelf', { space: 's1', status: 'want' }),
+    hitem('i4', 'Old chair', { space: 's1', status: 'gone', price: 999 })
+  ]);
+  await page.goto('/#home/room/s1');
+  const money = page.getByRole('status').filter({ hasText: /Budget/ });
+  await expect(money).toContainText('spent 40');
+  await expect(money).toContainText('planned 120');
+  await expect(money).toContainText('1 wish has no price');
+  await expect(page.getByText('Old chair')).toHaveCount(0);
+  await page.goto('/#home/things');
+  await expect(page.getByTestId('things-list').getByRole('link')).toHaveCount(3);
+  await page.getByRole('link', { name: /Rug/ }).click();
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByRole('button', { name: 'Got it' })).toHaveCount(0);
+  await page.goto('/#home/room/s1');
+  await expect(page.getByRole('status').filter({ hasText: /Budget/ })).toContainText('spent 160');
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'i2')!.data).toMatchObject({ status: 'have', got_on: parisToday() });
+});
+
+test('home: a project makes its tasks once, they tick, and deleting the project keeps them', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [space('s1', 'Study nook')]);
+  await page.goto('/#home/projects');
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a project' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a project' });
+  await dlg.getByLabel('Title', { exact: true }).fill('Repaint the desk');
+  await dlg.getByLabel('Room', { exact: true }).selectOption({ label: 'Study nook' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#home\/project\/[^/]+\/edit$/);
+  await page.getByRole('button', { name: 'Doing', exact: true }).click();
+  await page.getByLabel('Needs my landlord’s yes').check();
+  await page.locator('.bar').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('Needs my landlord’s yes')).toBeVisible();
+  await page.getByLabel('New task').fill('Sand the top');
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.getByTestId('project-tasks').getByText('Sand the top')).toHaveCount(1);
+  await page.getByLabel('Sand the top').check();
+  let b = await readBackup(page);
+  const tasks = b.records.filter((r) => r.type === 'task' && r.data.title === 'Sand the top');
+  expect(tasks).toHaveLength(1);
+  expect(tasks[0]!.data).toMatchObject({ room: 'home' });
+  expect(typeof tasks[0]!.data.done_at).toBe('string');
+  expect(b.records.filter((r) => r.type === 'link' && r.data.rel === 'home-task')).toHaveLength(1);
+  const proj = b.records.find((r) => r.type === 'homeproject')!;
+  await page.goto(`/#home/project/${proj.id}/edit`);
+  await page.getByRole('button', { name: /^Delete Repaint/ }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page).toHaveURL(/#home\/projects$/);
+  b = await readBackup(page);
+  expect(delAt(b, proj.id)).toBeTruthy();
+  expect(delAt(b, tasks[0]!.id)).toBeNull();
+});
+
+test('home: before and after photos are shrunk, and a file that is not a picture is refused', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [hproj('p1', 'Repaint the desk')]);
+  await page.goto('/#home/project/p1/edit');
+  await page.locator('#pj-before').setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: await gradientPng(1600, 1200) });
+  await expect(page.locator('img.thumb')).toHaveCount(1);
+  await page.locator('#pj-after').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+  await expect(page.getByRole('alert')).toContainText('not a picture');
+  await page.locator('.bar').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Before and after' })).toBeVisible();
+  const b = await readBackup(page);
+  const d = b.records.find((r) => r.id === 'p1')!.data;
+  expect(String(d.before)).toMatch(/^data:image\/jpeg;base64,/);
+  expect(String(d.before).length).toBeLessThanOrEqual(190000);
+  expect(d.after ?? null).toBeNull();
+});
+
+test('home: an inspiration image is added, categorised, linked to a project and a thing, replaced and deleted', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [space('s1', 'Bedroom'), hproj('p1', 'Repaint the desk'), hitem('i1', 'Lamp', { space: 's1' })]);
+  await page.goto('/#home/boards');
+  await expect(page.getByText('No images yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add an image' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add an image' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Choose a picture first.');
+  await dlg.locator('#ha-photo').setInputFiles({ name: 'room.png', mimeType: 'image/png', buffer: await gradientPng(1500, 1000) });
+  await expect(dlg.locator('img.thumb')).toBeVisible();
+  await dlg.getByLabel('Caption', { exact: true }).fill('Warm corner');
+  await dlg.getByLabel('Kind', { exact: true }).selectOption('lighting');
+  await dlg.getByLabel('Room', { exact: true }).selectOption({ label: 'Bedroom' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#home\/image\/[^/]+$/);
+  await page.getByLabel('Project', { exact: true }).selectOption({ label: 'Repaint the desk' });
+  await page.getByLabel('Thing', { exact: true }).selectOption({ label: 'Lamp' });
+  await page.getByLabel('Kind', { exact: true }).selectOption('colour');
+  let b = await readBackup(page);
+  const im = b.records.find((r) => r.type === 'inspo')!;
+  expect(im.data).toMatchObject({ caption: 'Warm corner', kind: 'colour', space: 's1', project: 'p1', item: 'i1' });
+  expect(String(im.data.photo)).toMatch(/^data:image\/jpeg;base64,/);
+  const first = String(im.data.photo);
+  // it appears on the room, the project and the thing
+  for (const hash of ['home/room/s1', 'home/project/p1', 'home/item/i1']) {
+    await page.goto(`/#${hash}`);
+    await expect(page.getByRole('link', { name: 'Warm corner' }), hash).toBeVisible();
+  }
+  await page.goto(`/#home/image/${im.id}`);
+  await page.locator('#im-replace').setInputFiles({ name: 'other.png', mimeType: 'image/png', buffer: await gradientPng(300, 500) });
+  await expect.poll(async () => String((await readBackup(page)).records.find((r) => r.id === im.id)!.data.photo)).not.toBe(first);
+  await page.goto(`/#home/image/${im.id}`);
+  await page.getByRole('button', { name: /^Delete this image/ }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page).toHaveURL(/#home\/boards$/);
+  await expect(page.getByText('No images yet.')).toBeVisible();
+  b = await readBackup(page);
+  expect(delAt(b, im.id)).toBeTruthy();
+});
+
+test('home: colours picked from a picture can be kept in its room, once', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [space('s1', 'Bedroom'), await inspo('m1', { caption: 'Sunset wall', space: 's1' })]);
+  await page.goto('/#home/image/m1');
+  await page.getByRole('button', { name: 'Pick colours' }).click();
+  const swatch = page.getByRole('button', { name: /^Add #[0-9a-f]{6} to Bedroom$/ }).first();
+  await expect(swatch).toBeVisible();
+  const label = (await swatch.getAttribute('aria-label'))!;
+  const hex = /#[0-9a-f]{6}/.exec(label)![0];
+  await swatch.click();
+  await expect(page.getByRole('button', { name: `${hex} is already in Bedroom` })).toBeDisabled();
+  const b = await readBackup(page);
+  const cols = b.records.find((r) => r.id === 's1')!.data.colours as { name: string; hex: string }[];
+  expect(cols).toEqual([{ name: hex, hex }]);
+  await page.goto('/#home/room/s1');
+  await expect(page.getByText(hex, { exact: true })).toBeVisible();
+});
+
+test('home: chores are ready, later or new, "Done" moves them, and Today shows only the ready ones', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toHaveCount(0);
+  await seed(page, [
+    space('s1', 'Kitchen'),
+    chore('c1', 'Wipe the windows', { space: 's1', every: 2, unit: 'weeks', last: shiftDay(parisToday(), -20) }),
+    chore('c2', 'Descale the kettle', { every: 3, unit: 'months', last: shiftDay(parisToday(), -5) }),
+    chore('c3', 'Dust the shelves', { every: 1, unit: 'weeks' })
+  ]);
+  await page.goto('/#home/care');
+  const ready = page.getByTestId('chores-due');
+  const later = page.getByTestId('chores-later');
+  await expect(ready.getByText('Wipe the windows')).toBeVisible();
+  await expect(ready.getByText('Dust the shelves')).toBeVisible();
+  await expect(ready.getByText('Not done yet')).toBeVisible();
+  await expect(later.getByText('Descale the kettle')).toBeVisible();
+  await page.goto('/#today');
+  const card = page.getByRole('heading', { name: 'Home', exact: true });
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('link', { name: /Wipe the windows/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Descale the kettle/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole('button', { name: 'Normal', exact: true }).click();
+  await page.goto('/#home/care');
+  await ready.locator('li', { hasText: 'Wipe the windows' }).getByRole('button', { name: 'Done' }).click();
+  await expect(later.getByText('Wipe the windows')).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'c1')!.data.last).toBe(parisToday());
+});
+
+test('home: a chore is added with its own rhythm, refused without a title, and can be edited', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [space('s1', 'Bathroom')]);
+  await page.goto('/#home/care');
+  await expect(page.getByText('No chores yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a chore' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a chore' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a title first.');
+  await dlg.getByLabel('Title', { exact: true }).fill('Scrub the grout');
+  await dlg.getByLabel('Every', { exact: true }).fill('0');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('1 to 365');
+  await dlg.getByLabel('Every', { exact: true }).fill('2');
+  await dlg.getByLabel('Unit', { exact: true }).selectOption('months');
+  await dlg.getByLabel('Room', { exact: true }).selectOption({ label: 'Bathroom' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#home\/care$/);
+  await expect(page.getByText('Every 2 months')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('.edit').getByLabel('Every', { exact: true }).fill('3');
+  await page.locator('.edit').getByLabel('Every', { exact: true }).blur();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.type === 'chore')!.data).toMatchObject({ title: 'Scrub the grout', every: 3, unit: 'months', space: 's1' });
+});
+
+test('home: deleting a room takes what is in it to the bin, and Undo brings it all back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    space('s1', 'Bedroom'), hitem('i1', 'Lamp', { space: 's1' }), hproj('p1', 'Repaint', { space: 's1' }), chore('c1', 'Dust', { space: 's1' }), await inspo('m1', { space: 's1' }),
+    hitem('i2', 'Plant', { space: 's1' })
+  ]);
+  await page.goto('/#home/item/i2/edit');
+  await page.getByRole('button', { name: /^Delete Plant/ }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await page.goto('/#home/room/s1/edit');
+  await page.getByRole('button', { name: /^Delete Bedroom/ }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page).toHaveURL(/#home$/);
+  let b = await readBackup(page);
+  for (const id of ['s1', 'i1', 'p1', 'c1', 'm1']) expect(delAt(b, id), id).toBeTruthy();
+  await page.goto('/#home');
+  await page.getByRole('button', { name: /Undo/ }).click();
+  b = await readBackup(page);
+  for (const id of ['s1', 'i1', 'p1', 'c1', 'm1']) expect(delAt(b, id), id).toBeNull();
+  // the plant was deleted on its own earlier, so it stays in the bin
+  expect(delAt(b, 'i2')).toBeTruthy();
+});
+
+test('home: search finds rooms, things, projects, captions and chores and opens the page', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    space('s1', 'Zebra room'), hitem('i1', 'Zebra lamp', { space: 's1' }), hproj('p1', 'Zebra repaint'), chore('c1', 'Zebra dusting'), await inspo('m1', { caption: 'Zebra rug idea' })
+  ]);
+  await page.goto('/#today');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox').fill('zebra');
+  for (const [name, url] of [['Zebra room', /#home\/room\/s1$/], ['Zebra lamp', /#home\/item\/i1$/], ['Zebra repaint', /#home\/project\/p1$/], ['Zebra rug idea', /#home\/image\/m1$/], ['Zebra dusting', /#home\/care$/]] as const) {
+    await expect(page.getByRole('option', { name })).toBeVisible();
+  }
+  await page.getByRole('option', { name: 'Zebra lamp' }).click();
+  await expect(page).toHaveURL(/#home\/item\/i1$/);
+});
+
+test('home: every Home page fits at phone, tablet and desktop width with very long names', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const long = 'Unbreakable'.repeat(14);
+  const words = 'a very long sentence that has to wrap properly '.repeat(8);
+  const recs: SeedRec[] = [
+    space('s1', `Room ${long}`.slice(0, 118), { note: long, materials: long, width: 320, length: 400, height: 250, budget: 1200, colours: [{ name: long.slice(0, 58), hex: '#8a9a7b' }, { name: 'Dusty rose', hex: '#d8a7a0' }] }),
+    hitem('i0', `Thing ${long}`.slice(0, 198), { space: 's1', project: 'p0', status: 'want', price: 10, material: long, colour: long.slice(0, 98), note: words, link: `https://example.com/${long}` }),
+    hproj('p0', `Project ${long}`.slice(0, 198), { space: 's1', landlord: true, note: words, link: `https://example.com/${long}`, budget: 100 }),
+    chore('c0', `Chore ${long}`.slice(0, 198), { space: 's1', last: shiftDay(parisToday(), -40) }),
+    await inspo('m0', { caption: `Caption ${long}`.slice(0, 498), space: 's1', project: 'p0', item: 'i0', link: `https://example.com/${long}` })
+  ];
+  for (let i = 1; i < 12; i++) recs.push(space(`sx${i}`, `Room number ${i}`), hitem(`ix${i}`, `Thing number ${i}`, { space: 's1' }), chore(`cx${i}`, `Chore number ${i}`, { space: 's1' }));
+  await seed(page, recs);
+  for (const [w, h] of [[390, 844], [820, 1000], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['home', 'home/add', 'home/room/s1', 'home/room/s1/edit', 'home/projects', 'home/projects/add', 'home/projects/add/s1', 'home/project/p0', 'home/project/p0/edit',
+      'home/things', 'home/things/add', 'home/item/i0', 'home/item/i0/edit', 'home/boards', 'home/boards/add', 'home/image/m0', 'home/care', 'home/care/add']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+    await page.goto('/#home/care');
+    await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
+    expect(await overflowX(page), `an open chore at ${w}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('home: the Today door opens the room, the main menu has it and fits on a phone, and the room is marked open', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.getByRole('button', { name: /^Home/ }).first().click();
+  await page.getByRole('link', { name: 'Open Home', exact: true }).click();
+  await expect(page).toHaveURL(/#home$/);
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
+  for (const w of [320, 360, 390]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    expect(await overflowX(page), `menu at ${w}px`).toBeLessThanOrEqual(0);
+    const clipped = await nav.locator('a').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+    expect(clipped, `menu labels cut off at ${w}px`).toEqual([]);
+  }
+  await page.goto('/#today');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await overflowX(page), 'Today doors at 390px').toBeLessThanOrEqual(0);
 });

@@ -19,7 +19,12 @@ export function fitSize(w: number, h: number, maxW = COVER_MAX_W, maxH = COVER_M
 export class CoverError extends Error {}
 
 /** Read a picture the person chose, draw it smaller on a canvas and return it as a JPEG data URL. */
-export async function shrinkCover(file: File): Promise<string> {
+export interface ShrinkOptions { maxW?: number; maxH?: number; maxChars?: number }
+/** The size and weight used for pictures that are looked at larger than a cover: inspiration images and before and after photos. */
+export const PICTURE_OPTIONS: ShrinkOptions = { maxW: 900, maxH: 1200, maxChars: 190000 };
+
+export async function shrinkCover(file: File, opts: ShrinkOptions = {}): Promise<string> {
+  const maxChars = opts.maxChars ?? COVER_MAX_CHARS;
   if (!file.type.startsWith('image/')) throw new CoverError('That file is not a picture.');
   if (file.size > 25 * 1024 * 1024) throw new CoverError('That picture is too large. Choose one under 25 MB.');
   const url = URL.createObjectURL(file);
@@ -30,7 +35,7 @@ export async function shrinkCover(file: File): Promise<string> {
       i.onerror = () => no(new CoverError('That picture could not be opened.'));
       i.src = url;
     });
-    const base = fitSize(img.naturalWidth, img.naturalHeight);
+    const base = fitSize(img.naturalWidth, img.naturalHeight, opts.maxW ?? COVER_MAX_W, opts.maxH ?? COVER_MAX_H);
     if (!base.w) throw new CoverError('That picture could not be opened.');
     // try smaller and softer until it fits; a normal photo fits the first time
     for (const [scale, quality] of [[1, 0.82], [1, 0.68], [0.8, 0.68], [0.6, 0.6], [0.45, 0.55]] as const) {
@@ -43,7 +48,7 @@ export async function shrinkCover(file: File): Promise<string> {
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(img, 0, 0, c.width, c.height);
       const out = c.toDataURL('image/jpeg', quality);
-      if (isCover(out) && out.length <= COVER_MAX_CHARS) return out;
+      if (isCover(out) && out.length <= maxChars) return out;
     }
     throw new CoverError('That picture is too detailed to keep small. Try another one.');
   } finally {

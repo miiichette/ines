@@ -6,7 +6,7 @@ import { z } from 'zod';
  */
 export const SHELVES = ['holds', 'like', 'wait', 'forward'] as const;
 export const TIERS = ['recovery', 'normal', 'high'] as const;
-export const ROOMS = ['writing', 'study', 'stars', 'friends', 'library', 'kitchen', 'dressing', 'garden'] as const;
+export const ROOMS = ['writing', 'study', 'stars', 'friends', 'library', 'kitchen', 'dressing', 'garden', 'home'] as const;
 
 const ISO_DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2027-01-15');
 const CLOCK = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use a time like 14:30');
@@ -563,6 +563,82 @@ export const lookSchema = z
   })
   .loose();
 
+// ---- the Home room (0.10.0): rooms of the apartment, things in them, projects, inspiration images and chores ----
+const CM = z.number().int().min(1).max(10000).nullable().optional();
+const EUR = z.number().min(0).max(1000000).nullable().optional();
+export const ITEM_STATUSES = ['have', 'want', 'gone'] as const;
+export const HOME_PROJECT_KINDS = ['decorate', 'upcycle', 'repair', 'other'] as const;
+export const PROJECT_STATUSES = ['idea', 'planned', 'doing', 'done'] as const;
+export const INSPO_KINDS = ['layout', 'colour', 'furniture', 'decor', 'lighting', 'plants', 'other'] as const;
+export const CHORE_UNITS = ['days', 'weeks', 'months'] as const;
+const spaceSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(120),
+    photo: PHOTO,
+    note: z.string().max(5000).optional(),
+    width: CM,
+    length: CM,
+    height: CM,
+    budget: EUR,
+    colours: z.array(z.object({ name: z.string().trim().min(1).max(60), hex: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional() }).loose()).max(24).default([]),
+    materials: z.string().max(2000).optional()
+  })
+  .loose();
+const homeItemSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write a name first.').max(200),
+    space: z.string().max(80).nullable().optional(),
+    project: z.string().max(80).nullable().optional(),
+    status: z.enum(ITEM_STATUSES).default('have'),
+    photo: PHOTO,
+    price: EUR,
+    link: z.string().max(2000).optional(),
+    width: CM,
+    depth: CM,
+    height: CM,
+    material: z.string().max(200).optional(),
+    colour: z.string().max(100).optional(),
+    note: z.string().max(2000).optional(),
+    got_on: ISO_DATE.nullable().optional()
+  })
+  .loose();
+const homeprojectSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Write a title first.').max(200),
+    space: z.string().max(80).nullable().optional(),
+    kind: z.enum(HOME_PROJECT_KINDS).default('decorate'),
+    status: z.enum(PROJECT_STATUSES).default('idea'),
+    budget: EUR,
+    landlord: z.boolean().optional(),
+    note: z.string().max(5000).optional(),
+    link: z.string().max(2000).optional(),
+    before: PHOTO,
+    after: PHOTO,
+    done_on: ISO_DATE.nullable().optional()
+  })
+  .loose();
+const inspoSchema = z
+  .object({
+    photo: z.string().max(200000).regex(/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/, 'An image must be a picture saved inside the record.'),
+    caption: z.string().max(500).optional(),
+    kind: z.enum(INSPO_KINDS).default('other'),
+    space: z.string().max(80).nullable().optional(),
+    project: z.string().max(80).nullable().optional(),
+    item: z.string().max(80).nullable().optional(),
+    link: z.string().max(2000).optional()
+  })
+  .loose();
+const choreSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Write a title first.').max(200),
+    space: z.string().max(80).nullable().optional(),
+    every: z.number().int().min(1).max(365).default(1),
+    unit: z.enum(CHORE_UNITS).default('weeks'),
+    last: ISO_DATE.nullable().optional(),
+    note: z.string().max(1000).optional()
+  })
+  .loose();
+
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
@@ -598,6 +674,11 @@ const registry: Record<string, z.ZodType> = {
   meal: mealSchema,
   groceryitem: groceryItemSchema,
   pantry: pantrySchema,
+  space: spaceSchema,
+  homeitem: homeItemSchema,
+  homeproject: homeprojectSchema,
+  inspo: inspoSchema,
+  chore: choreSchema,
   product: productSchema,
   routine: routineSchema,
   routinelog: routinelogSchema,

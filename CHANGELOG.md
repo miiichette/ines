@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.0
+
+**Home.** Your rooms, what is in them, projects, an inspiration board for each room, and chores.
+
+- **A room of its own.** "Home" is in the main menu and behind the Home door on Today (the doors are now three across on a phone). It has five parts: Rooms, Projects, Things, Boards and Care.
+- **Rooms.** A name, a photo, width, length and height in centimetres, a budget, paint and colours (a name and a colour each), materials, and placement ideas and notes. A room's page gathers its projects, things, board images and chores, each with its own add button that already has the room chosen.
+- **Budgets add only what you typed.** A room (or project) budget adds up the prices of things you have ("spent") and things you want ("planned"), and says how many wishes have no price. Things marked Gone are left out. Nothing is guessed.
+- **Projects.** A title, a room, a kind (Decorate, Upcycle, Repair, Other), where it is (Idea, Planned, Doing, Done), a budget, a link, notes, before and after photos, and a plain "Needs my landlord's yes" mark. No lease rules are built in. A project's tasks are ordinary tasks (shown on Today and in the Planner) linked to the project, made in one step; deleting the project keeps them.
+- **Things.** Furniture and decor you have, want, or have let go: photo, room, project, sizes, material, colour, price, link, the day you got it and notes. "Got it" moves a wish to the things you have.
+- **Boards.** One board for each room rather than one big gallery: add, replace, categorise (Layout, Colour, Furniture, Decor, Lighting, Plants, Other), caption and delete images, and link each to a room, a project, a thing and a web page. An image appears on its room, its project and its thing.
+- **Picking colours.** "Pick colours" reads five main colours from a picture inside your browser (nothing is uploaded) and lets you keep any of them in the room's colours, once each.
+- **Care.** Chores that come round again: every N days, weeks or months. "Ready" are the ones you have never done or whose day has come; the others are under "Later". "Done" records today. There are no streaks or counts, and a passed day is only a date.
+- **Today** shows a "Home" card with up to three ready chores, in Normal and High energy and never in Recovery. It changes nothing by itself.
+- **Search** (Ctrl or Cmd + K) finds rooms, things, projects, image captions and chores, and has commands for Home and for adding each of them.
+- **Deleting a room** moves everything in it (things, projects, images, chores) to the recycle bin with it, and Undo or Restore brings back only what went with it. A thing deleted earlier on its own stays in the bin.
+- **Pictures** are shrunk in your browser before they are saved: larger than a cover (up to 900 by 1200 pixels, under 190,000 characters) so a board image is worth looking at.
+- **Menu.** The phone menu has twelve entries in two rows of six.
+- **Your data.** Nothing changed. Five new record types (space, homeitem, homeproject, inspo, chore) are validated in backups; older backups restore as before. No database change.
+- **Two test changes.** One older Kitchen test typed into the meal picker a moment after opening it, while the picker moves focus a few milliseconds later; it now waits for that focus first. One older Library test clicked outside the Add window before the window had finished opening, so the click did nothing; it now waits for the window to be visible. Both failed on some runs and passed every run after the change. Those timings are the most likely causes; I did not change how the Kitchen or the Library work.
+
 ## 0.9.0
 
 **The Dressing Room.** Routines, a shelf of products, a wishlist and looks.

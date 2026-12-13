@@ -32,6 +32,12 @@
       { id: 'c-dress', label: 'Go to the Dressing Room', hint: 'Page', run: go('dressing') },
       { id: 'c-dress-prod', label: 'Dressing Room: add a product', hint: 'Dressing Room', run: () => { location.hash = 'dressing/shelf/add'; } },
       { id: 'c-dress-rt', label: 'Dressing Room: add a routine', hint: 'Dressing Room', run: () => { location.hash = 'dressing/add'; } },
+      { id: 'c-home', label: 'Go to Home', hint: 'Page', run: go('home') },
+      { id: 'c-home-room', label: 'Home: add a room', hint: 'Home', run: () => { location.hash = 'home/add'; } },
+      { id: 'c-home-thing', label: 'Home: add a thing', hint: 'Home', run: () => { location.hash = 'home/things/add'; } },
+      { id: 'c-home-proj', label: 'Home: add a project', hint: 'Home', run: () => { location.hash = 'home/projects/add'; } },
+      { id: 'c-home-img', label: 'Home: add an image', hint: 'Home', run: () => { location.hash = 'home/boards/add'; } },
+      { id: 'c-home-chore', label: 'Home: add a chore', hint: 'Home', run: () => { location.hash = 'home/care/add'; } },
       { id: 'c-library', label: 'Go to the Library', hint: 'Page', run: go('library') },
       { id: 'c-lib-add', label: 'Library: add something', hint: 'Library', run: () => { location.hash = 'library/add'; } },
       { id: 'c-lib-lists', label: 'Library: collections', hint: 'Library', run: () => { location.hash = 'library/lists'; } },
@@ -129,6 +135,23 @@
     }
     for (const l of app.store.list<{ title: string }>('look')) {
       if (l.data.title.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.title, hint: 'Look', run: () => { location.hash = `dressing/look/${l.id}`; } });
+    }
+    // Home: rooms, things, projects, inspiration captions and chores
+    for (const r of app.store.list<{ name: string }>('space')) {
+      if (r.data.name.toLowerCase().includes(s)) recs.push({ id: r.id, label: r.data.name, hint: 'Room', run: () => { location.hash = `home/room/${r.id}`; } });
+    }
+    for (const i of app.store.list<{ name: string; material?: string; colour?: string }>('homeitem')) {
+      const hay = [i.data.name, i.data.material, i.data.colour].filter(Boolean).join(' ').toLowerCase();
+      if (hay.includes(s)) recs.push({ id: i.id, label: i.data.name, hint: 'Home, thing', run: () => { location.hash = `home/item/${i.id}`; } });
+    }
+    for (const p of app.store.list<{ title: string }>('homeproject')) {
+      if (p.data.title.toLowerCase().includes(s)) recs.push({ id: p.id, label: p.data.title, hint: 'Home, project', run: () => { location.hash = `home/project/${p.id}`; } });
+    }
+    for (const im of app.store.list<{ caption?: string }>('inspo')) {
+      if ((im.data.caption ?? '').toLowerCase().includes(s)) recs.push({ id: im.id, label: im.data.caption as string, hint: 'Home, image', run: () => { location.hash = `home/image/${im.id}`; } });
+    }
+    for (const c of app.store.list<{ title: string }>('chore')) {
+      if (c.data.title.toLowerCase().includes(s)) recs.push({ id: c.id, label: c.data.title, hint: 'Home, chore', run: () => { location.hash = 'home/care'; } });
     }
     // the Library is not private like the journal: titles, creators, tags and her own saved lines are searchable
     for (const md of app.store.list<Record<string, any>>('media')) {

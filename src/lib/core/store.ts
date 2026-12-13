@@ -20,7 +20,11 @@ export interface StoreOptions {
  * Every change marks the record `dirty` until the sync engine confirms the server has it.
  */
 /** Which kinds of record belong to which owner, and the field that names the owner. */
-const OWNED: Record<string, { kinds: string[]; by: string }> = { person: { kinds: ['moment', 'gift'], by: 'person' }, routine: { kinds: ['routinelog'], by: 'routine' } };
+const OWNED: Record<string, { kinds: string[]; by: string }> = {
+  person: { kinds: ['moment', 'gift'], by: 'person' },
+  routine: { kinds: ['routinelog'], by: 'routine' },
+  space: { kinds: ['homeitem', 'homeproject', 'inspo', 'chore'], by: 'space' }
+};
 
 export class Store {
   private map = new Map<string, LocalRec>();
