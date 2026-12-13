@@ -101,12 +101,6 @@ export function snippet(text: string, max = 90): string {
 export const STAGES = ['seed', 'sprouting', 'bloom', 'resting'] as const;
 export type Stage = (typeof STAGES)[number];
 export const STAGE_LABEL: Record<Stage, string> = { seed: 'Seed', sprouting: 'Sprouting', bloom: 'In bloom', resting: 'Resting' };
-export const STAGE_NOTE: Record<Stage, string> = {
-  seed: 'Just an idea',
-  sprouting: 'You have taken a first step',
-  bloom: 'You have it, or you did it',
-  resting: 'Let go of, for now or for good'
-};
 /** The one gentle forward move on each card. Any stage can also be chosen directly when editing. */
 export const NEXT_STAGE: Record<Stage, { to: Stage; label: string }> = {
   seed: { to: 'sprouting', label: 'Water it' },

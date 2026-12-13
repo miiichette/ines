@@ -174,9 +174,8 @@
         <button class="pill" aria-pressed={reached === a.id} onclick={() => setReached(a.id)}>{a.data.name}</button>
       {/each}
     </div>
-    <p class="muted small">Later arcs get a dashed outline, so you can see them without losing them. Press the chosen arc again to clear it.</p>
   {:else}
-    <p class="muted">Add the arcs of the source work first, in story order.</p>
+    <p class="muted">No arcs yet.</p>
   {/if}
   {#if people.length}
     <div class="row" role="group" aria-label="Show events for">
@@ -190,7 +189,6 @@
 {#if managing}
   <section class="card manage" aria-labelledby="tl-arcs">
     <h2 id="tl-arcs">The arcs, in story order</h2>
-    <p class="muted small">You type these yourself, so they match the way you think of the source work. Rename or reorder them any time; events stay attached.</p>
     {#if arcs.length}
       <ol class="arclist">
         {#each arcs as a, i (a.id)}
@@ -239,7 +237,6 @@
 {#if unplaced.length}
   <section class="arc unplaced" aria-labelledby="tl-unplaced">
     <h3 id="tl-unplaced">Not placed in an arc</h3>
-    <p class="muted small">These have no arc, or their arc was removed. Open one to choose an arc.</p>
     <div class="cols">
       {@render column(null, 'canon', 'In canon', 'not placed')}
       {@render column(null, 'mine', 'In my story', 'not placed')}
@@ -247,7 +244,6 @@
   </section>
 {/if}
 
-<p class="muted foot">This page is <strong>story time</strong>. Because your story is an AU from the start, there is no divergence marker: each arc shows canon beside what happens in your version. When you wrote each chapter lives in the Words tab.</p>
 
 <dialog bind:this={dlg} aria-labelledby="ev-h" use:backdropClose onclose={() => { if (openId) closeEvent(); }}>
   {#if current}
@@ -267,7 +263,7 @@
             {#each arcs as a (a.id)}<option value={a.id}>{a.data.name}</option>{/each}
           </select></div>
         {#if d.side === 'mine'}
-          <div><label for="ev-ch">Shown in chapter (optional)</label>
+          <div><label for="ev-ch">Shown in chapter</label>
             <select id="ev-ch" value={d.chapter ?? ''} onchange={(e) => saveEvent({ chapter: e.currentTarget.value || null })}>
               <option value="">No chapter yet</option>
               {#if d.chapter && !chTitle(d.chapter)}<option value={d.chapter}>A chapter that was removed</option>{/if}
@@ -284,7 +280,7 @@
             {/each}
           </div>
         {:else}
-          <p class="muted small">Add characters in the Characters tab, then you can say who is aware of each event.</p>
+          <p class="muted small">No characters yet.</p>
         {/if}
       </fieldset>
       <div><label for="ev-note">Note</label>
@@ -294,7 +290,6 @@
         <button class="btn" onclick={() => nudge(-1)}>Move earlier</button>
         <button class="btn" onclick={() => nudge(1)}>Move later</button>
       </div>
-      <p class="muted small">Changes save by themselves.</p>
       <div class="row">
         {#if confirmEv}
           <span>Move this event to the recycle bin?</span>

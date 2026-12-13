@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { toggleTask } from '../core/tasks';
-  import { NEXT_STAGE, STAGES, STAGE_LABEL, STAGE_NOTE, linkedSteps, seedsByStage, stageOf, type Stage } from '../core/garden';
+  import { NEXT_STAGE, STAGES, STAGE_LABEL, linkedSteps, seedsByStage, stageOf, type Stage } from '../core/garden';
 
   type Rec = { id: string; created_at: string; deleted_at?: string | null; data: Record<string, any> };
   const seeds = $derived.by(() => { app.tick; return app.store.list('seed') as Rec[]; });
@@ -61,14 +61,13 @@
 <p class="back"><a href="#garden">← The Garden</a></p>
 <header class="head">
   <h1>Seeds</h1>
-  <p class="muted lead">Things you want in your life, from small to big. A seed can rest for a year and wake up, or rest for good. Nothing is overdue, and nothing here is deleted by itself.</p>
 </header>
 
 <form class="card plant" onsubmit={plant} aria-label="Plant a seed">
   <label for="sd-t">A new seed</label>
   <input id="sd-t" type="text" maxlength="200" placeholder="Something you would like to grow" autocomplete="off" bind:value={title} />
-  <label for="sd-w">Why it matters (optional)</label>
-  <input id="sd-w" type="text" maxlength="2000" placeholder="A few words, only if you want" autocomplete="off" bind:value={why} />
+  <label for="sd-w">Why it matters</label>
+  <input id="sd-w" type="text" maxlength="2000" placeholder="A few words" autocomplete="off" bind:value={why} />
   {#if err}<p class="err" role="alert">{err}</p>{/if}
   <div class="row"><button class="btn primary" type="submit">Plant it</button></div>
 </form>
@@ -77,7 +76,6 @@
   {#each STAGES as st (st)}
     <section class="col card" aria-labelledby={`sd-h-${st}`}>
       <h2 id={`sd-h-${st}`}>{STAGE_LABEL[st]} <span class="muted small n">{by[st].length}</span></h2>
-      <p class="muted small">{STAGE_NOTE[st]}</p>
       {#each by[st] as s (s.id)}
         {@const steps = stepsOf(s.id)}
         <article class="seed" aria-label={`Seed: ${s.data.title}`}>
@@ -111,7 +109,7 @@
                   </li>
                 {/each}
               </ul>
-              {#if stageOf(s) === 'seed' && steps.some((t) => t.data.done_at)}<span class="muted small">A first step is done. Water it, if it feels true.</span>{/if}
+              {#if stageOf(s) === 'seed' && steps.some((t) => t.data.done_at)}<span class="muted small">A first step is done.</span>{/if}
             {/if}
             <div class="row">
               <button class="btn sm" aria-label={`${NEXT_STAGE[stageOf(s)].label}: ${s.data.title}`} onclick={() => move(s, NEXT_STAGE[stageOf(s)].to)}>{NEXT_STAGE[stageOf(s)].label}</button>
@@ -128,20 +126,16 @@
             {/if}
           {/if}
         </article>
-      {:else}
-        <p class="muted small empty">Nothing here, and that is fine.</p>
       {/each}
     </section>
   {/each}
 </div>
 
-<p class="muted small note">“Plant a first step” makes an ordinary task, linked to the seed. It is the same task in your Planner and on Today, so ticking it there shows here too. Ticking a step never moves a seed by itself.</p>
 
 <style>
   .back { margin: 0 0 0.8rem; }
   .head { margin-bottom: 1rem; }
   h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); margin: 0.2rem 0; }
-  .lead { max-width: 44rem; margin: 0; }
   .plant { display: grid; gap: 0.5rem; max-width: 40rem; margin-bottom: 1.2rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .err { margin: 0.2rem 0 0; font-weight: 600; color: var(--link); }
@@ -161,7 +155,5 @@
   .steps .linkbtn { text-align: left; overflow-wrap: anywhere; min-width: 0; }
   .done { text-decoration: line-through; color: var(--muted); }
   form { display: grid; gap: 0.4rem; }
-  .empty { padding: 0.3rem 0; }
-  .note { max-width: 46rem; margin-top: 1rem; }
   .small { font-size: 0.9rem; }
 </style>

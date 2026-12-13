@@ -51,7 +51,7 @@ test('Recovery hides things without changing them, and High energy brings them b
   await expect(page.getByRole('button', { name: 'Outline the chapter', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Recovery', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Outline the chapter', exact: true })).toHaveCount(0);
-  await expect(page.getByText(/resting, not removed\. Nothing was changed/)).toBeVisible();
+  await expect(page.getByText(/other things? (is|are) resting/)).toBeVisible();
   await page.getByRole('button', { name: 'High energy' }).click();
   await expect(page.getByRole('button', { name: 'Outline the chapter', exact: true })).toBeVisible();
 });
@@ -178,8 +178,8 @@ test('writing: create a project and a chapter, move it along, edit it, and it al
   await page.getByLabel('Stage of The first chapter').selectOption('drafting');
   await page.getByRole('button', { name: 'The first chapter', exact: true }).click();
   await page.getByLabel('Notes', { exact: true }).fill('Remember the red scarf.');
-  await page.getByLabel('Words in this chapter (optional)').fill('1,250');
-  await page.getByLabel('Words in this chapter (optional)').blur();
+  await page.getByLabel('Words in this chapter').fill('1,250');
+  await page.getByLabel('Words in this chapter').blur();
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.reload();
@@ -311,7 +311,7 @@ test('writing: the chapters total follows the number typed in a chapter\'s windo
   await page.getByLabel('One chapter title per line').fill('One\nTwo');
   await page.getByRole('button', { name: 'Add them' }).click();
   await page.getByRole('button', { name: 'One', exact: true }).click();
-  const words = page.getByLabel('Words in this chapter (optional)');
+  const words = page.getByLabel('Words in this chapter');
   await words.pressSequentially('1200');
   await expect(words).toBeFocused();
   await expect(words).toHaveValue('1200'); // not reformatted while typing
@@ -326,9 +326,9 @@ test('writing: the chapters total follows the number typed in a chapter\'s windo
   await expect(page.getByText('1,200 words in chapters')).toBeVisible();
   // the total moves while the window is still open, before any save
   await page.getByRole('button', { name: 'Two', exact: true }).click();
-  await page.getByLabel('Words in this chapter (optional)').pressSequentially('300');
+  await page.getByLabel('Words in this chapter').pressSequentially('300');
   await expect(page.getByText('1,500 words in chapters')).toBeAttached();
-  await page.getByLabel('Words in this chapter (optional)').blur();
+  await page.getByLabel('Words in this chapter').blur();
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('1,500 words in chapters')).toBeVisible();
 });
@@ -380,7 +380,6 @@ test('characters: a canon character is looked up, reviewed, and saved as a snaps
   await expect(page.getByRole('button', { name: /Sample Person/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Synopsis/ })).toHaveCount(0); // sub-pages are not offered
   await page.getByRole('button', { name: /Sample Person/ }).click();
-  await expect(page.getByText('Nothing is saved until you press Add')).toBeVisible();
   await expect(page.getByText('175 cm')).toBeVisible();
   await expect(page.getByText('[3]')).toHaveCount(0);
   const cands = page.locator('.cands li');
@@ -745,7 +744,7 @@ test('threads: set aside, deleting to the recycle bin, a removed chapter, and gl
   await threadsTab(page);
   await page.getByRole('button', { name: 'New thread' }).click();
   await page.getByLabel('Thread title').fill('Hum of the old radio');
-  await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 2' });
+  await page.getByLabel('Planted in').selectOption({ label: 'Chapter 2' });
   await page.getByRole('button', { name: 'Add thread' }).click();
   const card = threadCard(page, 'Hum of the old radio');
   await expect(card).toContainText('Planted in Chapter 2');
@@ -783,7 +782,7 @@ for (const w of [390, 820, 1440]) {
     await threadsTab(page, Array.from({ length: 60 }, (_, i) => `Chapter ${i + 1} with a longer title`));
     await page.getByRole('button', { name: 'New thread' }).click();
     await page.getByLabel('Thread title').fill('A thread with a title that goes on and on and on and on without ever really stopping so it must wrap');
-    await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 3 with a longer title' });
+    await page.getByLabel('Planted in').selectOption({ label: 'Chapter 3 with a longer title' });
     await page.getByRole('button', { name: 'Add thread' }).click();
     const card = page.getByRole('list', { name: 'Threads' }).getByRole('listitem').first();
     await card.getByRole('button', { name: 'Mark as paid off…' }).click();
@@ -878,7 +877,7 @@ test('threads: the timeline view of an empty or chapterless book says so instead
   await page.getByLabel('Thread title').fill('A question with no chapters yet');
   await page.getByRole('button', { name: 'Add thread' }).click();
   await page.getByRole('button', { name: 'Chapter timeline', exact: true }).click();
-  await expect(page.getByText('Add some chapters first')).toBeVisible();
+  await expect(page.getByText('Add chapters first')).toBeVisible();
 });
 
 test("threads: a chapter's window can plant more of an existing thread", async ({ page }) => {
@@ -886,7 +885,7 @@ test("threads: a chapter's window can plant more of an existing thread", async (
   await threadsTab(page);
   await page.getByRole('button', { name: 'New thread' }).click();
   await page.getByLabel('Thread title').fill('The old house');
-  await page.getByLabel('Planted in (optional)').selectOption({ label: 'Chapter 1' });
+  await page.getByLabel('Planted in').selectOption({ label: 'Chapter 1' });
   await page.getByRole('button', { name: 'Add thread' }).click();
   await page.getByRole('button', { name: 'Chapters', exact: true }).click();
   await openChapter(page, 'Chapter 1');
@@ -953,7 +952,7 @@ test('timeline: arcs are typed in, renamed, reordered, and survive a reload', as
   await open(page);
   await newProject(page);
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
-  await expect(page.getByText('Add the arcs of the source work first')).toBeVisible(); // empty: says what to do first
+  await expect(page.getByText('No arcs yet.')).toBeVisible(); // empty: says what to do first
   await page.getByRole('button', { name: 'Add arcs' }).click();
   await expect(page.getByRole('alert')).toContainText('Type at least one arc name');
   await timelineTab(page).catch(() => {}); // already on the tab: the helper's first click is harmless
@@ -988,7 +987,7 @@ test('timeline: events on both sides, who was aware, a character filter, and the
   // my own event: link a chapter, say who is aware, add a note
   const dlg = page.getByRole('dialog');
   await col(page, 'mine', 'Intro').getByRole('button', { name: /Rose arrives/ }).click();
-  await dlg.getByLabel('Shown in chapter (optional)').selectOption({ label: 'Prologue' });
+  await dlg.getByLabel('Shown in chapter').selectOption({ label: 'Prologue' });
   await dlg.getByRole('button', { name: 'Rose', exact: true }).click();
   await dlg.getByRole('button', { name: 'Akira', exact: true }).click();
   await dlg.getByLabel('Note').fill('They meet at the station.');
@@ -1001,7 +1000,7 @@ test('timeline: events on both sides, who was aware, a character filter, and the
   // canon event: only Akira is aware
   await col(page, 'canon', 'Intro').getByRole('button', { name: /first canon event/ }).click();
   await dlg.getByRole('button', { name: 'Akira', exact: true }).click();
-  await expect(dlg.getByLabel('Shown in chapter (optional)')).toHaveCount(0); // chapters are for my own events
+  await expect(dlg.getByLabel('Shown in chapter')).toHaveCount(0); // chapters are for my own events
   await dlg.getByRole('button', { name: 'Close' }).click();
 
   // filtering by a character
@@ -1120,7 +1119,7 @@ test('ask Claude: the prompt comes from my notes, stops at the chosen arc, and c
   await dlg.getByRole('button', { name: 'Close' }).click();
 
   await askTab(page);
-  await expect(page.getByText('Choose a character above')).toBeVisible(); // two characters: nothing is chosen for me
+  await expect(page.getByRole('textbox', { name: 'The prompt, ready to copy' })).toHaveCount(0); // two characters: nothing is chosen for me
   await page.getByLabel('About which character').selectOption({ label: 'Rose' });
   await page.getByLabel('At which point in the story').selectOption({ label: 'Up to the end of “Intro”' });
   await page.getByLabel('What would they have to know?').fill('that the letter was never sent');
@@ -1225,7 +1224,6 @@ test('study: starting a case needs only a few words; a pasted list becomes a che
   await open(page);
   await page.goto('/#study');
   await expect(page.getByRole('heading', { name: 'No cases yet' })).toBeVisible();
-  await expect(page.getByText('It is also fine to leave this empty')).toBeVisible();
   // an empty form is refused kindly, nothing is created
   await page.getByRole('button', { name: 'Start a case' }).click();
   await page.getByRole('button', { name: 'Start the case' }).click();
@@ -1289,11 +1287,11 @@ test('study: history keeps dates and links, refuses an unsafe link, and removal 
   await startCase(page, 'Sample office', 'Sample request');
   await page.getByLabel('What happened').fill('Sent the form by post');
   await page.getByRole('button', { name: 'Sent', exact: true }).click();
-  await page.getByLabel('Link to the message or file (optional)').fill('javascript:alert(1)');
+  await page.getByLabel('Link to the message or file').fill('javascript:alert(1)');
   await page.getByRole('button', { name: 'Add to history' }).click();
   await expect(page.getByRole('alert')).toContainText('isn’t a normal web address');
   await expect(page.getByLabel('What happened')).toHaveValue('Sent the form by post'); // the draft is kept, nothing was added
-  await page.getByLabel('Link to the message or file (optional)').fill('example.fr/mail/1');
+  await page.getByLabel('Link to the message or file').fill('example.fr/mail/1');
   await page.getByLabel('Date').fill(shiftDay(parisToday(), -3));
   await page.getByRole('button', { name: 'Add to history' }).click();
   await page.getByLabel('What happened').fill('They answered by phone');
@@ -1313,11 +1311,10 @@ test('study: history keeps dates and links, refuses an unsafe link, and removal 
   await expect(items).toHaveCount(2);
 });
 
-test('study: reference numbers can be copied and edited, with a plain warning about secrets', async ({ page }) => {
+test('study: reference numbers can be copied and edited', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page);
   await startCase(page, 'Sample office', 'Sample request');
-  await expect(page.getByText('Don’t save passwords or full card or bank numbers here')).toBeVisible();
   await page.getByLabel('Reference label', { exact: true }).fill('File number');
   await page.getByLabel('Reference value', { exact: true }).fill('AB-12345');
   await page.getByRole('button', { name: 'Add', exact: true }).last().click();
@@ -1386,7 +1383,6 @@ test('study on Today: only what is due shows; Recovery keeps only hard deadlines
   await expect(strip.getByRole('link', { name: /Deadline case/ })).toBeVisible();
   await expect(strip.getByRole('link', { name: /Step case/ })).toHaveCount(0);
   await expect(strip.getByRole('link', { name: /Waiting case/ })).toHaveCount(0);
-  await expect(strip.getByText('resting in the Study, not removed')).toBeVisible();
   // nothing was changed by Recovery
   await page.goto('/#study');
   await expect(page.getByRole('link', { name: /Step case/ })).toBeVisible();
@@ -1565,7 +1561,7 @@ test('planner: give an unscheduled task a time, see it in the day, and tick a re
   await page.getByRole('button', { name: 'Give a time…' }).click();
   const pop = page.getByRole('group', { name: 'Choose a time for Sort the post' });
   await pop.getByLabel('Another day').fill(today);
-  await pop.getByLabel('Time (optional)').fill('14:00');
+  await pop.getByLabel('Time').fill('14:00');
   await pop.getByRole('button', { name: 'Set', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Task: Sort the post, 14:00–14:20' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Waiting for a day' }).getByText('Sort the post')).toHaveCount(0); // it left the unscheduled list
@@ -1857,10 +1853,10 @@ test('planner: travel time gives a leave-by line; a bad value is refused, and it
   await open(page);
   await page.goto('/#planner/day');
   const dlg = await newEvent(page, { name: 'Doctor', date: parisToday(), from: '14:30', to: '15:15' });
-  await dlg.getByLabel('Travel time, in minutes (optional)').fill('abc');
+  await dlg.getByLabel('Travel time, in minutes').fill('abc');
   await dlg.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dlg.getByRole('alert')).toContainText('whole number of minutes');
-  await dlg.getByLabel('Travel time, in minutes (optional)').fill('30');
+  await dlg.getByLabel('Travel time, in minutes').fill('30');
   await dlg.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText(/until Doctor\. Leave by 14:00, in /)).toBeVisible();
   await expect(page.getByText(/leave by 14:00 \(30 min travel\)/)).toBeVisible();
@@ -1906,7 +1902,7 @@ test('steps: break a task down by pasting an answer; sizes, shopping list, repea
   await seed(page, [{ id: 't1', type: 'task', data: { title: 'Desk makeover' } }]);
   const dlg = await openTaskFromInbox(page, 'Desk makeover');
   await dlg.getByText('Break it down with Claude').click();
-  await dlg.getByLabel('Anything Claude should know? (optional)').fill('I rent, nothing permanent');
+  await dlg.getByLabel('Anything Claude should know?').fill('I rent, nothing permanent');
   const prompt = dlg.locator('#bd-prompt');
   await expect(prompt).toHaveValue(/"Desk makeover"/);
   await expect(prompt).toHaveValue(/Some context: I rent, nothing permanent/);
@@ -2113,7 +2109,7 @@ test('planner: it opens as the day page: Now, Next, what is planned, and Day, We
   await expect(page.getByRole('button', { name: 'Open day, all day' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Now/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Next/ })).toBeVisible();
-  await expect(page.getByText('Nothing is due right now. A breather is allowed.')).toBeVisible();
+  await expect(page.getByText('Nothing is due right now.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Dentist, 09:30–10:15' })).toBeVisible();
   await expect(page.getByText('Rue Example')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Task: Sort the post, 14:00–14:20' })).toBeVisible();
@@ -2145,10 +2141,10 @@ test('planner: Plan a task plans a new task, or one you already have, and can fi
   await expect(dlg.getByRole('alert')).toContainText('Write a task, or choose one you already have');
   // a new task, sized, on the day being looked at, at a time found for it
   await dlg.getByLabel('What needs doing?').fill('Write the letter');
-  await dlg.getByLabel('About how long? (optional)').selectOption('short');
+  await dlg.getByLabel('About how long?').selectOption('short');
   await expect(dlg.getByLabel('Day')).toHaveValue(shiftDay(today, 2));
   await dlg.getByRole('button', { name: 'Find a free gap that day' }).click();
-  await expect(dlg.getByLabel('Time (optional)')).toHaveValue('08:00');
+  await expect(dlg.getByLabel('Time')).toHaveValue('08:00');
   await dlg.getByRole('button', { name: 'Plan it' }).click();
   await expect(dlg).toBeHidden();
   await expect(page.getByRole('button', { name: 'Task: Write the letter, 08:00–08:25' })).toBeVisible();
@@ -2157,7 +2153,7 @@ test('planner: Plan a task plans a new task, or one you already have, and can fi
   await page.getByRole('button', { name: 'Plan a task' }).click();
   await dlg.getByLabel('Which task?').selectOption({ label: 'Existing thing · 45 min' });
   await expect(dlg.getByLabel('What needs doing?')).toHaveCount(0); // its own title and length are kept
-  await dlg.getByLabel('Time (optional)').fill('13:15');
+  await dlg.getByLabel('Time').fill('13:15');
   await dlg.getByRole('button', { name: 'Plan it' }).click();
   await expect(page.getByRole('button', { name: 'Task: Existing thing, 13:15–14:00' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Waiting for a day' }).getByText('Existing thing')).toHaveCount(0);
@@ -2177,7 +2173,6 @@ test('planner: passed dates are on today\'s list with Today and Tomorrow buttons
   await page.goto('/#planner/day');
   const passed = page.getByRole('region', { name: 'Dates that have passed' });
   await expect(passed.getByText('Overdue thing')).toBeVisible();
-  await expect(passed.getByText('Nothing here has been changed')).toBeVisible();
   await page.goto(`/#planner/day/${shiftDay(today, 1)}`);
   await expect(page.getByText('1 earlier date has passed.')).toBeVisible();
   await page.getByRole('link', { name: 'See them on today’s list' }).click();
@@ -2590,9 +2585,8 @@ test('times: Plan a task shows her usual minutes and uses them for a new task; n
   const dlg = page.getByRole('dialog', { name: /Plan a task/ });
   await expect(dlg.locator('option[value="short"]')).toHaveText(/Short · about 21 min \(your usual\)/);
   await expect(dlg.locator('option[value="medium"]')).toHaveText('Medium · about 45 min');
-  await expect(dlg.getByText('Sizes marked “your usual” use your own timed steps')).toBeVisible();
   await dlg.getByLabel('What needs doing?').fill('Write to the bank');
-  await dlg.getByLabel('About how long? (optional)').selectOption('short');
+  await dlg.getByLabel('About how long?').selectOption('short');
   await dlg.getByRole('button', { name: 'Plan it' }).click();
   await expect(dlg).toBeHidden();
   const made = (await readBackup(page)).records.find((r) => r.type === 'task' && r.data.title === 'Write to the bank');
@@ -2710,7 +2704,6 @@ test('chime: "Play it once" in Settings plays a test and leaves a running countd
   await page.keyboard.press('Escape'); // hides the window; the countdown goes on
   await page.goto('/#settings');
   await page.getByRole('button', { name: 'Your times' }).click();
-  await expect(page.getByText('If you hear nothing, check the volume')).toBeVisible();
   await page.getByRole('button', { name: 'Play it once' }).click();
   const live = (await liveChimes(page)).sort((a: number, b: number) => a - b);
   expect(live).toHaveLength(2);
@@ -2831,7 +2824,7 @@ test('garden: earlier pages are listed by date only; older and later days open; 
   await page.getByText('A year ago today').click();
   await expect(page.getByText('A walk by the river.')).toBeVisible();
   await expect(page.getByText('Secret words from a year ago.')).toHaveCount(0); // only a link to the page, never its words
-  await page.getByRole('link', { name: /You wrote a page on/ }).click();
+  await page.getByRole('link', { name: /A page from/ }).click();
   await expect(page.getByRole('textbox', { name: /Your page for/ })).toHaveValue('Secret words from a year ago.');
 });
 
@@ -2974,12 +2967,11 @@ test('seeds: plant, move on, edit, plant a first step that is a real task, tick 
   await open(page);
   await page.goto('/#garden/seeds');
   await expect(page.getByRole('heading', { level: 1, name: 'Seeds' })).toBeVisible();
-  await expect(page.getByText('Nothing here, and that is fine.')).toHaveCount(4);
   // planting needs a few words
   await page.getByRole('button', { name: 'Plant it' }).click();
   await expect(page.getByText('Write a few words for the seed first.')).toBeVisible();
   await page.getByLabel('A new seed').fill('A reading corner by the window');
-  await page.getByLabel('Why it matters (optional)').fill('A place that is mine to sit in.');
+  await page.getByLabel('Why it matters').fill('A place that is mine to sit in.');
   await page.getByRole('button', { name: 'Plant it' }).click();
   const board = page.getByTestId('seed-board');
   const seedCol = board.getByRole('region', { name: /^Seed/ });
@@ -2995,7 +2987,7 @@ test('seeds: plant, move on, edit, plant a first step that is a real task, tick 
   await expect(card.getByRole('button', { name: 'Measure the corner' })).toBeVisible();
   // ticking the step shows here, and does not move the seed by itself
   await card.getByRole('checkbox', { name: 'Done: Measure the corner' }).check();
-  await expect(card.getByText('A first step is done. Water it, if it feels true.')).toBeVisible();
+  await expect(card.getByText('A first step is done.')).toBeVisible();
   await expect(seedCol.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
   // she moves it on herself, with an undo
   await card.getByRole('button', { name: 'Water it: A reading corner by the window' }).click();
@@ -3076,7 +3068,6 @@ test('letters: a draft is saved as you type, sealing needs words and a later day
   await open(page);
   const t = parisToday();
   await page.goto('/#garden/letters');
-  await expect(page.getByText('No letters yet.')).toBeVisible();
   // an untouched editor makes nothing
   await page.getByRole('button', { name: 'Clear' }).click();
   expect((await readBackup(page)).records.filter((r) => r.type === 'letter')).toHaveLength(0);
@@ -3141,7 +3132,7 @@ test('letters: one that is ready opens, shows its words, can be sealed again, an
   await expect(page.getByTestId('garden-strip')).toHaveCount(0);
   await page.goto('/#garden');
   await page.getByTestId('garden-settings').getByText('Garden settings').click();
-  await page.getByRole('checkbox', { name: /quiet line on Today when a letter is ready/ }).check();
+  await page.getByRole('checkbox', { name: /line on Today when a letter is ready/ }).check();
   await page.goto('/#today');
   await expect(page.getByTestId('garden-strip').getByText('A letter is ready to open.')).toBeVisible();
   await page.getByRole('button', { name: 'Recovery', exact: true }).click();
@@ -3198,17 +3189,17 @@ test('closing the day: offered on Today in the evening only if turned on, writes
   await page.goto('/#today');
   await expect(page.getByTestId('garden-strip')).toHaveCount(0); // off by default
   await page.goto('/#garden');
-  await expect(page.getByRole('link', { name: /Closing the day/ }).getByText('Optional · any evening')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Closing the day/ }).getByText('Any evening')).toBeVisible();
   await page.getByTestId('garden-settings').getByText('Garden settings').click();
   await page.getByRole('checkbox', { name: /link on Today from 18:00 to close the day/ }).check();
   await page.goto('/#today');
   await page.getByTestId('garden-strip').getByRole('link', { name: 'Closing the day, if you like' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Closing the day' })).toBeVisible();
-  await expect(page.getByText('2 tasks planned or due today stay where they are.')).toBeVisible(); // the done one is not counted
-  await expect(page.getByLabel('One good thing from today', { exact: true })).toHaveValue('The tea was exactly right.'); // today's own good thing is offered
+  await expect(page.getByText('2 tasks planned or due today')).toBeVisible(); // the done one is not counted
+  await expect(page.getByRole('textbox', { name: 'One good thing from today', exact: true })).toHaveValue('The tea was exactly right.'); // today's own good thing is offered
   await page.getByRole('checkbox', { name: /Set down what is still open/ }).check();
   await page.getByRole('checkbox', { name: /One good thing from today/ }).check();
-  await page.getByLabel('Tomorrow’s first small thing', { exact: true }).fill('Open the window');
+  await page.getByRole('textbox', { name: 'Tomorrow’s first small thing', exact: true }).fill('Open the window');
   await expect(page.getByRole('checkbox', { name: /Tomorrow’s first small thing/ })).toBeChecked(); // typing ticks its box
   await page.getByRole('button', { name: 'Close the day', exact: true }).click();
   await expect(page.getByTestId('closed')).toContainText('3 lines were written on today’s page');
@@ -3255,7 +3246,7 @@ test('closing the day: with no page yet it makes one kept out of search; in the 
   await expect(page.getByTestId('garden-strip')).toHaveCount(0);
   await page.getByRole('button', { name: 'Normal', exact: true }).click();
   await page.goto('/#garden/close');
-  await page.getByLabel('Tomorrow’s first small thing', { exact: true }).fill('Open the window');
+  await page.getByRole('textbox', { name: 'Tomorrow’s first small thing', exact: true }).fill('Open the window');
   await page.getByRole('button', { name: 'Close the day', exact: true }).click();
   const b = await readBackup(page);
   const pg = b.records.find((r) => r.type === 'journal' && r.data.day === t)!;
@@ -3335,8 +3326,7 @@ test('looking back: with nothing in the month it says so kindly, never shows a f
   await expect(page.getByRole('link', { name: /Looking back/ }).getByText('Quiet')).toBeVisible();
   await page.goto('/#garden/back');
   await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible(); // last month is empty, so this one
-  await expect(page.getByTestId('back-empty')).toContainText('Nothing from this month yet, and that is fine.');
-  await expect(page.getByText(/Star a page and one line of it can appear here/)).toBeVisible();
+  await expect(page.getByTestId('back-empty')).toContainText('Nothing from this month yet.');
   // a month in the future, or nonsense, falls back instead of showing an empty future
   await page.goto('/#garden/back/2999-01');
   await expect(page.getByRole('heading', { level: 1, name: monthTitle(now) })).toBeVisible();
@@ -3371,4 +3361,57 @@ test('looking back: starring a page is saved, and a page is never starred unless
   await expect(page.getByRole('checkbox', { name: /Star this page/ })).toBeChecked();
   b = await readBackup(page);
   expect(b.records.find((r) => r.type === 'journal' && r.data.day === t)!.data.starred).toBe(true);
+});
+
+// ---- quieter screens (0.5.4) ----
+test('garden: the page keeps the prompt and the three moods in tidy rows on a phone, and the landing has no privacy block', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#garden');
+  await expect(page.getByRole('heading', { level: 1, name: 'The Private Garden' })).toBeVisible();
+  await expect(page.getByText('Privacy, said plainly')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Privacy/ })).toHaveCount(0);
+  await page.goto('/#garden/page');
+  // a long prompt: the refresh button sits beside the text and never pushes it upwards or off the screen
+  const text = page.getByTestId('prompt');
+  const again = page.getByRole('button', { name: 'Show another prompt' });
+  await expect(text).toBeVisible();
+  for (let i = 0; i < 12; i++) {
+    const a = (await text.boundingBox())!;
+    const b = (await again.boundingBox())!;
+    expect(b.width).toBeGreaterThanOrEqual(44);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.x + b.width, 'the button stays on screen').toBeLessThanOrEqual(390);
+    expect(a.x + a.width, 'the text ends before the button').toBeLessThanOrEqual(b.x + 1);
+    expect(Math.abs(a.y + a.height / 2 - (b.y + b.height / 2)), 'text and button share a row').toBeLessThanOrEqual(Math.max(a.height, b.height) / 2 + 1);
+    await again.click();
+  }
+  // the three moods share one row and one width
+  const boxes = [];
+  for (const name of ['Low', 'Okay', 'Good']) boxes.push((await page.getByRole('group', { name: 'Mood' }).getByRole('button', { name, exact: true }).boundingBox())!);
+  expect(new Set(boxes.map((b) => Math.round(b.y))).size, 'one row').toBe(1);
+  expect(Math.max(...boxes.map((b) => b.width)) - Math.min(...boxes.map((b) => b.width)), 'equal widths').toBeLessThanOrEqual(1);
+  expect(boxes[0]!.x).toBeGreaterThanOrEqual(0);
+  expect(boxes[2]!.x + boxes[2]!.width).toBeLessThanOrEqual(390);
+  // nothing says "optional", and nothing sideways
+  await expect(page.getByText(/optional/i)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('no screen tells her something is optional', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  for (const hash of ['today', 'inbox', 'planner', 'planner/week', 'writing', 'study', 'garden', 'garden/page', 'garden/good', 'garden/seeds', 'garden/letters', 'garden/close', 'garden/back', 'settings']) {
+    await page.goto(`/#${hash}`);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
+  }
+  // forms that are folded away until she asks for them
+  await page.goto('/#study');
+  await page.getByRole('button', { name: 'Start a case', exact: true }).click();
+  await expect(page.getByText(/\boptional\b/i), 'on the Study form').toHaveCount(0);
+  await page.goto('/#planner');
+  await page.getByRole('button', { name: 'Plan a task', exact: true }).click();
+  await expect(page.getByText(/\boptional\b/i), 'in Plan a task').toHaveCount(0);
 });

@@ -59,29 +59,28 @@
   {#if finished !== null}
     <section class="card stack" role="status" aria-live="polite" data-testid="closed">
       <h2>The day is closed.</h2>
-      <p class="muted">{finished ? `${finished} ${finished === 1 ? 'line was' : 'lines were'} written on today’s page, under what you already wrote.` : 'Nothing was written. Your tasks were not changed.'} Good night.</p>
+      <p class="muted">{finished ? `${finished} ${finished === 1 ? 'line was' : 'lines were'} written on today’s page.` : 'Nothing was written.'}</p>
       <div class="row"><a class="btn primary" href="#garden">Back to the Garden</a>{#if finished}<a class="btn" href={`#garden/page/${day}`}>See today’s page</a>{/if}</div>
     </section>
   {:else}
     <section class="card stack" aria-label="Closing the day">
-      <p class="muted">Three small things, all optional. Take one, all or none. It only writes the lines you choose, and it never changes your tasks.{#if alreadyClosed} You already closed today once. Closing again just adds more lines.{/if}</p>
+      {#if alreadyClosed}<p class="muted">You already closed today once.</p>{/if}
 
       <div class="item">
-        <label class="chk"><input type="checkbox" bind:checked={takeOpen} /><span><strong>Set down what is still open</strong> <span class="opt">optional</span></span></label>
-        <p class="muted small">{openTasks === 0 ? 'Nothing is waiting for today.' : `${openTasks} ${openTasks === 1 ? 'task' : 'tasks'} planned or due today ${openTasks === 1 ? 'stays' : 'stay'} where ${openTasks === 1 ? 'it is' : 'they are'}. Nothing is moved or deleted.`}</p>
+        <label class="chk"><input type="checkbox" bind:checked={takeOpen} /><span><strong>Set down what is still open</strong></span></label>
+        <p class="muted small">{openTasks === 0 ? 'Nothing is waiting for today.' : `${openTasks} ${openTasks === 1 ? 'task' : 'tasks'} planned or due today`}</p>
       </div>
 
       <div class="item">
-        <label class="chk"><input type="checkbox" bind:checked={takeGood} /><span><strong>One good thing from today</strong> <span class="opt">optional</span></span></label>
+        <label class="chk"><input type="checkbox" bind:checked={takeGood} /><span><strong>One good thing from today</strong></span></label>
         <label class="sr" for="cl-g">One good thing from today</label>
         <input id="cl-g" type="text" maxlength="500" placeholder="Something small" autocomplete="off" bind:value={good} oninput={() => { if (good.trim()) takeGood = true; }} />
       </div>
 
       <div class="item">
-        <label class="chk"><input type="checkbox" bind:checked={takeTomorrow} /><span><strong>Tomorrow’s first small thing</strong> <span class="opt">optional</span></span></label>
+        <label class="chk"><input type="checkbox" bind:checked={takeTomorrow} /><span><strong>Tomorrow’s first small thing</strong></span></label>
         <label class="sr" for="cl-t">Tomorrow’s first small thing</label>
         <input id="cl-t" type="text" maxlength="300" placeholder="For example: open the window" autocomplete="off" bind:value={tomorrowText} oninput={() => { if (tomorrowText.trim()) takeTomorrow = true; }} />
-        <p class="muted small">It becomes tomorrow’s intention. It does not become a task.</p>
       </div>
 
       {#if err}<p class="err" role="alert">{err}</p>{/if}
@@ -103,7 +102,6 @@
   .item:last-of-type { border-bottom: 0; }
   .chk { display: flex; gap: 0.7rem; align-items: flex-start; min-height: 44px; cursor: pointer; }
   .chk input { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; flex: none; accent-color: var(--accent); }
-  .opt { font-size: 0.8rem; color: var(--muted); margin-left: 0.4rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .err { margin: 0; font-weight: 600; color: var(--link); }
   .small { font-size: 0.9rem; margin: 0; }

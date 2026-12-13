@@ -44,7 +44,6 @@
 <div class="two">
   <section class="card stack" aria-labelledby="gg-h">
     <h1 id="gg-h">Good things</h1>
-    <p class="muted">One to three lines, as small as you like. Today: <strong>{todays.length}</strong>{todays.length >= 1 ? ', and that is plenty' : ''}.</p>
     {#if todays.length}
       <ul class="lines" data-testid="good-today">
         {#each todays as x (x.id)}<li><span class="t">{x.data.text}</span><button class="linkbtn" aria-label={`Remove: ${x.data.text}`} onclick={() => removeRec(x.id, 'Good thing')}>Remove</button></li>{/each}
@@ -58,7 +57,7 @@
     </form>
     <details class="earlier" bind:open={showGood}>
       <summary>{before.length ? `Earlier good things (${before.length})` : 'Earlier good things'}</summary>
-      {#if !before.length}<p class="muted">Nothing earlier yet.</p>{:else}
+      {#if !before.length}<p class="muted">Nothing earlier.</p>{:else}
         <ul class="lines">
           {#each before.slice(0, 60) as x (x.id)}<li><span class="t"><span class="muted small">{dayShort(x.data.day)} {x.data.day.slice(0, 4)}</span><br />{x.data.text}</span></li>{/each}
         </ul>
@@ -69,7 +68,6 @@
 
   <section class="card stack" aria-labelledby="gi-h">
     <h2 id="gi-h" class="h">Intentions</h2>
-    <p class="muted">A few words, not a goal. They sit quietly until the day, week or season is over, then step aside. Nothing is marked as failed.</p>
     <dl class="cur" data-testid="intentions-now">
       {#each SPANS as s}
         <div><dt class="eyebrow">{SPAN_LABEL[s]}</dt>

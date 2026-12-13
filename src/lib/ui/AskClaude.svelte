@@ -73,12 +73,11 @@
   }
 </script>
 
-<p class="muted lead">Build a question for Claude from your own notes. <strong>Nothing is sent from Inès.</strong> You read the prompt below, copy it, and paste it into Claude yourself.</p>
 
 {#if !people.length}
   <section class="card empty">
     <h2>Add a character first</h2>
-    <p>The prompt is built around one character: their profile, their “Avoid” list, and what the timeline says they are aware of. Add one in the Characters tab, then come back.</p>
+    <p>Add a character in the Characters tab first.</p>
   </section>
 {:else}
   <form class="card form" onsubmit={(e) => e.preventDefault()} aria-label="Build a prompt">
@@ -105,11 +104,6 @@
           <option value="">The whole story so far (no limit)</option>
           {#each arcs as a (a.id)}<option value={a.id}>Up to the end of “{a.data.name}”</option>{/each}
         </select>
-        <p class="muted small hint">
-          {#if !arcs.length}You have no arcs yet. Add them in the Timeline tab if you want the prompt to include a timeline.
-          {:else if upTo}Later arcs are left out, so Claude does not use things that have not happened yet.
-          {:else}Everything you recorded is included.{/if}
-        </p>
       </div>
     </div>
 
@@ -120,7 +114,6 @@
 
     <details class="inc">
       <summary>What to include <span class="muted">({includedCount} of {KEYS.length})</span></summary>
-      <p class="muted small">Only what is ticked goes into the prompt. Longer sections are off to begin with.</p>
       <div class="checks">
         {#each KEYS as k}
           <label class="check"><input type="checkbox" bind:checked={d.include[k]} /> {INCLUDE_LABEL[k]}</label>
@@ -129,11 +122,9 @@
     </details>
   </form>
 
+  {#if result}
   <section class="out" aria-labelledby="ask-out">
     <h2 id="ask-out">Your prompt</h2>
-    {#if !result}
-      <p class="muted">Choose a character above and the prompt appears here.</p>
-    {:else}
       {#if result.notes.length}
         <ul class="notes" aria-label="Things to know before you copy">{#each result.notes as n}<li>{n}</li>{/each}</ul>
       {/if}
@@ -145,13 +136,12 @@
         <span class="muted small">About {result.words.toLocaleString('en-GB')} words{#if result.counts.events}{' '}· {result.counts.events} event{result.counts.events === 1 ? '' : 's'}{/if}</span>
       </div>
       <p class="status" role="status" class:bad={failed}>{status}</p>
-      <p class="muted small">What you see above is exactly what you will send when you paste it. It contains your own notes, so read it first and untick anything you would rather keep out.</p>
-    {/if}
+      <p class="muted small">This text contains your own notes.</p>
   </section>
+  {/if}
 {/if}
 
 <style>
-  .lead { max-width: 46rem; margin: 0 0 1rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .small { font-size: 0.85rem; }
   .empty { max-width: 46rem; }
@@ -162,7 +152,6 @@
   .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
   label { display: block; margin-bottom: 0.3rem; }
   textarea { width: 100%; box-sizing: border-box; max-width: 100%; }
-  .hint { margin: 0.35rem 0 0; }
   .inc summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 0.4rem; }
   .inc summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin-right: 0.4rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
   .inc[open] > summary::before { transform: rotate(45deg); }

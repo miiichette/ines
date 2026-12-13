@@ -41,12 +41,10 @@
   {#if isPast}
     <p class="muted small">This day has passed, so nothing is suggested.</p>
   {:else if !proposals.length}
-    <p class="muted small">Suggests where the tasks waiting for a day could go on {isToday ? 'today' : dayLong(day)}. Nothing moves until you accept, and a gap is left between things.</p>
     {#if message}<p class="note" role="status">{message}</p>{/if}
     <button class="btn primary" onclick={plan} disabled={!pool.length} title={pool.length ? '' : 'Nothing is waiting for a day'}>{asked ? 'Suggest again' : 'Plan my day'}</button>
     {#if !pool.length}<p class="muted small">Nothing is waiting for a day.</p>{/if}
   {:else}
-    <p class="muted small">Nothing moves until you accept. The trip to an appointment is kept free.</p>
     <ul>
       {#each proposals as p (p.id)}
         {@const i = info(p.id)}

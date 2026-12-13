@@ -157,9 +157,6 @@
         </button>
       {/each}
     </div>
-    <p class="muted small note">
-      {#if eff === 'recovery'}Shuttered rooms are resting, not locked. Tap one and you can still open it.{:else}A lit room has something open. A quiet room is simply quiet; nothing is overdue because a window is dark.{/if}
-    </p>
   </section>
 
   <section class="side" id="today-panel" aria-label={selected === 'hall' ? 'Today' : (cur?.name ?? 'Room')}>
@@ -196,9 +193,9 @@
           </div>
         {/each}
         {#if eff === 'recovery'}
-          <p class="muted small foot">A minimum viable day is the appointment, one small thing, a little care. That counts as a day.{#if day.resting}{' '}{day.resting} other {day.resting === 1 ? 'thing is' : 'things are'} resting, not removed. Nothing was changed.{/if}</p>
+          <p class="muted small foot">{#if day.resting}{day.resting} other {day.resting === 1 ? 'thing is' : 'things are'} resting.{/if}</p>
         {:else if day.resting}
-          <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day. Nothing was changed.</p>
+          <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day.</p>
         {/if}
       </div>
       {#if garden}
@@ -230,7 +227,6 @@
             {/each}
           </ul>
           {#if studyDue.length > 5}<p class="muted small">and {studyDue.length - 5} more in the Study</p>{/if}
-          {#if eff === 'recovery'}<p class="muted small">Only hard deadlines show while you are in Recovery. Everything else is resting in the Study, not removed.</p>{/if}
         </div>
       {/if}
     {:else if cur}
@@ -298,7 +294,6 @@
   .rsub { font-size: 0.82rem; line-height: 1.3; }
   .rstatus { margin-top: auto; font-size: 0.8rem; font-weight: 600; padding: 0.2rem 0.75rem; border-radius: 999px; border: 1px solid currentColor; }
   .rstatus.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .note { margin-top: 1rem; }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; }
   h2 { font-size: 2.2rem; }
   .shelf { margin-top: 1.1rem; }

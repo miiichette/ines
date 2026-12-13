@@ -42,10 +42,9 @@
     <h2>Account and sync</h2>
     {#if app.cloud}
       <p>Signed in as <strong>{app.email}</strong>.</p>
-      <p class="muted">Your data is kept in your own private database and copied to this device so the app works offline. Status: <strong>{app.sync.kind === 'idle' ? 'connected' : app.sync.kind}</strong>.</p>
+      <p class="muted">Status: <strong>{app.sync.kind === 'idle' ? 'connected' : app.sync.kind}</strong>.</p>
       <div class="row"><button class="btn" onclick={() => app.syncNow()}>Sync now</button></div>
       <h3>Sign out</h3>
-      <p class="muted">Signing out removes this device's copy. Your data stays safe in your database and returns when you sign in again.</p>
       {#if confirmOut}
         {#if app.dirtyCount > 0}<p class="warn" role="alert">{app.dirtyCount} change{app.dirtyCount === 1 ? ' has' : 's have'} not reached your database yet and would be lost. Connect to the internet and sync first, or download a backup.</p>{/if}
         <div class="row"><button class="btn danger" onclick={() => app.signOut()}>Sign out and clear this device</button><button class="btn" onclick={() => (confirmOut = false)}>Stay signed in</button></div>
@@ -54,7 +53,6 @@
       {/if}
     {:else}
       <p>Cloud sync is <strong>not set up</strong>, so everything is stored on this device only.</p>
-      <p class="muted">To sync between your phone and computers, follow the setup guide in <code>docs/SETUP.md</code> in your repository. Until then, download backups regularly (Data and backup).</p>
     {/if}
   {:else}
     <h2>About</h2>

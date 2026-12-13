@@ -120,7 +120,6 @@
         </div>
         <fieldset>
           <legend>Planning</legend>
-          <p class="muted small">Optional. A planned day puts the task in the Planner. A deadline is a date it must be done by, and does not plan time.</p>
           <div class="grid">
             <div><label for="t-pday">Planned day</label>
               <input id="t-pday" type="date" value={rec.data.plan_day ?? ''} onchange={(e) => setPlanDay(e.currentTarget.value)} /></div>
@@ -140,10 +139,9 @@
               </select></div>
             {#if rFreq !== 'none'}
               <div><label for="t-rint">Every how many?</label><input id="t-rint" type="number" min="1" max="99" bind:value={rInt} onchange={saveRepeat} /></div>
-              <div><label for="t-runtil">Until (optional)</label><input id="t-runtil" type="date" bind:value={rUntil} onchange={saveRepeat} /></div>
+              <div><label for="t-runtil">Until</label><input id="t-runtil" type="date" bind:value={rUntil} onchange={saveRepeat} /></div>
             {/if}
           </div>
-          {#if rFreq !== 'none'}<p class="muted small">When you tick it, the next one appears on its day. Nothing piles up if you are late.</p>{/if}
           <div class="row"><button class="btn" onclick={toEvent}>Turn into an event</button></div>
         </fieldset>
         <TaskSteps id={rec.id} />

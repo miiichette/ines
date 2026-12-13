@@ -144,7 +144,7 @@
 </div>
 
 {#if eff === 'recovery'}
-  <p class="card soft rec">Recovery day: appointments and the lightest tasks only.{#if restingPlanned > 0} {restingPlanned} planned {restingPlanned === 1 ? 'task is' : 'tasks are'} resting. Nothing was moved or changed.{/if}</p>
+  <p class="card soft rec">Recovery day: appointments and the lightest tasks only.{#if restingPlanned > 0} {restingPlanned} planned {restingPlanned === 1 ? 'task is' : 'tasks are'} resting.{/if}</p>
 {/if}
 
 <div class="layout" class:wide={view !== 'day'}>
@@ -168,7 +168,6 @@
     {#if view === 'day' && upcoming.length}
       <section class="card rooms" aria-labelledby="rooms-h">
         <h2 id="rooms-h">From your other rooms</h2>
-        <p class="muted small">Dates that live elsewhere in Inès. Tap one to open it where it lives.</p>
         <ul>{#each upcoming as c (c.href + c.date + c.label)}<li><span class="chip">{c.room}</span> <a href={c.href}>{c.label}</a> <span class="muted small">· {dayShort(c.date)}</span></li>{/each}</ul>
       </section>
     {/if}

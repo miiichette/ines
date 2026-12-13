@@ -38,7 +38,6 @@
 </script>
 
 <h1>Inbox</h1>
-<p class="muted lead">Put anything here without deciding what it is. Turn it into something later, or never.</p>
 
 <form class="card add" onsubmit={(e) => { e.preventDefault(); add(); }}>
   <label for="inbox-add" class="sr">New note</label>
@@ -54,7 +53,7 @@
 </div>
 
 {#if notes.length === 0}
-  <p class="empty card">{query ? 'Nothing matches that search.' : showArchived ? 'The archive is empty.' : 'Your Inbox is empty. That is a perfectly good state.'}</p>
+  <p class="empty card">{query ? 'Nothing matches that search.' : showArchived ? 'The archive is empty.' : 'Your Inbox is empty.'}</p>
 {/if}
 
 <ul>
@@ -81,7 +80,6 @@
 
 <style>
   h1 { font-size: 3rem; margin-bottom: 0.3rem; }
-  .lead { margin-bottom: 1.4rem; }
   .add { display: grid; gap: 0.7rem; margin-bottom: 1rem; }
   .tools { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .tools input { flex: 1 1 14rem; }

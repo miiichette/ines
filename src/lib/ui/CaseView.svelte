@@ -102,7 +102,7 @@
 
 {#if !c}
   <p><a href="#study">← The Study</a></p>
-  <section class="card"><h2>This case isn’t here</h2><p class="muted">It may be in the recycle bin (Settings → Data), or it was removed on another device.</p></section>
+  <section class="card"><h2>This case isn’t here</h2></section>
 {:else}
   <p class="back"><a href="#study">← The Study</a></p>
   <header class="head">
@@ -137,7 +137,6 @@
         {#if d.deadline}<p class="muted small">{niceDate(d.deadline)} · {whenText(d.deadline, app.todayIso)}</p>{/if}
       </div>
     </div>
-    <p class="muted small">Only dates you type or copy from a letter or an official page. Inès never works out a deadline.</p>
     <div class="row">
       <button class="btn" onclick={toToday} disabled={!String(d.next ?? '').trim()}>Put this step on Today</button>
     </div>
@@ -148,7 +147,7 @@
 
   <section class="card" aria-labelledby="docs-h">
     <h2 id="docs-h">Documents {#if prog.total}<span class="hint">{prog.sent} of {prog.total} sent{prog.have ? ` · ${prog.have} ready` : ''}</span>{/if}</h2>
-    {#if !docs.length}<p class="muted small">No list yet. Copy the list from the official page or from the letter you received, and paste it below.</p>{/if}
+    {#if !docs.length}<p class="muted small">No documents yet.</p>{/if}
     <ul class="docs">
       {#each docs as x, i (i)}
         <li>
@@ -183,15 +182,15 @@
         {#each ['in', 'out', 'call'] as const as k}<button type="button" class="pill" aria-pressed={kind === k} onclick={() => (kind = k)}>{NOTE_KIND_LABEL[k]}</button>{/each}
       </div>
       <div class="grid">
-        <div><label for="cv-hd">Date</label><input id="cv-hd" type="date" bind:value={when} /><p class="muted small">Today if left empty</p></div>
-        <div><label for="cv-hl">Link to the message or file (optional)</label><input id="cv-hl" type="text" bind:value={link} placeholder="https://…" autocomplete="off" /></div>
+        <div><label for="cv-hd">Date</label><input id="cv-hd" type="date" bind:value={when} /></div>
+        <div><label for="cv-hl">Link to the message or file</label><input id="cv-hl" type="text" bind:value={link} placeholder="https://…" autocomplete="off" /></div>
       </div>
       <label for="cv-ht">What happened</label>
       <textarea id="cv-ht" rows="2" bind:value={what} placeholder="A line is enough: who, what, what they said"></textarea>
       {#if hErr}<p class="err" role="alert">{hErr}</p>{/if}
       <div class="row"><button class="btn primary" type="submit">Add to history</button></div>
     </form>
-    {#if !history.length}<p class="muted small">Nothing yet. Add a line each time something is sent, received or said, and you’ll never need to reread every email.</p>{/if}
+    {#if !history.length}<p class="muted small">Nothing yet.</p>{/if}
     <ol class="hist">
       {#each history as n (n.id)}
         {@const u = safeUrl(n.data.link)}
@@ -215,7 +214,6 @@
 
   <section class="card" aria-labelledby="refs-h">
     <h2 id="refs-h">Reference numbers</h2>
-    <p class="muted small">Don’t save passwords or full card or bank numbers here. Your data is encrypted in storage but not end-to-end, and backup files are readable text.</p>
     <ul class="refs">
       {#each refs as r, i (i)}
         <li>
@@ -237,7 +235,7 @@
     <h2 id="who-h">Who to contact and where</h2>
     <label for="cv-contact">Contact details</label>
     <textarea id="cv-contact" rows="3" value={d.contact ?? ''} onchange={text('contact')} placeholder="Names, phone numbers, opening hours, the counter or the address"></textarea>
-    <label for="cv-site">Official page for this procedure (optional)</label>
+    <label for="cv-site">Official page for this procedure</label>
     <input id="cv-site" type="text" value={d.site ?? ''} onchange={saveSite} placeholder="Paste the address of the official page" autocomplete="off" />
     {#if site}<p><a href={site} target="_blank" rel="noopener noreferrer">Open the official page</a></p>{/if}
     <label for="cv-notes">Notes</label>

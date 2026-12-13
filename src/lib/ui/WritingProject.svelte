@@ -194,10 +194,10 @@
       <div><label for="pd-title">Title</label><input id="pd-title" type="text" value={project.data.title} maxlength="200" onchange={(e) => saveProject({ title: e.currentTarget.value })} /></div>
       <div><label for="pd-kind">Kind</label>
         <select id="pd-kind" value={project.data.kind} onchange={(e) => saveProject({ kind: e.currentTarget.value })}>{#each PROJECT_KINDS as k}<option value={k}>{KIND_LABEL[k]}</option>{/each}</select></div>
-      <div><label for="pd-fandom">Fandom or setting (optional)</label><input id="pd-fandom" type="text" value={project.data.fandom ?? ''} maxlength="200" onchange={(e) => saveProject({ fandom: e.currentTarget.value })} /></div>
+      <div><label for="pd-fandom">Fandom or setting</label><input id="pd-fandom" type="text" value={project.data.fandom ?? ''} maxlength="200" onchange={(e) => saveProject({ fandom: e.currentTarget.value })} /></div>
       <div><label for="pd-status">Where it is</label>
         <select id="pd-status" value={project.data.status} onchange={(e) => saveProject({ status: e.currentTarget.value })}>{#each PROJECT_STATUS as s}<option value={s}>{STATUS_LABEL[s]}</option>{/each}</select></div>
-      <div><label for="pd-goal">Words per writing day (optional)</label>
+      <div><label for="pd-goal">Words per writing day</label>
         <input id="pd-goal" type="text" inputmode="numeric" value={project.data.daily_goal ?? ''} placeholder="No goal" onchange={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined || v === 0) { projectError = 'A goal must be a whole number above zero, or empty for none.'; } else saveProject({ daily_goal: v }); }} /></div>
     </div>
     <div><label for="pd-sum">Summary</label><textarea id="pd-sum" rows="4" value={project.data.summary ?? ''} maxlength="20000" onchange={(e) => saveProject({ summary: e.currentTarget.value })}></textarea></div>
@@ -241,7 +241,7 @@
   {/if}
   {#if chapterError}<p class="err" role="alert">{chapterError}</p>{/if}
   {#if !chapters.length}
-    <p class="card">No chapters yet. Add one above. Ideas, half-chapters and chapters you may never write all belong here; you can move them along whenever you like.</p>
+    <p class="card">No chapters yet.</p>
   {:else}
     <div class="strip" aria-hidden="true">
       {#each chapters as c (c.id)}<span class="seg" style={`--stage: var(--stage-${c.data.status})`} title={`${c.data.title}: ${CHAPTER_LABEL[c.data.status] ?? c.data.status}`}></span>{/each}
@@ -255,7 +255,7 @@
         </button>
       {/each}
     </div>
-    {#if stageFilter !== 'all'}<p class="muted small">Showing {CHAPTER_LABEL[stageFilter]?.toLowerCase()} only, still in book order. Show all chapters to change their order.</p>{/if}
+    {#if stageFilter !== 'all'}<p class="muted small">Showing {CHAPTER_LABEL[stageFilter]?.toLowerCase()} only.</p>{/if}
     {#if !shown.length}
       <p class="card">No chapters at this stage right now.</p>
     {:else}
@@ -290,7 +290,6 @@
 {:else if tab === 'ask'}
   <AskClaude {project} selectId={askId} />
 {:else if tab === 'shelf'}
-  <p class="muted note">These are links. Inès never opens, copies, edits or shares the documents themselves, so your story bible stays exactly where it is.</p>
   <form class="card shelfform" onsubmit={addShelf}>
     <h2>Add to the shelf</h2>
     <div class="grid">
@@ -298,8 +297,8 @@
       <div><label for="sh-kind">What it is</label>
         <select id="sh-kind" bind:value={sKind} onchange={() => (sKindTouched = true)}>{#each SHELF_KINDS as k}<option value={k}>{SHELF_LABEL[k]}</option>{/each}</select></div>
     </div>
-    <div><label for="sh-url">Link {needsUrl(sKind) ? '' : '(optional)'}</label><input id="sh-url" type="text" inputmode="url" bind:value={sUrl} oninput={urlTyped} placeholder="https://docs.google.com/…" autocomplete="off" /></div>
-    <div><label for="sh-note">Note (optional)</label><input id="sh-note" type="text" bind:value={sNote} maxlength="5000" /></div>
+    <div><label for="sh-url">Link </label><input id="sh-url" type="text" inputmode="url" bind:value={sUrl} oninput={urlTyped} placeholder="https://docs.google.com/…" autocomplete="off" /></div>
+    <div><label for="sh-note">Note</label><input id="sh-note" type="text" bind:value={sNote} maxlength="5000" /></div>
     {#if sError}<p class="err" role="alert">{sError}</p>{/if}
     <div><button class="btn primary" type="submit">Add to shelf</button></div>
   </form>
@@ -333,10 +332,9 @@
       {/each}
     </ul>
   {:else}
-    <p class="card">Nothing on the shelf yet. Paste the link to a document you want close at hand, such as your story bible, and give it a name.</p>
+    <p class="card">Nothing on the shelf yet.</p>
   {/if}
 {:else}
-  <p class="muted note">Inès cannot see inside Pages or Google Docs, so you tell it the total when you feel like it. The change since your previous count becomes that day's words. Skipped days stay blank, and nothing is counted against you.</p>
   <section class="card stats" aria-label="Summary">
     <div><p class="eyebrow">Now</p><p class="big">{latest ? fmt(latest.data.total) : '—'}</p><p class="muted small">words</p></div>
     <div><p class="eyebrow">Today</p><p class="big">{counted.length > 1 ? signed(today) : '—'}</p>
@@ -350,7 +348,7 @@
       <div><label for="w-date">Date</label><input id="w-date" type="date" bind:value={wDate} max={app.todayIso} /></div>
     </div>
     {#if chapterSum !== null}<div><button type="button" class="linkbtn" onclick={() => (wTotal = String(chapterSum))}>Use the chapters' total ({fmt(chapterSum)})</button></div>{/if}
-    <div><label for="w-note">Note (optional)</label><input id="w-note" type="text" bind:value={wNote} maxlength="500" /></div>
+    <div><label for="w-note">Note</label><input id="w-note" type="text" bind:value={wNote} maxlength="500" /></div>
     {#if wError}<p class="err" role="alert">{wError}</p>{/if}
     <div><button class="btn primary" type="submit">Save count</button></div>
   </form>
@@ -366,7 +364,7 @@
       {/each}
     </ul>
   {:else}
-    <p class="card">No counts yet. Your first one is just a starting point; it is never treated as a day's writing.</p>
+    <p class="card">No counts yet.</p>
   {/if}
 {/if}
 
@@ -378,7 +376,7 @@
       <div class="grid">
         <div><label for="chd-status">Stage</label>
           <select id="chd-status" value={chapter.data.status} onchange={(e) => edit({ status: e.currentTarget.value }, true)}>{#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}</select></div>
-        <div><label for="chd-words">Words in this chapter (optional)</label>
+        <div><label for="chd-words">Words in this chapter</label>
           <input id="chd-words" type="text" inputmode="numeric" value={chapter.data.words ?? ''}
             oninput={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { chErr = 'Words must be a whole number, or empty.'; } else { chErr = null; liveWords = { id: chapter.id, v }; edit({ words: v }); } }}
             onblur={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { e.currentTarget.value = chapter.data.words ?? ''; chErr = null; liveWords = null; } else { flushChapter(); e.currentTarget.value = v === null ? '' : fmt(v); } }} /></div>
@@ -387,7 +385,6 @@
       <div><label for="chd-notes">Notes</label><textarea id="chd-notes" rows="5" value={chapter.data.notes ?? ''} oninput={(e) => edit({ notes: e.currentTarget.value })}></textarea></div>
       <ChapterThreads projectId={pid} {chapter} />
       {#if chErr}<p class="err" role="alert">{chErr}</p>{/if}
-      <p class="muted small">Changes save by themselves.</p>
       <div class="row"><button class="btn danger" onclick={deleteChapter}>Delete chapter</button></div>
     </div>
   {/if}
@@ -428,7 +425,6 @@
   .chip.zero { color: var(--muted); }
   .chip[aria-pressed='true'] { background: var(--soft); border-color: var(--ink); outline: 1px solid var(--ink); }
   .chip[aria-pressed='true'] .n { color: var(--ink); }
-  .note { max-width: 44rem; margin-bottom: 1rem; }
   .shelfform { display: grid; gap: 0.9rem; max-width: 44rem; margin-bottom: 1.2rem; }
   .shelflist { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.7rem; max-width: 44rem; }
   .item { display: grid; gap: 0.7rem; }

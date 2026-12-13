@@ -30,12 +30,11 @@
 
 <section class="card inbox" aria-labelledby="inb-h">
   <h2 id="inb-h">Waiting for a day</h2>
-  <p class="muted small">Tasks without a day yet. They are never lost. Choose “Give a time” to place one.</p>
   <div class="row" role="group" aria-label="Filter the unscheduled tasks">
     {#each FILTERS as [id, name]}<button class="pill" aria-pressed={filter === id} onclick={() => onFilter(id)}>{name}</button>{/each}
   </div>
   {#if !tasks.length}
-    <p class="muted empty">{filter === 'all' ? 'Every open task has a day, or there are none. Add one with Capture.' : 'No task matches. Energy and length are only what you entered yourself.'}</p>
+    <p class="muted empty">{filter === 'all' ? 'No tasks waiting for a day.' : 'No task matches.'}</p>
   {/if}
   <ul>
     {#each tasks as t (t.id)}
@@ -63,7 +62,7 @@
             <div class="manual">
               <label for={`pd-${t.id}`}>Another day</label>
               <input id={`pd-${t.id}`} type="date" bind:value={day} />
-              <label for={`pt-${t.id}`}>Time (optional)</label>
+              <label for={`pt-${t.id}`}>Time</label>
               <input id={`pt-${t.id}`} type="time" bind:value={time} />
               <button class="btn primary" onclick={() => manual(t)}>Set</button>
             </div>
@@ -73,7 +72,7 @@
       </li>
     {/each}
   </ul>
-  {#if resting > 0}<p class="muted small">{resting} more {resting === 1 ? 'task is' : 'tasks are'} resting today. Nothing was moved or changed.</p>{/if}
+  {#if resting > 0}<p class="muted small">{resting} more {resting === 1 ? 'task is' : 'tasks are'} resting today.</p>{/if}
 </section>
 
 <style>

@@ -156,8 +156,7 @@
 
   <details class="sub" data-testid="breakdown">
     <summary>Break it down with Claude</summary>
-    <p class="muted small">Nothing is sent from Inès. Copy the prompt, paste it into Claude yourself, then paste its answer back here.</p>
-    <label for="bd-ctx">Anything Claude should know? (optional)</label>
+    <label for="bd-ctx">Anything Claude should know?</label>
     <input id="bd-ctx" type="text" maxlength="300" placeholder="e.g. I rent, so nothing permanent" bind:value={context} />
     <label for="bd-prompt">1. Copy this prompt</label>
     <textarea id="bd-prompt" rows="6" readonly value={prompt} onfocus={(e) => e.currentTarget.select()}></textarea>
@@ -168,7 +167,6 @@
       <p class="muted small" role="status" data-testid="bd-found">{foundText}</p>
     {/if}
     <div class="row"><button class="btn" disabled={!parsed || !parsed.steps.length} onclick={addPasted}>Add these steps</button></div>
-    <p class="muted small">Sizes start as guesses: quick {times.minutes.quick}, short {times.minutes.short}, medium {times.minutes.medium}, long {times.minutes.long} minutes. A size switches to your own usual time once you have timed {MIN_TIMINGS} steps of it (Settings, Your times).</p>
   </details>
 
   <details class="sub" data-testid="templates">
@@ -192,7 +190,7 @@
         {/each}
       </ul>
     {:else}
-      <p class="muted small">No templates yet. Save a list of steps you might use again, such as “Redo a piece of furniture”.</p>
+      <p class="muted small">No templates yet.</p>
     {/if}
     {#if steps.length}
       <form class="addstep" onsubmit={(e) => { e.preventDefault(); saveTemplate(); }}>

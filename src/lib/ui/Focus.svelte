@@ -30,7 +30,7 @@
       <section class="stack" aria-label="Finished">
         <p class="eyebrow">Done</p>
         <h3 class="what">{f.text}</h3>
-        {#if f.took}<p class="muted">It took about {f.took} min. Inès keeps that only to learn your own usual times.</p>{/if}
+        {#if f.took}<p class="muted">It took about {f.took} min.</p>{/if}
         {#if f.repeatNote}<p class="muted">{f.repeatNote}</p>{/if}
         {#if f.next}
           <p>Next: <b>{f.next.text}</b></p>

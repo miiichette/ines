@@ -31,7 +31,6 @@
 <header class="head">
   <p class="eyebrow">Looking back</p>
   <h1>{monthName(ym)}</h1>
-  <p class="muted lead">Your own words, put side by side. Written for you to read when you feel like it. Nothing here is a score, and nothing is compared with another month.</p>
 </header>
 
 <nav class="row mnav" aria-label="Other months">
@@ -41,11 +40,11 @@
 </nav>
 
 {#if g.backNumbers}
-  <p class="note" data-testid="back-numbers">{b.numbers.pages} {b.numbers.pages === 1 ? 'page' : 'pages'} written · {b.numbers.goods} good {b.numbers.goods === 1 ? 'thing' : 'things'} · {b.numbers.seeds} {b.numbers.seeds === 1 ? 'seed' : 'seeds'} moved. Numbers are off by default, and they are never turned into a score.</p>
+  <p class="note" data-testid="back-numbers">{b.numbers.pages} {b.numbers.pages === 1 ? 'page' : 'pages'} written · {b.numbers.goods} good {b.numbers.goods === 1 ? 'thing' : 'things'} · {b.numbers.seeds} {b.numbers.seeds === 1 ? 'seed' : 'seeds'} moved.</p>
 {/if}
 
 {#if b.empty}
-  <p class="card muted" data-testid="back-empty">Nothing from this month yet, and that is fine. Good things, intentions and seeds you add here will gather on this page.</p>
+  <p class="card muted" data-testid="back-empty">Nothing from this month yet.</p>
 {/if}
 
 <div class="two">
@@ -77,18 +76,16 @@
   {/if}
 </div>
 
+{#if b.line}
 <section class="card stack" aria-labelledby="bk-l">
   <h2 id="bk-l">A line from a page you starred</h2>
-  {#if b.line}
     <p class="quote" data-testid="back-line">“{b.line.text}”</p>
-    <p class="muted small">From your page of {dayShort(b.line.day)}. <a href={`#garden/page/${b.line.day}`}>Open the page</a></p>
-  {:else}
-    <p class="muted">None yet. Star a page and one line of it can appear here. Pages you do not star are never shown on this page, even ones you allowed in search.</p>
-  {/if}
+    <p class="muted small">{dayShort(b.line.day)}. <a href={`#garden/page/${b.line.day}`}>Open the page</a></p>
 </section>
+{/if}
 
 <section class="card stack" aria-labelledby="bk-w">
-  <h2 id="bk-w">If you want to write about it</h2>
+  <h2 id="bk-w">Write about it</h2>
   <p>What do you want to carry into {monthWord(shiftMonth(ym, 1))}? What would you like to leave in {monthWord(ym)}?</p>
   <div class="row"><a class="btn primary" href="#garden/page">Open today’s page</a></div>
 </section>
@@ -99,7 +96,6 @@
   h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); margin: 0.2rem 0; }
   h2 { font-size: 1.5rem; margin: 0; }
   .h2b { margin-top: 0.6rem; }
-  .lead { max-width: 44rem; margin: 0; }
   nav.mnav { margin: 0.6rem 0 1rem; display: flex; flex-wrap: wrap; gap: 0.2rem 1.6rem; align-items: center; }
   .mnav a { min-height: 44px; display: inline-flex; align-items: center; }
   .sw { display: flex; gap: 0.7rem; align-items: center; min-height: 44px; cursor: pointer; }

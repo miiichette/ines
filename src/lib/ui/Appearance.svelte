@@ -56,7 +56,6 @@
 </script>
 
 <h2>Atmosphere</h2>
-<p class="muted">An atmosphere is a complete set of colours. Switch whenever your mood changes; nothing else moves.</p>
 
 <ul class="grid">
   {#each app.atmospheres as a (a.id)}
@@ -86,7 +85,6 @@
 {#if editing}
   <section class="card ed" aria-label="Atmosphere editor">
     <h3>{editingIsNew ? 'New atmosphere' : 'Edit atmosphere'}</h3>
-    <p class="muted">You are previewing live. Nothing is saved until you press Save.</p>
     <label for="at-name">Name</label>
     <input id="at-name" type="text" bind:value={editing.name} maxlength="60" />
     <label class="chk"><input type="checkbox" bind:checked={editing.dark} onchange={preview} /> This is a dark atmosphere (adjusts browser controls)</label>
@@ -143,7 +141,7 @@
 </div>
 
 <h2>Start again</h2>
-<p class="muted">Returns the atmosphere and display choices to the defaults. Your tasks, notes and everything else are not affected.</p>
+<p class="muted">Your data is not affected.</p>
 {#if confirmReset}
   <div class="row"><button class="btn danger" onclick={reset}>Yes, reset appearance</button><button class="btn" onclick={() => (confirmReset = false)}>Keep it as it is</button></div>
 {:else}
@@ -151,7 +149,7 @@
 {/if}
 
 <style>
-  h2 { font-size: 2rem; margin: 1.8rem 0 0.4rem; }
+  h2 { font-size: 2rem; margin: 2.6rem 0 0.8rem; }
   h3 { font-size: 1.6rem; }
   h4 { margin: 1rem 0 0.3rem; font-weight: 600; }
   .grid { list-style: none; padding: 0; margin: 1rem 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }

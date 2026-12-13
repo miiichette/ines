@@ -239,7 +239,7 @@
       </header>
 
       {#if !hasAny}
-        <p class="muted vempty">Nothing written about {c.name} yet. Press Edit to start.</p>
+        <p class="muted vempty">Nothing written about {c.name} yet.</p>
       {/if}
 
       {#if c.avoid?.length}
@@ -327,7 +327,6 @@
         <div><label for="oc-name">Name</label><input id="oc-name" type="text" bind:value={nameText} maxlength="200" autocomplete="off" /></div>
         {#if flowErr}<p class="err" role="alert">{flowErr}</p>{/if}
         <div class="row"><button class="btn primary" type="submit">Add</button></div>
-        <p class="muted small">Only the name is needed. Everything else is optional and can be filled in whenever you like.</p>
       </form>
 
     {:else if flow === 'name'}
@@ -341,9 +340,8 @@
         <div>
           <label for="cc-host">Wiki address</label>
           <input id="cc-host" type="text" bind:value={hostText} placeholder="e.g. example.fandom.com" autocomplete="off" autocapitalize="off" spellcheck="false" />
-          <p class="muted small">Typed once, then remembered for this project.</p>
         </div>
-        <p class="notice"><strong>What leaves Inès:</strong> only the name you type, sent from your browser to that wiki, as if you had searched there yourself. The wiki can see your IP address, as any site you visit can. Nothing else about you or your writing is sent. If you would rather not, add the character by hand.</p>
+        <p class="notice">Only the name you type is sent to that wiki.</p>
         {#if flowErr}<p class="err" role="alert">{flowErr}</p>{/if}
         <div class="row">
           <button class="btn primary" type="submit">Find on the wiki</button>
@@ -376,7 +374,6 @@
 
     {:else if flow === 'review' && found}
       {#if total > 1}<p class="muted small">Name {total - queue.length + 1} of {total}</p>{/if}
-      <p class="muted">This is what the wiki page contains. <strong>Nothing is saved until you press Add.</strong> It is kept as a snapshot, apart from your own notes, so your notes are never overwritten.</p>
       {#if existing}<p class="notice" role="status">You already have this page as <strong>{existing.data.name}</strong>. <button class="linkbtn" onclick={() => { const id = existing!.id; closeFlow(); sel = id; filter = 'all'; editing = false; }}>Open it</button></p>{/if}
       {#if found.missing.length}<p class="notice" role="status">This page has no {found.missing.join(', no ')}, so those parts will be empty. You can write them yourself.</p>{/if}
       <div><label for="rv-name">Name</label><input id="rv-name" type="text" bind:value={reviewName} maxlength="200" /></div>
@@ -394,7 +391,7 @@
 
       <h3>Likes and dislikes: you decide</h3>
       {#if found.candidates.length}
-        <p class="muted small">The wiki has no likes or dislikes field, only mentions inside its text. These are the sentences that use words like “likes”, “hates” or “favourite”. It is a keyword match, so it can miss things or include wrong ones. Nothing is kept unless you choose it.</p>
+        <p class="muted small">Matched by keyword, so check them.</p>
         <ul class="cands">
           {#each found.candidates as c, i}
             <li>
@@ -408,10 +405,9 @@
           {/each}
         </ul>
       {:else}
-        <p class="muted small">No sentences about likes or dislikes were found. You can add your own after.</p>
+        <p class="muted small">No likes or dislikes found.</p>
       {/if}
 
-      <p class="muted small">Saved with a link to the page, the date, and the licence the wiki states for its text ({found.license}). The wiki's images are not copied.</p>
       <div class="row">
         <button class="btn primary" onclick={addFound} disabled={!!existing}>Add to my characters</button>
         {#if queue.length > 1}<button class="btn" onclick={skip}>Skip this one</button>{/if}
@@ -422,7 +418,7 @@
 {/if}
 
 {#if !all.length && !flow}
-  <p class="card">No characters yet. Add a canon character from the wiki of the world you write in, or one of your own. Only a name is needed.</p>
+  <p class="card">No characters yet.</p>
 {:else if all.length}
   <div class="layout">
     <ul class="list" aria-label="Characters">
@@ -473,7 +469,6 @@
             <section class="card">
               <h2>Profile, from the wiki</h2>
               {@render profile()}
-              <p class="muted small">This part comes from the wiki snapshot. Use “Refresh the wiki snapshot” below to update it.</p>
             </section>
           {/if}
 

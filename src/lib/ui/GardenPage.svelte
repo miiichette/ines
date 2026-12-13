@@ -90,36 +90,36 @@
       <p class="eyebrow">{isToday ? 'Today' : 'A page'}</p>
       <h1>{dayLong(day)} <span class="yr">{day.slice(0, 4)}</span></h1>
     </div>
-    <span class="chip" class:bad={saveState === 'error'} role="status" aria-live="polite">{stateText || 'Saves as you type'}</span>
+    {#if stateText}<span class="chip" class:bad={saveState === 'error'} role="status" aria-live="polite">{stateText}</span>{/if}
   </div>
-  {#if err}<p class="err" role="alert">{err} Your words are still in the box. Try again in a moment, or copy them somewhere safe first.</p>{/if}
+  {#if err}<p class="err" role="alert">{err}</p>{/if}
 
-  <div class="prompts"><span class="muted small">If you want a way in:</span>
-    <button class="pill" onclick={() => (promptAt = (promptAt + 1) % PROMPTS.length)} aria-label={`A prompt: ${PROMPTS[promptAt]}. Show another.`}>{PROMPTS[promptAt]} ↻</button></div>
+  <div class="prompt">
+    <p class="ptext" data-testid="prompt">{PROMPTS[promptAt]}</p>
+    <button class="round" onclick={() => (promptAt = (promptAt + 1) % PROMPTS.length)} aria-label="Show another prompt">↻</button>
+  </div>
 
   <div class="paper">
     <label class="sr" for="jt">Your page for {dayLong(day)}</label>
     <textarea id="jt" placeholder="Write anything. Or nothing." bind:value={draft} oninput={changed} onblur={flush} maxlength="200000"></textarea>
   </div>
 
-  <div class="row" role="group" aria-label="How is the day? Optional.">
-    <span class="muted small">How is the day? (optional)</span>
+  <div class="moods" role="group" aria-label="Mood">
     {#each MOODS as m}<button class="pill" aria-pressed={mood === m} onclick={() => setMood(m)}>{MOOD_LABEL[m]}</button>{/each}
   </div>
   <label class="sw"><input type="checkbox" bind:checked={hide} onchange={changed} /> Keep this page out of search</label>
-  <label class="sw"><input type="checkbox" bind:checked={star} onchange={changed} /> Star this page: one line of it may appear in Looking back</label>
+  <label class="sw"><input type="checkbox" bind:checked={star} onchange={changed} /> Star this page</label>
 
   {#if yearAgo.length || yearAgoGood.length}
     <details class="card year">
       <summary>A year ago today</summary>
       {#if yearAgoGood.length}<ul>{#each yearAgoGood as x (x.id)}<li><span class="muted small">{x.data.day.slice(0, 4)}</span> {x.data.text}</li>{/each}</ul>{/if}
-      {#each yearAgo as p (p.id)}<p><a href={`#garden/page/${p.data.day}`}>You wrote a page on {dayShort(p.data.day)} {p.data.day.slice(0, 4)}. Open it if you want to.</a></p>{/each}
+      {#each yearAgo as p (p.id)}<p><a href={`#garden/page/${p.data.day}`}>A page from {dayShort(p.data.day)} {p.data.day.slice(0, 4)} </a></p>{/each}
     </details>
   {/if}
 
   <div class="row">
     <button class="btn primary" onclick={done}>Done</button>
-    <span class="muted small">Closing saves too. There is no word goal, and nothing here is graded.</span>
   </div>
   <nav class="row days" aria-label="Other days">
     <a href={`#garden/page/${prev}`}>← {dayShort(prev)}</a>
@@ -144,7 +144,11 @@
   .chip { font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.7rem; border: 1px solid var(--accent); color: var(--link); border-radius: 999px; white-space: nowrap; }
   .chip.bad { border-color: var(--link); }
   .err { margin: 0; font-weight: 600; color: var(--link); }
-  .prompts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .prompt { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; }
+  .ptext { margin: 0; font-family: var(--display); font-style: italic; font-size: 1.15rem; line-height: 1.4; color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+  .round { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+  .moods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .moods .pill { width: 100%; min-height: 44px; justify-content: center; text-align: center; }
   .paper { border: 1px solid var(--line); border-radius: 1.2rem; background: var(--surface); padding: 1.2rem 1.4rem; }
   textarea { width: 100%; min-height: 14rem; border: 0; background: transparent; resize: vertical; font-family: var(--display); font-size: 1.25rem; line-height: 1.7; color: var(--ink); padding: 0; box-sizing: border-box; }
   textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 6px; }

@@ -49,7 +49,6 @@
   <header class="head">
     <p class="eyebrow">Writing Room</p>
     <h1>Your projects</h1>
-    <p class="muted lead">Stories, drafts and the notes around them. Documents you already keep in Google Docs or Pages stay where they are; here you keep links to them.</p>
   </header>
 
   {#if projectId && !current}
@@ -73,7 +72,7 @@
       {/each}
     </ul>
   {:else}
-    <p class="card empty">Nothing here yet, and that is fine. Start with a title; chapters, characters and the rest can come whenever you want them.</p>
+    <p class="card empty">Nothing here yet.</p>
   {/if}
 
   <form class="card add" onsubmit={create}>
@@ -95,7 +94,6 @@
 <style>
   .head { display: grid; gap: 0.6rem; margin-bottom: 1.4rem; }
   h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); }
-  .lead { max-width: 40rem; }
   .small { font-size: 0.85rem; }
   .list { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; gap: 0.8rem; }
   .proj { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 1.5rem; align-items: baseline; border-left: 4px solid var(--accent); }

@@ -104,7 +104,6 @@
 {#if passed.length && isToday}
   <section class="card passed" aria-labelledby="pass-h">
     <h2 id="pass-h">Dates that have passed</h2>
-    <p class="muted small">Nothing here has been changed. Move each one when you want to, or leave it.</p>
     <ul>
       {#each passed as r (r.id)}
         <li>
@@ -136,7 +135,7 @@
       {/if}
     {/if}
     <h3>Now <span>one thing at a time</span></h3>
-    {#if l.now}<ul>{@render row(l.now, true)}</ul>{:else}<p class="note">Nothing is due right now. A breather is allowed.</p>{/if}
+    {#if l.now}<ul>{@render row(l.now, true)}</ul>{:else}<p class="note">Nothing is due right now.</p>{/if}
     <h3>Next <span>what is coming up</span></h3>
     {#if l.next.length}<ul>{#each l.next as i (i.key)}{@render row(i, false)}{/each}</ul>{:else}<p class="muted small">Nothing else is placed yet.</p>{/if}
     {#if l.later.length}
@@ -152,7 +151,7 @@
     <h3>Planned <span>in order</span></h3>
     <ul>{#each l.next as i (i.key)}{@render row(i, false)}{/each}</ul>
   {:else if !allDay.length && !l.sometime.length}
-    <p class="muted">Nothing is planned for this day. A calm stretch is allowed.</p>
+    <p class="muted">Nothing is planned for this day.</p>
   {/if}
 
   {#if l.sometime.length}
@@ -163,7 +162,7 @@
   <div class="cap">
     <p class="small">About <b>{duration(CAPACITY[mode])}</b> of focus fits on a {MODE_NAME[mode]} day, as a starting guess. You have <b>{duration(cap.used)}</b> planned.</p>
     <div class="bar" role="img" aria-label={`${duration(cap.used)} planned of about ${duration(cap.cap)}`}><i style="width:{cap.share * 100}%"></i></div>
-    {#if cap.over}<p class="note">That is more than a {MODE_NAME[mode]} day usually holds. Nothing was changed. Move something when you like.</p>{/if}
+    {#if cap.over}<p class="note">That is more than a {MODE_NAME[mode]} day usually holds.</p>{/if}
   </div>
 </section>
 

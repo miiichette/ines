@@ -28,6 +28,7 @@ Health tracking was deliberately removed from the plan.
 | **The Private Garden, part 2: 0.5.1** (released) | Seeds: things you want to grow in your life, with a stage (Seed, Sprouting, In bloom, Resting) you move yourself, and "Plant a first step" that creates a linked task. Ticking a step never moves a seed | Nothing new |
 | **The Private Garden, part 3: 0.5.2** (released) | Letters to your future self (sealed until a date you choose; this is not encryption), with drafts saved as you type, and an optional "closing the day" evening step that only writes what you tick and never moves or deletes a task. Tomorrow’s first thing becomes tomorrow’s intention | Nothing new |
 | **The Private Garden, part 4: 0.5.3** (released) | Looking back: a month page of your own words (good things, passed intentions, seeds that moved). Numbers off by default, never a score | Nothing new |
+| **Quieter screens: 0.5.4** (released) | Explanations, reassurances and "optional" labels removed from the whole app; the journal page prompt and mood row fixed on a phone; the Garden privacy block removed | Nothing new |
 | **0.6 onward** | Friends, Library, Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions

@@ -74,24 +74,22 @@
     {#if !chosen}
       <div><label for="pt-title">What needs doing?</label><input id="pt-title" type="text" maxlength="200" autocomplete="off" bind:value={title} /></div>
       <div>
-        <label for="pt-size">About how long? (optional)</label>
+        <label for="pt-size">About how long?</label>
         <select id="pt-size" bind:value={size}>
           <option value="">Not sure yet</option>
           {#each SIZES as z}<option value={z}>{SIZE_LABEL[z]} · about {times.minutes[z]} min{times.learned[z] ? ' (your usual)' : ''}</option>{/each}
         </select>
-        <p class="muted small">{SIZES.some((z) => times.learned[z]) ? 'Sizes marked “your usual” use your own timed steps; the others are starting guesses.' : 'The minutes are starting guesses, not facts about you.'}</p>
       </div>
     {:else}
-      <p class="muted small">{chosen.data.minutes ? `${chosen.data.minutes} minutes, as you set it.` : 'No length set. 30 minutes is assumed when looking for a free gap.'}</p>
+      <p class="muted small">{chosen.data.minutes ? `${chosen.data.minutes} minutes, as you set it.` : 'No length set: 30 minutes assumed.'}</p>
     {/if}
     <div class="grid">
       <div><label for="pt-day">Day</label><input id="pt-day" type="date" bind:value={day} /></div>
-      <div><label for="pt-time">Time (optional)</label><input id="pt-time" type="time" bind:value={time} /></div>
+      <div><label for="pt-time">Time</label><input id="pt-time" type="time" bind:value={time} /></div>
     </div>
     <div class="row">
       <button type="button" class="btn" onclick={gap}>Find a free gap that day</button>
     </div>
-    <p class="muted small">Without a time, the task is planned for the day only. Nothing is sent anywhere, and you can move it later.</p>
     <div class="foot"><span></span><button class="btn primary" type="submit">Plan it</button></div>
   </form>
 </dialog>

@@ -41,7 +41,6 @@
   <header class="head">
     <p class="eyebrow">Study</p>
     <h1>The Study</h1>
-    <p class="muted lead">Administrative cases: what needs you, and what you are waiting on someone else for. Dates and document lists are the ones you type or paste from a letter or an official page. Inès never works them out.</p>
   </header>
 
   <div class="row">
@@ -50,7 +49,6 @@
 
   {#if adding}
     <form class="card addform" onsubmit={start} aria-label="Start a case">
-      <p class="muted small">Choose where it is with. This only fills in the organisation. Nothing else is assumed.</p>
       <div class="row" role="group" aria-label="Quick choice of organisation">
         {#each ORGS as o}<button type="button" class="pill" aria-pressed={org === o} onclick={() => (org = org === o ? '' : o)}>{o}</button>{/each}
       </div>
@@ -59,7 +57,7 @@
         <div><label for="sc-sub">What is it about?</label><input id="sc-sub" type="text" bind:value={subject} maxlength="300" placeholder="A few words is enough" autocomplete="off" /></div>
       </div>
       <div>
-        <label for="sc-docs">Documents to gather (optional): paste a list, one per line</label>
+        <label for="sc-docs">Documents to gather, one per line</label>
         <textarea id="sc-docs" rows="4" bind:value={paste} placeholder="Copy the list from the official page or from the letter you received"></textarea>
         {#if pasted.length}<p class="muted small">{pasted.length} {pasted.length === 1 ? 'line' : 'lines'} will become a checklist, all marked “Not yet”.</p>{/if}
       </div>
@@ -71,8 +69,6 @@
   {#if !cases.length && !adding}
     <section class="card empty">
       <h2>No cases yet</h2>
-      <p>A case is one administrative procedure: the CAF, the MDPH, France Travail, the taxes, a bank. Start one with just a name. Each case keeps its next step, the date to ask again, the documents, the reference numbers and a short history, so you don’t have to reread every email.</p>
-      <p class="muted small">It is also fine to leave this empty. Nothing here is required.</p>
     </section>
   {:else}
     <div class="groups">
@@ -103,13 +99,11 @@
         </section>
       {/each}
     </div>
-    <p class="muted small foot">Dates are only reminders you set. The Study shows on Today only what is due, and only deadlines in Recovery. Nothing here is ever postponed or changed for you.</p>
   {/if}
 {/if}
 
 <style>
   .head h1 { margin: 0.2rem 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.05; }
-  .lead { max-width: 46rem; margin: 0 0 1.2rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem; }
   .small { font-size: 0.85rem; }
   .err { color: var(--link); font-weight: 600; margin: 0.4rem 0; }
@@ -131,5 +125,4 @@
   .meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; font-size: 0.88rem; color: var(--muted); overflow-wrap: anywhere; }
   .chip { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--muted); color: var(--muted); }
   .chip.date { border-color: var(--accent); color: var(--link); }
-  .foot { margin-top: 1.4rem; max-width: 46rem; }
 </style>

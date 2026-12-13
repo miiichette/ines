@@ -31,7 +31,6 @@
     {/each}
   </div>
   <p class="key muted small"><span><i class="dot"></i>How many things: up to three dots</span><span><i class="ring"></i>An appointment</span><span><i class="sq"></i>A date from the Study</span></p>
-  <p class="muted small">Only dots, never words, so nothing can spill across days. Tap a day to open it.</p>
 </section>
 
 <style>

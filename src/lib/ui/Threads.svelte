@@ -128,7 +128,6 @@
 
 {#if adding}
   <form class="card addform" onsubmit={add} aria-label="New thread">
-    <p class="muted small">One field is enough to start. Say what you planted, or what is still unanswered.</p>
     <div>
       <label for="nt-title">Thread title</label>
       <input id="nt-title" type="text" bind:value={newTitle} maxlength="300" placeholder="e.g. the red thread on her wrist" autocomplete="off" />
@@ -139,7 +138,7 @@
         <select id="nt-kind" bind:value={newKind}>{#each THREAD_KINDS as k}<option value={k}>{THREAD_KIND_LABEL[k]}</option>{/each}</select>
       </div>
       <div>
-        <label for="nt-pl">Planted in (optional)</label>
+        <label for="nt-pl">Planted in</label>
         <select id="nt-pl" bind:value={newPlanted}>
           <option value="">Not planted in a chapter yet</option>
           {#each chapters as c (c.id)}<option value={c.id}>{c.data.title}</option>{/each}
@@ -154,8 +153,7 @@
 {#if !all.length && !adding}
   <section class="card empty">
     <h2>Nothing promised yet</h2>
-    <p>A thread is anything the reader has been given and might expect back: a hint you mean to pay off, a plot thread, or a question that is still open. Start with a few words. You can say later where it was planted and where it landed.</p>
-    <p class="muted small">It is also fine to leave this empty. Nothing here is required.</p>
+    <p>No threads yet.</p>
   </section>
 {:else if !shown.length && all.length}
   <p class="muted">Nothing here: no thread is marked “{THREAD_STATUS_LABEL[filter as string] ?? filter}”.</p>
@@ -163,7 +161,7 @@
 
 {#if view === 'timeline' && shown.length}
   {#if !chapters.length}
-    <p class="muted">Add some chapters first. The timeline lays your threads out across them.</p>
+    <p class="muted">Add chapters first.</p>
   {:else}
     <p class="muted small legend" aria-hidden="true">
       <span><i class="k planted"></i> planted</span>
@@ -206,7 +204,6 @@
         </tfoot>
       </table>
     </div>
-    <p class="muted small">“In play” counts the threads planted, running or still open in each chapter. The chapter that pays one off no longer counts it. A set-aside thread stops at the last chapter it was planted in.</p>
   {/if}
 {/if}
 
@@ -283,7 +280,7 @@
           <div><label for={`e-note-${t.id}`}>Note</label><textarea id={`e-note-${t.id}`} rows="3" value={d.note ?? ''} placeholder="Anything you want to remember about it" onchange={(e) => save(t.id, { note: e.currentTarget.value })}></textarea></div>
           {#if people.length}
             <fieldset class="about">
-              <legend>About which characters (optional)</legend>
+              <legend>About which characters</legend>
               <div class="row">
                 {#each people as p (p.id)}
                   <button type="button" class="pill" aria-pressed={((d.characters as string[] | undefined) ?? []).includes(p.id)} onclick={() => toggleAbout(t.id, (d.characters as string[] | undefined) ?? [], p.id)}>{p.data.name}</button>

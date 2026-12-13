@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.4
+
+**Quieter screens.** The explanations, reassurances and "optional" labels are gone from the whole app, so layouts have room to be right. Nothing about what the app does changed.
+
+- **The Garden.** The "Privacy, said plainly" block is removed, and so are the intro lines under each heading, the description under each bed on the landing, the notes under the stage names, the "Sealed is not encryption" note on Letters, the explanations on Closing the day, and "Closing saves too…" under Done. The landing is now just the beds, with a one-word status each.
+- **The journal page on a phone.** The prompt is now a quiet italic line with a round refresh button beside it (44 px), so a long prompt wraps inside its own space and nothing is pushed upwards. The three moods are one row of three equal buttons. The "How is the day?" and "If you want a way in:" lines are gone. The "Saves as you type" chip is shown only when there is something to say (Saving, Saved or an error).
+- **No "optional" anywhere.** Every "(optional)" and "Optional" label is removed (29 places across the Planner, Study, Writing Room, Garden and Ask Claude). A field that is required still says what is wrong if you leave it empty.
+- **Help text removed everywhere else.** Intro lines under headings (Inbox, Study, Writing Room, Seeds, Ask Claude, Sign in), explanations of how a feature works (Planner, Plan a task, Plan my day, Month, Timeline, Threads, Your times, Characters), "Nothing was changed / nothing was moved" reassurances, long empty-state paragraphs (now one short line, or nothing), and hints under fields.
+- **Things I removed that you may want back.** These were notices, not instructions, so tell me if you want any restored: the Study case note about passwords and bank numbers; the note in Data and backup that a backup is not encrypted; "Nothing is sent from Inès" in Ask Claude and Break it down; the Writing Room note that links never open or edit your documents; the line in the focus window saying a timing is only kept to learn your usual times.
+- **Things I kept, on purpose.** Errors and warnings, confirmation questions before deleting or erasing, status lines (Saved, Synced, counts, "Showing 8 of 20"), the keys that explain symbols (Planner time strip, Month dots, Thread timeline), the colour-contrast result in Appearance, and one short line where text leaves the app: "Only the name you type is sent to that wiki." The Settings → Appearance reset keeps "Your data is not affected." because it sits next to a reset button.
+- **Smaller fixes.** Links styled as buttons ("Not tonight", "Open today's page") are no longer underlined or misaligned. Settings headings have more room above them, which the removed text used to provide. The Ask Claude page no longer shows an empty "Your prompt" heading before a character is chosen. Looking back no longer shows an empty "A line from a page you starred" card.
+- **Your data.** Nothing changed.
+
 ## 0.5.3
 
 **The Private Garden, part 4: looking back.** A month page made only of your own words. Nothing is scored, counted against another month or sent anywhere.

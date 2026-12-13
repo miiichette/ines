@@ -79,7 +79,6 @@
   }
   let confirmDel = $state<string | null>(null);
   function del(l: Rec) { app.store.remove(l.id); confirmDel = null; app.toast('Letter moved to the recycle bin', true); }
-  const none = $derived(!letters.length);
 </script>
 
 <svelte:window onpagehide={() => save()} />
@@ -111,11 +110,9 @@
         {/if}
       {/if}
     </div>
-    <p class="note">“Sealed” means the app hides the text until the date. It is a kindness to yourself, <strong>not</strong> encryption: the letter is still in your database, and a backup file contains it. Your words are saved as a draft while you type.</p>
   </section>
 
   <div class="stack" data-testid="letter-list">
-    {#if none}<p class="muted">No letters yet. A letter you seal here stays hidden until the day you choose. On that day nothing is sent; it waits for you, as long as you like.</p>{/if}
 
     {#each g.ready as l (l.id)}
       <article class="env open" aria-label={`Letter: ${l.data.title}`}>
@@ -134,7 +131,7 @@
         {#if peeked.includes(l.id)}
           <p class="text">{l.data.body}</p>
         {:else if peekAsk === l.id}
-          <p class="small">Peeking early is allowed, and nothing is lost. The letter stays sealed.</p>
+          <p class="small">Peek early?</p>
           <div class="row"><button class="btn sm" onclick={() => { peeked = [...peeked, l.id]; peekAsk = null; }}>Peek</button><button class="btn sm" onclick={() => (peekAsk = null)}>Not yet</button></div>
         {:else}
           <div class="row"><button class="linkbtn" aria-label={`Peek anyway: ${l.data.title}`} onclick={() => (peekAsk = l.id)}>Peek anyway…</button>{@render del_(l)}</div>
@@ -191,7 +188,6 @@
   textarea { width: 100%; box-sizing: border-box; font-family: var(--display); font-size: 1.1rem; line-height: 1.6; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
   .err { margin: 0; font-weight: 600; color: var(--link); }
-  .note { margin: 0; color: var(--muted); font-size: 0.92rem; }
   .chip { font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.7rem; border: 1px solid var(--accent); color: var(--link); border-radius: 999px; white-space: nowrap; }
   .chip.bad { border-color: var(--link); }
   .env { display: grid; gap: 0.4rem; border: 1px solid var(--line); border-radius: 1rem; padding: 0.9rem 1rem; background: var(--surface); min-width: 0; }

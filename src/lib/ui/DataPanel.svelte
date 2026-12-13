@@ -65,11 +65,9 @@
 </script>
 
 <h2>Backup</h2>
-<p class="muted">A backup is one file with everything in it, including the recycle bin. It is not encrypted, so treat it like a private diary.</p>
 <button class="btn primary" onclick={exportBackupFile}>Download a backup</button>
 
 <h2>Restore</h2>
-<p class="muted">Choose a backup file. You will see exactly what would happen before anything changes. Restoring only adds or updates; it never deletes what you have now.</p>
 <label class="btn pickbtn" for="bk-file">Choose a backup file</label>
 <input id="bk-file" class="sr" type="file" accept="application/json,.json" onchange={pick} />
 {#if readError}<p class="err" role="alert">{readError}</p>{/if}
@@ -100,7 +98,7 @@
 
 <h2>Recycle bin</h2>
 {#if trash.length === 0}
-  <p class="muted">Nothing here. Deleted items wait here until you empty the bin.</p>
+  <p class="muted">Nothing here.</p>
 {:else}
   <ul class="bin">
     {#each trash as r (r.id)}

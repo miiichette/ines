@@ -29,7 +29,6 @@
 </script>
 
 <h2>Your times</h2>
-<p>When you time a step with <strong>Start</strong>, Inès keeps how long it took. Once a size has {MIN_TIMINGS} timed steps, it uses <em>your usual time</em> for that size instead of its starting guess. Nothing is timed unless you press Start, and nothing here is a score.</p>
 
 <table data-testid="times-table">
   <caption class="sr">Starting guess and your usual time for each size</caption>
@@ -46,20 +45,17 @@
     {/each}
   </tbody>
 </table>
-<p class="muted small">A size keeps its starting guess until it has {MIN_TIMINGS} timed steps. Your usual time is the middle one of them, so a timer you forgot to stop doesn’t change it much. Steps with no size, and whole tasks, are never used to learn a size.</p>
 
 <h3>Focus chime</h3>
-<p class="muted">A soft chime when a focus countdown reaches zero, played by this device while Inès is open. It is only a sound: nothing is sent, and there are no notifications. It is a choice for this device, so your phone and computer can differ.</p>
 <div class="row">
   <label class="snd"><input type="checkbox" checked={focus.sound} onchange={(e) => focus.setSound(e.currentTarget.checked)} /> Chime when time’s up</label>
   <button class="btn" onclick={() => playChime()}>Play it once</button>
 </div>
-<p class="muted small">If you hear nothing, check the volume, and on an iPhone the silent switch. A locked phone or a sleeping tab may stay silent; the “Time’s up” note is always there.</p>
 
 <details class="all" data-testid="all-timings">
   <summary>{timings.length ? `All timings (${timings.length})` : 'All timings'}</summary>
   {#if !timings.length}
-    <p class="muted">Nothing yet. Press <strong>Start</strong> on a step, finish it, and its time is kept here.</p>
+    <p class="muted">Nothing yet.</p>
   {:else}
     <ul>
       {#each shown as t (t.taskId + ':' + t.step)}
@@ -76,7 +72,6 @@
 
 {#if timings.length}
   <h3>Start again</h3>
-  <p class="muted">Forgetting a timing only removes the minutes it saved. Your tasks and steps stay as they are, and you can undo it.</p>
   {#if confirm}
     <div class="row">
       <button class="btn danger" onclick={forgetAll}>Yes, forget {timings.length} timing{timings.length === 1 ? '' : 's'}</button>

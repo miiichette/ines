@@ -43,7 +43,6 @@
       <label><input type="radio" bind:group={kind} value="task" /> Task for today</label>
       <label><input type="radio" bind:group={kind} value="affirmation" /> A line for Today</label>
     </fieldset>
-    <p class="muted hint">An unfinished draft is kept on this device until you save it. Ctrl or Cmd + Enter saves.</p>
     <div class="row">
       <button type="button" class="btn" onclick={() => (app.captureOpen = false)}>Close</button>
       <button class="btn primary" type="submit">Save</button>
@@ -57,6 +56,5 @@
   fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
   fieldset label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; font-weight: 400; }
   input[type='radio'] { width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: var(--accent); }
-  .hint { font-size: 0.85rem; }
   .row { display: flex; justify-content: flex-end; gap: 0.6rem; }
 </style>

@@ -21,6 +21,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 button { cursor: pointer; }
 .btn { min-height: 44px; padding: 0 1.15rem; border-radius: var(--r-ctl); border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 500; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .btn.danger { border-color: var(--link); color: var(--link); }
 .btn[disabled] { opacity: 0.55; cursor: not-allowed; }

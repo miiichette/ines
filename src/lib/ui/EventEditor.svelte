@@ -168,7 +168,6 @@
         <div><label for="ev-end">To</label><input id="ev-end" type="time" bind:value={end} /></div>
       {/if}
     </div>
-    {#if repeating && scope === 'all'}<p class="muted small">The date follows the series. To move a single date, choose “Change this one only”.</p>{/if}
 
     <label for="ev-where">Where</label>
     <input id="ev-where" type="text" bind:value={where} maxlength="300" autocomplete="off" />
@@ -186,18 +185,16 @@
           </div>
           {#if freq !== 'none'}
             <div><label for="ev-int">Every how many?</label><input id="ev-int" type="number" min="1" max="99" bind:value={interval} /></div>
-            <div><label for="ev-until">Until (optional)</label><input id="ev-until" type="date" bind:value={until} /></div>
+            <div><label for="ev-until">Until</label><input id="ev-until" type="date" bind:value={until} /></div>
           {/if}
         </div>
-        {#if freq === 'monthly' || freq === 'yearly'}<p class="muted small">If a month does not have that date (the 31st, or 29 February), that month is skipped, not moved.</p>{/if}
       </fieldset>
     {/if}
 
     {#if !allDay}
       <div>
-        <label for="ev-travel">Travel time, in minutes (optional)</label>
+        <label for="ev-travel">Travel time, in minutes</label>
         <input id="ev-travel" type="text" inputmode="numeric" autocomplete="off" bind:value={travel} placeholder="for example 30" />
-        <p class="muted small">Only used to tell you when to leave. Nothing is looked up for you.</p>
       </div>
     {/if}
 
