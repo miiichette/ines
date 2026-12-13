@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app, longDate, parisHour, addDays } from '../app.svelte';
+  import { SLOTS, SLOT_LABEL, mealsOn, type Slot } from '../core/kitchen';
   import { planDay, type Mode, type TaskRec } from '../core/modes';
   import { dueItems } from '../core/study';
   import { todayItems } from '../core/people';
@@ -29,6 +30,14 @@
   const peopleDue = $derived.by(() => {
     app.tick;
     return todayItems(app.store.list('person') as any, app.store.list('moment') as any, app.todayIso, eff);
+  });
+  /** The Kitchen: only what she planned for today, in meal order. Shown in every mode, because eating is not optional. */
+  const mealsToday = $derived.by(() => {
+    app.tick;
+    const recipes = new Set((app.store.list('recipe') as { id: string }[]).map((r) => r.id));
+    return mealsOn(app.store.list('meal') as any[], app.todayIso)
+      .slice().sort((a, b) => SLOTS.indexOf(a.data.slot) - SLOTS.indexOf(b.data.slot))
+      .map((m) => ({ id: m.id as string, slot: SLOT_LABEL[m.data.slot as Slot] ?? '', text: m.data.text as string, leftover: !!m.data.leftover, href: m.data.recipe && recipes.has(m.data.recipe) ? `#kitchen/${m.data.recipe}` : '#kitchen/week' }));
   });
   /** The Garden's quiet strip: only what she switched on, and in Recovery only the intention. */
   const garden = $derived.by(() => {
@@ -235,6 +244,16 @@
           {#if peopleDue.length > 5}<p class="muted small">and {peopleDue.length - 5} more in My People</p>{/if}
         </div>
       {/if}
+      {#if mealsToday.length}
+        <div class="card studycard" aria-labelledby="meals-today-h">
+          <div class="head"><h2 id="meals-today-h">Today’s meals</h2><a href="#kitchen/week" class="small">Open the week</a></div>
+          <ul class="sdue">
+            {#each mealsToday as m (m.id)}
+              <li><a href={m.href}><span class="stitle">{m.text}{m.leftover ? ' (leftovers)' : ''}</span><span class="muted small">{m.slot}</span></a></li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
       {#if studyDue.length}
         <div class="card studycard" aria-labelledby="study-due-h">
           <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
@@ -267,6 +286,7 @@
           {#if cur.id === 'garden'}<p><a class="btn primary go" href="#garden">Open the Garden</a></p>{/if}
           {#if cur.id === 'library'}<p><a class="btn primary go" href="#library">Open the Library</a></p>{/if}
           {#if cur.id === 'friends'}<p><a class="btn primary go" href="#people">Open My People</a></p>{/if}
+          {#if cur.id === 'kitchen'}<p><a class="btn primary go" href="#kitchen">Open the Kitchen</a></p>{/if}
           {#if roomTasks.length}
             <h3 class="eyebrow">Open tasks here</h3>
             {#each roomTasks as t (t.id)}

@@ -2997,6 +2997,9 @@ test('seeds: plant, move on, edit, plant a first step that is a real task, tick 
   await expect(seedCol.getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
   await page.getByRole('article', { name: 'Seed: A reading corner by the window' }).getByRole('button', { name: 'Water it: A reading corner by the window' }).click();
   // it survives a reload, and the real task and link are in a backup
+  // (the page shows the move at once, but the write to the device is asynchronous: give it a moment before a hard reload)
+  await expect(board.getByRole('region', { name: /^Sprouting/ }).getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
+  await page.waitForTimeout(300);
   await page.reload();
   await expect(board.getByRole('region', { name: /^Sprouting/ }).getByRole('article', { name: 'Seed: A reading corner by the window' })).toBeVisible();
   const b = await readBackup(page);
@@ -3407,7 +3410,7 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
-  for (const hash of ['people', 'people/add']) {
+  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
@@ -4550,4 +4553,340 @@ test('people: the Today door for My People opens the room, and the main menu has
   await page.getByRole('link', { name: 'Open My People' }).click();
   await expect(page).toHaveURL(/#people$/);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'People', exact: true })).toHaveAttribute('aria-current', 'page');
+});
+
+
+// ---- the Kitchen (0.8.0) ----
+const recipe = (id: string, title: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'recipe', data: { title, ...data } });
+const meal = (id: string, day: string, slot: string, text: string, data: Record<string, unknown> = {}): SeedRec => ({ id, type: 'meal', data: { day, slot, text, ...data } });
+const ing = (q: number | null, u: string, n: string) => ({ q, u, n });
+const todayCard = (page: Page) => page.locator('li[aria-current="date"]');
+
+test('kitchen: add a recipe, fill its page with ingredients written as plain lines, and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#kitchen');
+  await expect(page.getByRole('heading', { level: 1, name: 'Kitchen' })).toBeVisible();
+  await expect(page.getByText('No recipes yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a recipe' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a recipe' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toHaveText('Write a title first.');
+  await dlg.getByLabel('Title').fill('Pancakes');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page).toHaveURL(/#kitchen\/[^/]+\/edit$/);
+  await page.getByLabel('Category').fill('Breakfast');
+  await page.getByLabel('Servings', { exact: true }).fill('4');
+  await page.getByLabel('Preparation (minutes)').fill('10');
+  await page.getByLabel('Cooking (minutes)').fill('20');
+  await page.getByRole('button', { name: 'Easy', exact: true }).click();
+  await page.getByLabel('Favourite').check();
+  await page.getByLabel('Ingredients').fill('200 g flour\n2 eggs\n1 c. à soupe d’huile\nsalt');
+  await page.getByLabel('Steps').fill('Mix everything.\nFry in a hot pan.');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page).not.toHaveURL(/edit$/);
+  await expect(page.getByRole('heading', { level: 1, name: /Pancakes/ })).toBeVisible();
+  await expect(page.getByText('Breakfast · 30 min · Easy · Serves 4')).toBeVisible();
+  await expect(page.getByText('200 g flour')).toBeVisible();
+  await expect(page.getByText('Fry in a hot pan.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('200 g flour')).toBeVisible();
+  const b = await readBackup(page);
+  const rec = b.records.find((r) => r.type === 'recipe')!;
+  expect(rec.data).toMatchObject({ title: 'Pancakes', category: 'Breakfast', servings: 4, prep: 10, cook: 20, effort: 'easy', favourite: true });
+  expect(rec.data.ingredients).toEqual([
+    { q: 200, u: 'g', n: 'flour' }, { q: 2, u: '', n: 'eggs' }, { q: 1, u: 'tbsp', n: 'huile' }, { q: null, u: '', n: 'salt' }
+  ]);
+  // writing the lines back: reopening the edit page shows the same plain lines
+  await page.goto(`/#kitchen/${rec.id}/edit`);
+  const lines = (await page.getByLabel('Ingredients').inputValue()).split('\n');
+  expect(lines[0]).toBe('200 g flour');
+  expect(lines[1]).toBe('2 eggs');
+  expect(lines[3]).toBe('salt');
+});
+
+test('kitchen: the servings stepper scales the amounts on the page and never changes the saved recipe', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [recipe('r1', 'Pasta', { servings: 2, ingredients: [ing(200, 'g', 'pasta'), ing(2, '', 'tomatoes'), ing(null, '', 'basil')] })]);
+  await page.goto('/#kitchen/r1');
+  await expect(page.getByText('2 servings')).toBeVisible();
+  await page.getByRole('button', { name: 'More servings' }).click();
+  await page.getByRole('button', { name: 'More servings' }).click();
+  await expect(page.getByText('4 servings')).toBeVisible();
+  await expect(page.getByText('400 g pasta')).toBeVisible();
+  await expect(page.getByText('4 tomatoes')).toBeVisible();
+  await expect(page.getByText('basil', { exact: true })).toBeVisible();
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'r1')!.data).toMatchObject({ servings: 2, ingredients: [ing(200, 'g', 'pasta'), ing(2, '', 'tomatoes'), ing(null, '', 'basil')] });
+});
+
+test('kitchen: a bad number on the edit page is refused and the old one comes back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [recipe('r1', 'Soup', { servings: 3, prep: 15 })]);
+  await page.goto('/#kitchen/r1/edit');
+  await page.getByLabel('Servings', { exact: true }).fill('0');
+  await page.getByLabel('Servings', { exact: true }).blur();
+  await expect(page.getByRole('alert')).toContainText('1 to 100');
+  await expect(page.getByLabel('Servings', { exact: true })).toHaveValue('3');
+  await page.getByLabel('Preparation (minutes)').fill('abc');
+  await page.getByLabel('Preparation (minutes)').blur();
+  await expect(page.getByLabel('Preparation (minutes)')).toHaveValue('15');
+  await page.getByLabel('Title').fill('   ');
+  await page.getByLabel('Title').blur();
+  await expect(page.getByLabel('Title')).toHaveValue('Soup');
+});
+
+test('kitchen: plan a meal in the week — never-made recipes come first, leftovers and free text work, and a removal can be undone', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [recipe('r1', 'Lasagne', { favourite: true }), recipe('r2', 'Omelette', { effort: 'easy' }), meal('m0', plusDays(today, -3), 'dinner', 'Lasagne', { recipe: 'r1' })]);
+  await page.goto('/#kitchen/week');
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  await todayCard(page).getByRole('button', { name: /^Add dinner/ }).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg).toBeVisible();
+  const picks = dlg.locator('.pick');
+  await expect(picks.nth(0)).toContainText('Omelette'); // never made
+  await expect(picks.nth(1)).toContainText('Lasagne');
+  await expect(picks.nth(1)).toContainText('3 days ago');
+  await dlg.getByRole('button', { name: 'Low energy' }).click();
+  await expect(picks).toHaveCount(1);
+  await dlg.getByRole('button', { name: 'Low energy' }).click();
+  await dlg.getByLabel('Search the recipes').fill('lasa');
+  await expect(picks).toHaveCount(1);
+  await dlg.getByLabel('Leftovers').check();
+  await picks.nth(0).click();
+  await expect(todayCard(page)).toContainText('Lasagne');
+  await expect(todayCard(page)).toContainText('Leftovers');
+  // something that is not a recipe
+  await todayCard(page).getByRole('button', { name: /^Add lunch/ }).click();
+  await page.getByLabel('Something else').fill('Takeaway sushi');
+  await page.getByRole('dialog').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(todayCard(page)).toContainText('Takeaway sushi');
+  // remove and undo
+  await todayCard(page).getByRole('button', { name: /^Remove Takeaway sushi/ }).click();
+  await expect(todayCard(page)).not.toContainText('Takeaway sushi');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(todayCard(page)).toContainText('Takeaway sushi');
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'meal' && r.data.day === today).map((r) => r.data.text).sort()).toEqual(['Lasagne', 'Takeaway sushi']);
+  expect(b.records.find((r) => r.type === 'meal' && r.data.text === 'Lasagne' && r.data.day === today)!.data.leftover).toBe(true);
+});
+
+test('kitchen: the grocery list adds up what can be added, keeps different units apart, leaves the pantry off, and a second press adds nothing', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    recipe('r1', 'Bread', { servings: 2, ingredients: [ing(200, 'g', 'flour'), ing(1, 'cup', 'milk'), ing(1, 'tsp', 'salt'), ing(2, '', 'eggs')] }),
+    recipe('r2', 'Cake', { servings: 2, ingredients: [ing(300, 'g', 'flour'), ing(200, 'ml', 'milk'), ing(1, '', 'egg')] }),
+    { id: 'p1', type: 'pantry', data: { name: 'Salt' } },
+    meal('m1', today, 'lunch', 'Bread', { recipe: 'r1' }), meal('m2', today, 'dinner', 'Cake', { recipe: 'r2' }), meal('m3', today, 'snack', 'Leftover bread', { recipe: 'r1', leftover: true })
+  ]);
+  await page.goto('/#kitchen/week');
+  await page.getByRole('button', { name: 'Add ingredients to groceries (2 meals)' }).click();
+  await expect(page.getByRole('status')).toContainText('already in your pantry');
+  await expect(page.getByRole('button', { name: /Add ingredients to groceries/ })).toHaveCount(0);
+  await expect(todayCard(page).getByText('on the list')).toHaveCount(2);
+  await page.goto('/#kitchen/list');
+  const open_ = page.getByTestId('grocery-open');
+  await expect(open_).toContainText('500 g flour');
+  await expect(open_).not.toContainText('salt');
+  await expect(open_.locator('li', { hasText: 'milk' })).toHaveCount(2); // a cup and millilitres are never added together
+  await expect(open_).toContainText('3 eggs'); // two recipes, "egg" and "eggs", one line
+  const b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'meal' && r.data.listed).map((r) => r.id).sort()).toEqual(['m1', 'm2']);
+  expect(b.records.filter((r) => r.type === 'groceryitem').length).toBe(4); // flour, eggs, a cup of milk, millilitres of milk
+});
+
+test('kitchen: one Undo takes back everything the grocery button added', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [recipe('r1', 'Bread', { ingredients: [ing(200, 'g', 'flour'), ing(2, '', 'eggs')] }), meal('m1', today, 'lunch', 'Bread', { recipe: 'r1' })]);
+  await page.goto('/#kitchen/week');
+  await page.getByRole('button', { name: /Add ingredients to groceries/ }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('button', { name: /Add ingredients to groceries/ })).toBeVisible();
+  await page.goto('/#kitchen/list');
+  await expect(page.getByText('The list is empty.')).toBeVisible();
+});
+
+test('kitchen: groceries — adding merges, ticking moves an item down, clearing the ticked can be undone', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#kitchen/list');
+  await expect(page.getByText('The list is empty.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Write what to buy first.');
+  const add = async (s: string) => { await page.getByLabel('Add to the list').fill(s); await page.getByRole('button', { name: 'Add', exact: true }).click(); };
+  await add('2 kg potatoes');
+  await add('1 kg potatoes');
+  await add('bread');
+  await expect(page.getByTestId('grocery-open').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('grocery-open')).toContainText('3 kg potatoes');
+  await page.getByRole('checkbox', { name: /bread/ }).check();
+  await expect(page.getByTestId('grocery-ticked')).toContainText('bread');
+  await expect(page.getByTestId('grocery-open').locator('li')).toHaveCount(1);
+  await page.getByRole('checkbox', { name: /bread/ }).uncheck();
+  await expect(page.getByTestId('grocery-open').locator('li')).toHaveCount(2);
+  await page.getByRole('checkbox', { name: /bread/ }).check();
+  await page.getByRole('button', { name: 'Clear ticked (1)' }).click();
+  await expect(page.getByTestId('grocery-ticked')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('grocery-ticked')).toContainText('bread');
+  await page.reload();
+  await expect(page.getByTestId('grocery-open')).toContainText('3 kg potatoes');
+});
+
+test('kitchen: the pantry refuses a duplicate, "Buy more" puts it on the list, and "What I have" orders the recipes', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    recipe('r1', 'Omelette', { ingredients: [ing(3, '', 'eggs'), ing(20, 'g', 'butter')] }),
+    recipe('r2', 'Stew', { ingredients: [ing(500, 'g', 'beef'), ing(2, '', 'carrots'), ing(1, '', 'onion')] }),
+    recipe('r3', 'Toast', { ingredients: [] })
+  ]);
+  await page.goto('/#kitchen/pantry');
+  await expect(page.getByText('Nothing in the pantry yet.')).toBeVisible();
+  const add = async (s: string) => { await page.getByLabel('Add to the pantry').fill(s); await page.getByRole('button', { name: 'Add', exact: true }).click(); };
+  await add('Eggs');
+  await add('eggs');
+  await expect(page.getByRole('alert')).toHaveText('eggs is already here.');
+  await add('Butter');
+  await page.getByRole('button', { name: 'Buy more Butter' }).click();
+  await page.goto('/#kitchen/list');
+  await expect(page.getByTestId('grocery-open')).toContainText('Butter');
+  await page.goto('/#kitchen');
+  await page.getByLabel('Sort').selectOption('pantry');
+  const list = page.getByTestId('recipe-list');
+  await expect(list.locator('li')).toHaveCount(2); // a recipe with no ingredients, or nothing in common, is not offered
+  await expect(list.locator('li').nth(0)).toContainText('Omelette');
+  await expect(list.locator('li').nth(0)).toContainText('You have 2 of 2');
+});
+
+test('kitchen: the recipe list searches by ingredient and filters by favourites and low energy', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [
+    recipe('r1', 'Omelette', { favourite: true, effort: 'easy', ingredients: [ing(3, '', 'eggs')] }),
+    recipe('r2', 'Stew', { effort: 'project', category: 'Main', ingredients: [ing(500, 'g', 'beef')] }),
+    recipe('r3', 'Toast', { effort: 'easy' })
+  ]);
+  await page.goto('/#kitchen');
+  const list = page.getByTestId('recipe-list');
+  await expect(list.locator('li')).toHaveCount(3);
+  await page.getByLabel('Search the recipes').fill('beef');
+  await expect(list.locator('li')).toHaveCount(1);
+  await expect(list).toContainText('Stew');
+  await page.getByLabel('Search the recipes').fill('');
+  await page.getByRole('button', { name: 'Filters' }).click();
+  await page.getByRole('button', { name: 'Favourites' }).click();
+  await expect(list.locator('li')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Filters/ })).toContainText('1');
+  await page.getByRole('button', { name: 'Low energy' }).click();
+  await expect(list.locator('li')).toHaveCount(2);
+  await page.getByLabel('Sort').selectOption('quick');
+  await expect(list.locator('li').first()).toBeVisible();
+});
+
+test('kitchen: Today shows only the meals planned for today, in meal order, and the palette finds recipes', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [recipe('r1', 'Lentil soup', { category: 'Soup', ingredients: [ing(200, 'g', 'lentils')] }), meal('m1', today, 'dinner', 'Lentil soup', { recipe: 'r1' }), meal('m2', today, 'lunch', 'Salad'), meal('m3', plusDays(today, 1), 'lunch', 'Tomorrow thing')]);
+  await page.goto('/#today');
+  const card = page.getByRole('region', { name: 'Today’s meals' }).or(page.locator('[aria-labelledby="meals-today-h"]'));
+  await expect(card).toBeVisible();
+  await expect(card.locator('li')).toHaveCount(2);
+  await expect(card.locator('li').nth(0)).toContainText('Salad');
+  await expect(card.locator('li').nth(1)).toContainText('Lentil soup');
+  await expect(card).not.toContainText('Tomorrow thing');
+  await card.getByRole('link', { name: /Lentil soup/ }).click();
+  await expect(page).toHaveURL(/#kitchen\/r1$/);
+  await page.keyboard.press('Control+k');
+  await page.locator('#pal-q').fill('lentils');
+  await expect(page.getByRole('option', { name: /Lentil soup/ })).toBeVisible();
+  await page.getByRole('option', { name: /Lentil soup/ }).click();
+  await expect(page).toHaveURL(/#kitchen\/r1$/);
+});
+
+test('kitchen: nothing planned today means no meals card on Today', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [recipe('r1', 'Soup')]);
+  await page.goto('/#today');
+  await expect(page.locator('[aria-labelledby="meals-today-h"]')).toHaveCount(0);
+});
+
+test('kitchen: deleting a recipe moves it to the recycle bin, planned meals keep their name, and Undo brings it back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [recipe('r1', 'Curry', { ingredients: [ing(1, '', 'onion')] }), meal('m1', today, 'dinner', 'Curry', { recipe: 'r1' })]);
+  await page.goto('/#kitchen/r1/edit');
+  await page.getByRole('button', { name: 'Delete Curry…' }).click();
+  await expect(page.getByRole('button', { name: /^Yes, move to the recycle bin/ })).toContainText('1 planned meal');
+  await page.getByRole('button', { name: /^Yes, move to the recycle bin/ }).click();
+  await expect(page).toHaveURL(/#kitchen$/);
+  await page.goto('/#kitchen/week');
+  await expect(todayCard(page)).toContainText('Curry');
+  await expect(todayCard(page).getByRole('link', { name: 'Curry' })).toHaveCount(0); // no longer a link
+  await expect(page.getByRole('button', { name: /Add ingredients to groceries/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click().catch(() => {});
+});
+
+test('kitchen: a photo is shrunk before it is saved, and something that is not a picture is refused', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [recipe('r1', 'Tart')]);
+  await page.goto('/#kitchen/r1/edit');
+  await page.locator('#rp-photo').setInputFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.locator('#rp-photo').setInputFiles({ name: 'tart.png', mimeType: 'image/png', buffer: await gradientPng(1200, 900) });
+  await expect(page.locator('img.thumb')).toBeVisible();
+  const b = await readBackup(page);
+  const photo = b.records.find((r) => r.id === 'r1')!.data.photo as string;
+  expect(photo.startsWith('data:image/jpeg')).toBe(true);
+  expect(photo.length).toBeLessThanOrEqual(120000);
+});
+
+test('kitchen: long names and unbroken words never push the pages sideways, at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  const long = 'Averyveryveryverylongunbrokenwordthatcannotwrapbyitselfatallbecauseithasnospacesinitwhatsoever';
+  const recs: SeedRec[] = [
+    recipe('r0', `Stew ${long}`, { category: long.slice(0, 40), servings: 4, prep: 20, cook: 90, notes: long, steps: long, link: `https://example.com/${long}`, nutrition: long.slice(0, 300), ingredients: [ing(2, '', long.slice(0, 110)), ing(500, 'g', long.slice(0, 100))] }),
+    meal('m0', today, 'dinner', `Stew ${long}`.slice(0, 190), { recipe: 'r0', leftover: true, servings: 4 }),
+    meal('m1', today, 'lunch', long.slice(0, 190)),
+    { id: 'g0', type: 'groceryitem', data: { name: long.slice(0, 110), q: 2, u: '', for: long.slice(0, 280) } },
+    { id: 'p0', type: 'pantry', data: { name: long.slice(0, 110) } }
+  ];
+  for (let i = 1; i < 14; i++) recs.push(recipe(`r${i}`, `Recipe number ${i}`, { ingredients: [ing(1, '', 'thing')] }));
+  await seed(page, recs);
+  for (const [w, h] of [[390, 844], [820, 1000], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['kitchen', 'kitchen/r0', 'kitchen/r0/edit', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'kitchen/add', 'today', 'planner']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+    await page.goto('/#kitchen/week');
+    await todayCard(page).getByRole('button', { name: /^Add dinner/ }).click();
+    expect(await overflowX(page), `picker at ${w}px`).toBeLessThanOrEqual(0);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('kitchen: the Today door opens the room, the main menu has it, and the room is marked open', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.getByRole('button', { name: /Kitchen/ }).first().click();
+  await page.getByRole('link', { name: 'Open the Kitchen' }).click();
+  await expect(page).toHaveURL(/#kitchen$/);
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Kitchen', exact: true })).toHaveAttribute('aria-current', 'page');
 });

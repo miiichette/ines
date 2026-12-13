@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0
+
+**The Kitchen.** Recipes, a week of meals, a grocery list and a pantry.
+
+- **A room of its own.** "Kitchen" is in the main menu and behind the Kitchen door on Today. It has four parts: Recipes, Week, Groceries and Pantry.
+- **Recipes.** Adding one takes only a title; you land on its page to fill in a photo, a category, servings, preparation and cooking time, an effort level (Easy, Some effort, A project), Favourite, ingredients, steps, notes, a link and a nutrition note (plain text; nothing is counted or required). Ingredients are typed one per line the way you would say them (`200 g flour`, `2 eggs`, `1 c. à soupe d'huile`, `1/2 lemon`, `a pinch of salt`); a line that cannot be read as an amount stays as plain text. The recipe opens to read, with Edit and Done as in the Library and My People. A servings stepper on the page scales the amounts on screen only; it never changes the saved recipe.
+- **The recipe list.** Search finds a title, a category or an ingredient. Filters (folded away) offer Favourites, Low energy (Easy) and a category. Sort offers A to Z, Recently made, Quickest and "What I have", which lists the recipes by how many of their ingredients are already in your pantry.
+- **The week.** One card for each day of the week, Monday first, with lunch and dinner and a button to add breakfast and snacks (the choice is kept on this device). "Add" opens a list of your recipes, ordered so that recipes you have never planned come first and then the ones you planned longest ago, each with how long ago it was last planned. You can filter by Favourites or Low energy, search, mark a meal as leftovers, give servings, or write something that is not a recipe. A meal can be removed with Undo.
+- **Groceries from the plan.** "Add ingredients to groceries" puts the ingredients of the meals still to cook this week on the list. Amounts of the same kind add up (200 g and 300 g of flour become 500 g; grams and kilograms combine); different kinds never do (a cup of milk and 200 ml of milk stay two lines, and so do "2 eggs" and "a pinch of salt"). Amounts are scaled to the servings you planned. Ingredients you have in the pantry are left off and counted in the message. Leftover meals add nothing. A meal that has been listed is marked and is never added twice, so pressing the button again adds nothing. One Undo takes back everything the button did.
+- **The list.** Type "2 kg potatoes" to add an item; it adds onto an open item of the same kind. Tick an item and it moves to a Ticked group; "Clear ticked" archives them in one step, with Undo. Each item shows which recipe it is for.
+- **The pantry.** A plain list of what you have, with "Buy more" to put an item on the grocery list. The same item cannot be added twice.
+- **Today** shows a "Today's meals" card only when you planned something for today, in meal order, in every energy mode. Nothing is shown just because the Kitchen exists.
+- **Search** (Ctrl or Cmd + K) finds a recipe by title, category or ingredient, and a pantry item, and has commands for the Kitchen, adding a recipe, the week and the groceries.
+- **Deleting a recipe** moves it to the recycle bin; the meals you planned from it keep their name (but are no longer links) and add nothing to the list. Undo or Restore brings the recipe back.
+- **Photos** are shrunk in the browser before they are saved, as for the Library and My People.
+- **Menu.** The phone menu has ten entries, two rows of five.
+- **Your data.** Nothing changed. Four new record types (recipe, meal, groceryitem, pantry) are validated in backups; older backups restore as before. No database change.
+- **A test change.** One older Garden test (seeds) reloaded the page right after a change; it now waits a moment first, because the write to the device is asynchronous.
+
 ## 0.7.0
 
 **My People.** A page for each friend.

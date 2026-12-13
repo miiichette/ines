@@ -34,8 +34,9 @@ Health tracking was deliberately removed from the plan.
 | **The Library, shelves first: 0.6.2** (released) | One shelf for each kind, Add as a button that opens a window, filters folded behind one button, counting by what is counted, cover names kept inside the cover, one arrow style for every dropdown | Nothing new |
 | **The Library, reading an item: 0.6.3** (released) | Items open to read with an Edit button; Currently above the shelves | Nothing new |
 | **My People: 0.7.0** (released) | A page for each friend: birthdays and yearly dates, a timeline (updates, milestones, memories with photos), gift ideas, days you chose to ask how something went; a Today card and Planner links; search; delete and restore together | Nothing new |
+| **The Kitchen: 0.8.0** (released) | Recipes with photos and ingredients you type as plain lines, a servings stepper, a week of meals, a grocery list built from the plan (compatible units add up, different units never do, the pantry is left off), a pantry, a Today card for today's meals; search; delete and restore | Nothing new |
 | **Not planned without your go-ahead** | Filling in covers and details from an outside service (it would send the title you type to a third party) | Your decision |
-| **0.8 onward** | Kitchen, Home, Beauty, Finances, Celestial Room | Each is a separate release |
+| **0.9 onward** | Home, Beauty, Finances, Celestial Room | Each is a separate release |
 
 ## Principles for later versions
 

@@ -456,6 +456,54 @@ export const giftSchema = z
   })
   .loose();
 
+// ---------------------------------------------------------------- Kitchen
+export const MEAL_SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+/** A recipe she wrote or copied by hand. `ingredients` keeps the quantity as a number and the unit as a short code so lists can add them up. */
+export const recipeSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Write a title first.').max(200),
+    photo: PHOTO,
+    category: z.string().trim().max(40).optional(),
+    servings: z.number().int().min(1).max(100).nullable().optional(),
+    prep: z.number().int().min(0).max(1440).nullable().optional(),
+    cook: z.number().int().min(0).max(1440).nullable().optional(),
+    effort: z.enum(['easy', 'some', 'project']).optional(),
+    favourite: z.boolean().optional(),
+    ingredients: z.array(z.object({ q: z.number().min(0).max(100000).nullable().optional(), u: z.string().max(20).optional(), n: z.string().trim().min(1).max(120) }).loose()).max(80).optional(),
+    steps: z.string().max(20000).optional(),
+    notes: z.string().max(5000).optional(),
+    link: z.string().max(2000).optional(),
+    nutrition: z.string().max(500).optional()
+  })
+  .loose();
+/** One thing planned for a day and a slot. `text` is the title when it was planned, so the plan still reads if the recipe is deleted later. */
+export const mealSchema = z
+  .object({
+    day: ISO_DATE,
+    slot: z.enum(MEAL_SLOTS),
+    recipe: z.string().nullable().optional(),
+    text: z.string().trim().min(1, 'Write what it is first.').max(200),
+    servings: z.number().int().min(1).max(100).nullable().optional(),
+    /** Eating what was cooked before: its ingredients are not bought again. */
+    leftover: z.boolean().optional(),
+    /** The ingredients were already added to the grocery list. */
+    listed: z.boolean().optional()
+  })
+  .loose();
+export const groceryItemSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Write the item first.').max(120),
+    q: z.number().min(0).max(1000000).nullable().optional(),
+    u: z.string().max(20).optional(),
+    done: z.boolean().optional(),
+    /** Ticked items put away with "Clear ticked": kept, not shown. */
+    archived: z.boolean().optional(),
+    /** Which recipes it is for, as short text. */
+    for: z.string().max(300).optional()
+  })
+  .loose();
+export const pantrySchema = z.object({ name: z.string().trim().min(1, 'Write the item first.').max(120) }).loose();
+
 /** LEGACY (0.4.4): calendars were removed from the app. The type stays registered so that old data and old backup files still validate and restore; nothing creates or shows these any more. */
 export const calendarSchema = z.object({ name: z.string().trim().min(1).max(80), slot: z.number().int().min(0).max(5).default(0), hidden: z.boolean().optional() }).loose();
 
@@ -487,6 +535,10 @@ const registry: Record<string, z.ZodType> = {
   person: personSchema,
   moment: momentSchema,
   gift: giftSchema,
+  recipe: recipeSchema,
+  meal: mealSchema,
+  groceryitem: groceryItemSchema,
+  pantry: pantrySchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema
