@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0
+
+**Scenes.** A chapter can now hold scenes. No existing data changed and the database needed no change.
+
+- **Inside a chapter.** The chapter window has a Scenes section: add a scene by its working title, open it, and move it up or down with the arrows. A scene is deleted with a question first and goes to the recycle bin; a chapter's scenes go to the bin with it and come back with it.
+- **One scene.** Title, chapter (a scene can move to another chapter), point of view (one of the people in the scene), who is in it (tap the names), what happens, words, and other ways the scene could go, where you can mark the ones you keep. It saves as you type.
+- **Words add up.** If any scene in a chapter has a count, the chapter's words are the sum of its scenes' counts, and the window says how many scenes were counted. A scene with no count adds nothing. A chapter with no counted scenes still takes the number you type, and that number is kept (but not used) while scenes have counts. The project total uses the same numbers.
+- **Who appears.** The chapter lists who is in its scenes, with how many scenes each, linking to their pages. A character's page says where they appear: how many scenes, in how many chapters, the first and the most recent, and the chapters in book order. Nothing is typed twice.
+- **Search.** A scene is found by its title or what happens, and opens in its chapter.
+- **Not built yet:** things to check (0.16.1) and Ask Claude about a scene (0.16.2). There is no pasting of scene text, as you decided.
+
 ## 0.15.0
 
 **Reading a birth chart.** The chart page now explains itself, for someone who has not learned to read one. No data changed and the database needed no change.

@@ -4,6 +4,7 @@
   import ItemList from './ItemList.svelte';
   import { fetchCharacter, groupBasics, normaliseHost, searchWiki, WikiError, type SearchHit, type WikiCharacter } from '../core/wiki';
   import { THREAD_KIND_LABEL, safeUrl } from '../core/writing';
+  import { appearances } from '../core/scenes';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
   type Item = { t: string; src: 'wiki' | 'mine' };
@@ -27,6 +28,16 @@
     if (!id) return [] as Row[];
     return (app.store.list('thread') as Row[]).filter((t) => t.data.project === pid && (t.data.status ?? 'open') === 'open' && ((t.data.characters as string[] | undefined) ?? []).includes(id));
   });
+  /** Where this character is, worked out from the scenes she ticked them in. */
+  const appear = $derived.by(() => {
+    app.tick;
+    const chapters = (app.store.list('chapter') as Row[]).filter((c) => c.data.project === pid).sort((a, b) => a.data.order - b.data.order);
+    const scenes = (app.store.list('scene') as Row[]).filter((s) => s.data.project === pid);
+    const a = appearances(scenes as never, chapters.map((c) => c.id), current?.id ?? '');
+    const title = (id: string | null) => chapters.find((c) => c.id === id)?.data.title as string | undefined;
+    return { ...a, title };
+  });
+  const sceneWord = (n: number) => `${n} ${n === 1 ? 'scene' : 'scenes'}`;
   const groups = $derived(groupBasics((current?.data.basics as { k: string; v: string }[] | undefined) ?? []));
   const items = (key: string): Item[] => ((current?.data[key] as Item[] | undefined) ?? []);
 
@@ -221,7 +232,7 @@
   {#if current}
     {@const c = current.data}
     {@const lists = [['Likes', 'likes'], ['Dislikes', 'dislikes'], ['Always, true to them', 'always']] as const}
-    {@const hasAny = !!(openThreads.length || c.role || c.basics?.length || c.appearance || w?.appearance || c.likes?.length || c.dislikes?.length || c.always?.length || c.avoid?.length || c.voice || w?.personality || c.differs || c.notes)}
+    {@const hasAny = !!(openThreads.length || appear.scenes || c.role || c.basics?.length || c.appearance || w?.appearance || c.likes?.length || c.dislikes?.length || c.always?.length || c.avoid?.length || c.voice || w?.personality || c.differs || c.notes)}
     <article class="view" style={`--stripe: ${c.kind === 'canon' ? 'var(--accent)' : 'var(--stage-done)'}`}>
       <header class="vhead">
         <div class="vbar">
@@ -290,6 +301,14 @@
         <section class="vsec" aria-labelledby="v-threads">
           <h3 id="v-threads">Open threads about them</h3>
           <ul class="vlist">{#each openThreads as t (t.id)}<li><a href={`#writing/${pid}/thread/${t.id}`}>{t.data.title}</a> <span class="muted small">{THREAD_KIND_LABEL[t.data.kind] ?? ''}</span></li>{/each}</ul>
+        </section>
+      {/if}
+
+      {#if appear.scenes}
+        <section class="vsec" aria-labelledby="v-appear">
+          <h3 id="v-appear">Where they appear</h3>
+          <p class="prose">{sceneWord(appear.scenes)}, in {appear.chapters.length} {appear.chapters.length === 1 ? 'chapter' : 'chapters'}.{#if appear.chapters.length > 1}{' '}First in {appear.title(appear.first)}, most recently in {appear.title(appear.last)}.{/if}</p>
+          <ul class="vlist">{#each appear.chapters as ch (ch.id)}<li><a href={`#writing/${pid}/${ch.id}`}>{appear.title(ch.id)}</a> <span class="muted small">{sceneWord(ch.n)}</span></li>{/each}</ul>
         </section>
       {/if}
 

@@ -23,7 +23,8 @@ export interface StoreOptions {
 const OWNED: Record<string, { kinds: string[]; by: string }> = {
   person: { kinds: ['moment', 'gift'], by: 'person' },
   routine: { kinds: ['routinelog'], by: 'routine' },
-  space: { kinds: ['homeitem', 'homeproject', 'inspo', 'chore'], by: 'space' }
+  space: { kinds: ['homeitem', 'homeproject', 'inspo', 'chore'], by: 'space' },
+  chapter: { kinds: ['scene'], by: 'chapter' }
 };
 
 export class Store {

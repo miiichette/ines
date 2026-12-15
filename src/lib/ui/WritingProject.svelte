@@ -8,12 +8,15 @@
   import Timeline from './Timeline.svelte';
   import AskClaude from './AskClaude.svelte';
   import ChapterThreads from './ChapterThreads.svelte';
+  import ChapterScenes from './ChapterScenes.svelte';
+  import SceneEditor from './SceneEditor.svelte';
   import type { Stage } from '../theme/stages';
   import { CHAPTER_STATUS, PROJECT_KINDS, PROJECT_STATUS, SHELF_KINDS } from '../core/schemas';
+  import { chapterWords, scenesIn } from '../core/scenes';
   import { CHAPTER_LABEL, KIND_LABEL, SHELF_LABEL, STATUS_LABEL, guessKind, hostOf, latestLog, nextOrder, safeUrl, swapOrder, withDeltas, wordsInWeek, wordsOn } from '../core/writing';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
-  let { project, chapterId = '', characterId = '', threadId = '', eventId = '', askId = '' }: { project: Row; chapterId?: string; characterId?: string; threadId?: string; eventId?: string; askId?: string } = $props();
+  let { project, chapterId = '', sceneId = '', characterId = '', threadId = '', eventId = '', askId = '' }: { project: Row; chapterId?: string; sceneId?: string; characterId?: string; threadId?: string; eventId?: string; askId?: string } = $props();
 
   let tab = $state<'chapters' | 'characters' | 'threads' | 'timeline' | 'ask' | 'shelf' | 'words'>('chapters');
   $effect(() => { if (characterId) tab = 'characters'; });
@@ -76,10 +79,10 @@
   }
   // The number being typed in the open chapter's window. The total counts it straight away, before it is saved.
   let liveWords = $state<{ id: string; v: number | null } | null>(null);
-  const wordsOf = (c: Row): number | null => {
-    if (liveWords && liveWords.id === c.id) return liveWords.v;
-    return typeof c.data.words === 'number' ? c.data.words : null;
-  };
+  const allScenes = $derived.by(() => { app.tick; return (app.store.list('scene') as Row[]).filter((s) => s.data.project === pid); });
+  /** The words in a chapter: its scenes' counts added up when any has one, otherwise the number typed on the chapter. */
+  const wordInfo = (c: Row) => chapterWords(liveWords && liveWords.id === c.id ? liveWords.v : typeof c.data.words === 'number' ? c.data.words : null, scenesIn(allScenes as never, c.id).map((s) => s.data));
+  const wordsOf = (c: Row): number | null => wordInfo(c).value;
   const chapterTotal = $derived.by(() => { const w = chapters.map(wordsOf).filter((n): n is number => n !== null); return w.length ? w.reduce((a, n) => a + n, 0) : null; });
   function setStatus(c: Row, status: string) { app.store.update(c.id, { status }, 'Move chapter'); }
   const openChapter = (id: string) => { location.hash = `writing/${pid}/${id}`; };
@@ -370,22 +373,35 @@
 
 <dialog bind:this={dlg} aria-labelledby="chd-h" use:backdropClose onclose={() => { if (chapterId) closeChapter(); }}>
   {#if chapter}
+    {@const scene = sceneId ? allScenes.find((s) => s.id === sceneId && s.data.chapter === chapter.id) ?? null : null}
+    {@const wi = wordInfo(chapter)}
     <div class="dlg">
-      <div class="dhead sticky-head"><h2 id="chd-h">Chapter</h2><button class="btn" onclick={closeChapter}>Close</button></div>
+      <div class="dhead sticky-head"><h2 id="chd-h">{scene ? 'Scene' : 'Chapter'}</h2><button class="btn" onclick={closeChapter}>Close</button></div>
+      {#if scene}
+        <SceneEditor projectId={pid} {chapter} {scene} {chapters} />
+      {:else}
       <div><label for="chd-title">Title</label><input id="chd-title" type="text" value={chapter.data.title} maxlength="300" oninput={(e) => edit({ title: e.currentTarget.value })} /></div>
       <div class="grid">
         <div><label for="chd-status">Stage</label>
           <select id="chd-status" value={chapter.data.status} onchange={(e) => edit({ status: e.currentTarget.value }, true)}>{#each CHAPTER_STATUS as s}<option value={s}>{CHAPTER_LABEL[s]}</option>{/each}</select></div>
         <div><label for="chd-words">Words in this chapter</label>
-          <input id="chd-words" type="text" inputmode="numeric" value={chapter.data.words ?? ''}
-            oninput={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { chErr = 'Words must be a whole number, or empty.'; } else { chErr = null; liveWords = { id: chapter.id, v }; edit({ words: v }); } }}
-            onblur={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { e.currentTarget.value = chapter.data.words ?? ''; chErr = null; liveWords = null; } else { flushChapter(); e.currentTarget.value = v === null ? '' : fmt(v); } }} /></div>
+          {#if wi.from === 'scenes'}
+            <input id="chd-words" type="text" value={fmt(wi.value as number)} readonly />
+            <p class="muted small">From {wi.counted === wi.of ? `${wi.of} ${wi.of === 1 ? 'scene' : 'scenes'}` : `${wi.counted} of ${wi.of} scenes`}</p>
+          {:else}
+            <input id="chd-words" type="text" inputmode="numeric" value={chapter.data.words ?? ''}
+              oninput={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { chErr = 'Words must be a whole number, or empty.'; } else { chErr = null; liveWords = { id: chapter.id, v }; edit({ words: v }); } }}
+              onblur={(e) => { const v = wordsField(e.currentTarget.value); if (v === undefined) { e.currentTarget.value = chapter.data.words ?? ''; chErr = null; liveWords = null; } else { flushChapter(); e.currentTarget.value = v === null ? '' : fmt(v); } }} />
+          {/if}
+        </div>
       </div>
+      <ChapterScenes projectId={pid} {chapter} />
       <div><label for="chd-sum">What happens</label><textarea id="chd-sum" rows="4" value={chapter.data.summary ?? ''} oninput={(e) => edit({ summary: e.currentTarget.value })}></textarea></div>
       <div><label for="chd-notes">Notes</label><textarea id="chd-notes" rows="5" value={chapter.data.notes ?? ''} oninput={(e) => edit({ notes: e.currentTarget.value })}></textarea></div>
       <ChapterThreads projectId={pid} {chapter} />
       {#if chErr}<p class="err" role="alert">{chErr}</p>{/if}
       <div class="row"><button class="btn danger" onclick={deleteChapter}>Delete chapter</button></div>
+      {/if}
     </div>
   {/if}
 </dialog>

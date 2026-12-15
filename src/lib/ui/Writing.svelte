@@ -12,7 +12,7 @@
   const chapters = $derived.by(() => { app.tick; return app.store.list<{ project: string }>('chapter'); });
 
   const projectId = $derived(sub.split('/')[0] ?? '');
-  // #writing/<project>/<chapter>, #writing/<project>/character/<character>  or  #writing/<project>/thread/<thread>  or  #writing/<project>/event/<event>  or  #writing/<project>/ask/<character>
+  // #writing/<project>/<chapter>, #writing/<project>/<chapter>/<scene>, #writing/<project>/character/<character>  or  #writing/<project>/thread/<thread>  or  #writing/<project>/event/<event>  or  #writing/<project>/ask/<character>
   const isCharacter = $derived(sub.split('/')[1] === 'character');
   const isThread = $derived(sub.split('/')[1] === 'thread');
   const isEvent = $derived(sub.split('/')[1] === 'event');
@@ -22,6 +22,7 @@
   const threadId = $derived(isThread ? sub.split('/')[2] ?? '' : '');
   const eventId = $derived(isEvent ? sub.split('/')[2] ?? '' : '');
   const askId = $derived(isAsk ? sub.split('/')[2] ?? '' : '');
+  const sceneId = $derived(chapterId ? sub.split('/')[2] ?? '' : '');
   const current = $derived(projectId ? projects.find((p) => p.id === projectId) ?? null : null);
 
   let title = $state('');
@@ -44,7 +45,7 @@
 </script>
 
 {#if projectId && current}
-  <WritingProject project={current} {chapterId} {characterId} {threadId} {eventId} {askId} />
+  <WritingProject project={current} {chapterId} {sceneId} {characterId} {threadId} {eventId} {askId} />
 {:else}
   <header class="head">
     <p class="eyebrow">Writing Room</p>

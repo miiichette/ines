@@ -108,6 +108,26 @@ export const chapterSchema = z
   })
   .loose();
 
+/** One scene inside a chapter. Words are typed by hand, as for chapters; a chapter with scenes that have a count adds them up. */
+export const sceneSchema = z
+  .object({
+    project: z.string(),
+    /** Chapter record id. A scene goes to the recycle bin with its chapter and comes back with it. */
+    chapter: z.string(),
+    title: z.string().trim().min(1).max(300),
+    /** Position within the chapter (ascending). */
+    order: z.number(),
+    /** Character record ids who are in the scene. May point at a character in the recycle bin; the name shows again when it is restored. */
+    who: z.array(z.string()).max(200).default([]),
+    /** Whose point of view, one of the characters. */
+    pov: z.string().nullable().optional(),
+    summary: z.string().max(20000).optional(),
+    words: z.number().int().min(0).max(10000000).nullable().optional(),
+    /** Other ways the scene could go, and the ones she kept. */
+    ideas: z.array(z.object({ text: z.string().max(5000), kept: z.boolean().default(false) }).loose()).max(50).default([])
+  })
+  .loose();
+
 export const THREAD_KINDS = ['foreshadow', 'plot', 'question'] as const;
 export const THREAD_STATUS = ['open', 'paid', 'dropped'] as const;
 
@@ -811,6 +831,7 @@ const registry: Record<string, z.ZodType> = {
   affirmation: affirmationSchema,
   project: projectSchema,
   chapter: chapterSchema,
+  scene: sceneSchema,
   shelf: shelfSchema,
   wordlog: wordlogSchema,
   character: characterSchema,

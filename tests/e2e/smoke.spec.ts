@@ -2181,7 +2181,7 @@ test('planner: passed dates are on today\'s list with Today and Tomorrow buttons
 });
 
 // ---------------------------------------------------------------- the focus countdown (0.4.8)
-async function readBackup(page: Page): Promise<{ records: { id: string; type: string; data: Record<string, any> }[] }> {
+async function readBackup(page: Page): Promise<{ records: { id: string; type: string; deleted_at?: string | null; data: Record<string, any> }[] }> {
   await page.goto('/#settings');
   await page.getByRole('button', { name: 'Data and backup' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download a backup' }).click()]);
@@ -6981,5 +6981,244 @@ test('stars: the reading help stays inside the screen at phone, tablet and deskt
     await page.locator('details', { hasText: 'What each placement means' }).getByText(/^What each placement means/).click();
     await page.locator('summary', { hasText: /^Aspects/ }).click();
     expect(await overflowX(page), `chart at ${w}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+// ---- scenes (0.16.0) ----
+const sceneBook = (extra: SeedRec[] = []): SeedRec[] => [
+  { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+  { id: 'c1', type: 'chapter', data: { project: 'p1', title: 'Chapter 7', status: 'drafting', order: 7 } },
+  { id: 'c2', type: 'chapter', data: { project: 'p1', title: 'Chapter 8', status: 'idea', order: 8 } },
+  { id: 'm', type: 'character', data: { project: 'p1', name: 'Mira', kind: 'original' } },
+  { id: 'j', type: 'character', data: { project: 'p1', name: 'Jonas', kind: 'original' } },
+  { id: 'e', type: 'character', data: { project: 'p1', name: 'Edda', kind: 'original' } },
+  ...extra
+];
+const sc = (id: string, chapter: string, title: string, order: number, extra: Record<string, unknown> = {}): SeedRec => ({ id, type: 'scene', data: { project: 'p1', chapter, title, order, who: [], ...extra } });
+const sceneTitles = (page: Page) => page.getByRole('dialog', { name: 'Chapter' }).locator('ol[aria-label="Scenes in order"] .stitle').allTextContents();
+
+test('scenes: add three, say who is in them, type their words; the chapter adds them up and it all survives a reload', async ({ page }) => {
+  await morning(page);
+  await seed(page, sceneBook());
+  await page.goto('/#writing/p1/c1');
+  const ch = page.getByRole('dialog', { name: 'Chapter' });
+  for (const t of ['Arrival at the mill', 'The ledger', 'Night watch']) {
+    await ch.getByLabel('Name of a new scene').fill(t);
+    await ch.getByLabel('Name of a new scene').press('Enter');
+  }
+  expect(await sceneTitles(page)).toEqual(['Arrival at the mill', 'The ledger', 'Night watch']);
+  await expect(ch.getByText('Give the scene a title')).toHaveCount(0);
+
+  const fill = async (title: string, who: string[], words: string) => {
+    await ch.getByRole('button', { name: title, exact: true }).click();
+    const d = page.getByRole('dialog', { name: 'Scene' });
+    await expect(d).toBeVisible();
+    for (const n of who) await d.getByRole('button', { name: n, exact: true }).click();
+    await d.getByLabel('Words', { exact: true }).fill(words);
+    await d.getByLabel('Words', { exact: true }).blur();
+    await d.getByRole('button', { name: '‹ Chapter 7' }).click();
+    await expect(page.getByRole('dialog', { name: 'Chapter' })).toBeVisible();
+  };
+  await fill('Arrival at the mill', ['Mira', 'Jonas'], '820');
+  await fill('The ledger', ['Mira', 'Jonas', 'Edda'], '1,100');
+  await fill('Night watch', ['Mira'], '420');
+
+  await expect(ch.getByText('From 3 scenes')).toBeVisible();
+  await expect(ch.getByLabel('Words in this chapter')).toHaveValue('2,340');
+  await expect(ch.getByLabel('Words in this chapter')).toHaveAttribute('readonly', '');
+  await expect(ch.getByRole('link', { name: /^Mira · 3$/ })).toBeVisible();
+  await expect(ch.getByRole('link', { name: /^Jonas · 2$/ })).toBeVisible();
+  await expect(ch.getByRole('link', { name: /^Edda · 1$/ })).toBeVisible();
+
+  await ch.getByRole('button', { name: 'Move Night watch up' }).click();
+  expect(await sceneTitles(page)).toEqual(['Arrival at the mill', 'Night watch', 'The ledger']);
+  await expect(ch.getByRole('button', { name: 'Move Arrival at the mill up' })).toBeDisabled();
+  await expect(ch.getByRole('button', { name: 'Move The ledger down' })).toBeDisabled();
+
+  await page.reload();
+  const again = page.getByRole('dialog', { name: 'Chapter' });
+  await expect(again.getByText('From 3 scenes')).toBeVisible();
+  expect(await sceneTitles(page)).toEqual(['Arrival at the mill', 'Night watch', 'The ledger']);
+
+  const b = await readBackup(page);
+  const scenes = b.records.filter((r) => r.type === 'scene');
+  expect(scenes).toHaveLength(3);
+  const ledger = scenes.find((s) => s.data.title === 'The ledger')!;
+  expect(ledger.data.words).toBe(1100);
+  expect(ledger.data.who).toEqual(['m', 'j', 'e']);
+  expect(ledger.data.chapter).toBe('c1');
+});
+
+test('scenes: the chapter keeps a typed number until a scene has a count, then the scenes win, and the project total follows', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), { id: 'c3', type: 'chapter', data: { project: 'p1', title: 'Chapter 9', status: 'idea', order: 9, words: 500 } }]
+    .map((r) => (r.id === 'c1' ? { ...r, data: { ...r.data, words: 9000 } } : r)).concat([sc('s1', 'c1', 'Only scene', 1, { words: 100 }), sc('s2', 'c1', 'No count yet', 2)]));
+  await page.goto('/#writing/p1');
+  await expect(page.getByText('3 chapters · 600 words in chapters')).toBeVisible();
+  await page.goto('/#writing/p1/c1');
+  const ch = page.getByRole('dialog', { name: 'Chapter' });
+  await expect(ch.getByText('From 1 of 2 scenes')).toBeVisible();
+  await expect(ch.getByLabel('Words in this chapter')).toHaveValue('100');
+  // a chapter without scenes still takes a typed number
+  await page.goto('/#writing/p1/c3');
+  const c3 = page.getByRole('dialog', { name: 'Chapter' });
+  await expect(c3.getByLabel('Words in this chapter')).toHaveValue('500');
+  await expect(c3.getByLabel('Words in this chapter')).not.toHaveAttribute('readonly', '');
+  // the number typed on Chapter 7 is still there in the backup, only not used
+  const b = await readBackup(page);
+  expect(b.records.find((r) => r.id === 'c1')!.data.words).toBe(9000);
+});
+
+test('scenes: a word count that is not a whole number is refused with a message and nothing is saved', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'A scene', 1, { words: 300 })]);
+  await page.goto('/#writing/p1/c1/s1');
+  const d = page.getByRole('dialog', { name: 'Scene' });
+  await d.getByLabel('Words', { exact: true }).fill('12.5');
+  await expect(d.getByRole('alert')).toContainText('whole number');
+  await d.getByLabel('Words', { exact: true }).blur();
+  await expect(d.getByLabel('Words', { exact: true })).toHaveValue('300');
+  await expect(d.getByRole('alert')).toHaveCount(0);
+  await d.getByLabel('Title', { exact: true }).fill('');
+  await d.getByLabel('Title', { exact: true }).blur();
+  await expect(d.getByRole('alert')).toContainText('needs a title');
+  expect((await readBackup(page)).records.find((r) => r.id === 's1')!.data.title).toBe('A scene');
+});
+
+test('scenes: point of view is one of the people in the scene, and unticking that person clears it', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'A scene', 1, { who: ['m', 'j'], pov: 'm' })]);
+  await page.goto('/#writing/p1/c1/s1');
+  const d = page.getByRole('dialog', { name: 'Scene' });
+  await expect(d.getByLabel('Point of view')).toHaveValue('m');
+  expect(await d.getByLabel('Point of view').locator('option').allTextContents()).toEqual(['No one in particular', 'Jonas', 'Mira']);
+  await d.getByRole('button', { name: 'Mira', exact: true }).click();
+  await expect(d.getByLabel('Point of view')).toHaveValue('');
+  expect(await d.getByLabel('Point of view').locator('option').allTextContents()).toEqual(['No one in particular', 'Jonas']);
+  await page.reload();
+  const b = await readBackup(page);
+  const s = b.records.find((r) => r.id === 's1')!;
+  expect(s.data.who).toEqual(['j']);
+  expect(s.data.pov ?? null).toBeNull();
+});
+
+test('scenes: a scene can move to another chapter, and the totals follow it', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'Wanderer', 1, { words: 700, who: ['m'] }), sc('s2', 'c2', 'Settled', 1, { words: 50 })]);
+  await page.goto('/#writing/p1/c1/s1');
+  const d = page.getByRole('dialog', { name: 'Scene' });
+  await d.getByLabel('Chapter', { exact: true }).selectOption({ label: 'Chapter 8' });
+  await expect(page).toHaveURL(/#writing\/p1\/c2\/s1$/);
+  await expect(page.getByRole('dialog', { name: 'Scene' }).getByRole('button', { name: '‹ Chapter 8' })).toBeVisible();
+  await page.getByRole('button', { name: '‹ Chapter 8' }).click();
+  expect(await sceneTitles(page)).toEqual(['Settled', 'Wanderer']);
+  await expect(page.getByRole('dialog', { name: 'Chapter' }).getByText('From 2 scenes')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chapter' }).getByLabel('Words in this chapter')).toHaveValue('750');
+  await page.goto('/#writing/p1/c1');
+  await expect(page.getByRole('dialog', { name: 'Chapter' }).getByRole('heading', { name: 'Scenes' })).toBeVisible();
+  expect(await sceneTitles(page)).toEqual([]);
+});
+
+test('scenes: other ways a scene could go can be added, kept, removed and survive a reload', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'A scene', 1)]);
+  await page.goto('/#writing/p1/c1/s1');
+  const d = page.getByRole('dialog', { name: 'Scene' });
+  await d.getByRole('button', { name: 'Add an idea' }).click();
+  await expect(d.getByLabel('Idea 1')).toBeFocused();
+  await d.getByLabel('Idea 1').fill('Edda confesses at once');
+  await d.getByRole('button', { name: 'Add an idea' }).click();
+  await d.getByLabel('Idea 2').fill('The bell falls');
+  await d.getByRole('button', { name: 'Keep this one' }).first().click();
+  await expect(d.getByRole('button', { name: 'Kept' })).toHaveCount(1);
+  await page.reload();
+  const again = page.getByRole('dialog', { name: 'Scene' });
+  await expect(again.getByLabel('Idea 1')).toHaveValue('Edda confesses at once');
+  await expect(again.getByLabel('Idea 2')).toHaveValue('The bell falls');
+  await expect(again.getByRole('button', { name: 'Kept' })).toHaveCount(1);
+  await again.getByRole('button', { name: 'Remove' }).first().click();
+  await expect(again.getByLabel('Idea 1')).toHaveValue('The bell falls');
+  await expect(again.getByLabel('Idea 2')).toHaveCount(0);
+  // an idea left empty is not saved
+  await again.getByRole('button', { name: 'Add an idea' }).click();
+  await page.waitForTimeout(700);
+  const b = await readBackup(page);
+  expect((b.records.find((r) => r.id === 's1')!.data.ideas as { text: string }[]).map((i) => i.text)).toEqual(['The bell falls']);
+});
+
+test('scenes: deleting a scene asks first and goes to the recycle bin; deleting a chapter takes its scenes along; Restore brings them back', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'First', 1), sc('s2', 'c1', 'Second', 2)]);
+  await page.goto('/#writing/p1/c1/s1');
+  const d = page.getByRole('dialog', { name: 'Scene' });
+  await d.getByRole('button', { name: 'Delete scene…' }).click();
+  await d.getByRole('button', { name: 'Keep it' }).click();
+  await expect(d.getByRole('button', { name: 'Delete scene…' })).toBeVisible();
+  await d.getByRole('button', { name: 'Delete scene…' }).click();
+  await d.getByRole('button', { name: 'Yes, move it' }).click();
+  expect(await sceneTitles(page)).toEqual(['Second']);
+
+  await page.getByRole('dialog', { name: 'Chapter' }).getByRole('button', { name: 'Delete chapter' }).click();
+  await expect(page.getByText('Chapter moved to the recycle bin')).toBeVisible();
+  let b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'scene' && !r.deleted_at)).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  const row = page.locator('li', { hasText: 'Chapter 7' }).filter({ has: page.getByRole('button', { name: 'Restore' }) });
+  await row.getByRole('button', { name: 'Restore' }).click();
+  b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'scene' && !r.deleted_at).map((r) => r.data.title)).toEqual(['Second']);
+  // the scene she removed on its own earlier stays in the bin
+  await page.getByRole('button', { name: 'Data and backup' }).click();
+  await page.locator('li', { hasText: 'First' }).getByRole('button', { name: 'Restore' }).click();
+  b = await readBackup(page);
+  expect(b.records.filter((r) => r.type === 'scene' && !r.deleted_at).map((r) => r.data.title).sort()).toEqual(['First', 'Second']);
+});
+
+test('scenes: a character page says where they appear, in book order, from the scenes alone', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook([{ id: 'c0', type: 'chapter', data: { project: 'p1', title: 'Chapter 1', status: 'done', order: 1 } }]),
+    sc('a', 'c2', 'Late one', 1, { who: ['m'] }), sc('b', 'c1', 'Middle', 1, { who: ['m', 'j'] }), sc('c', 'c1', 'Middle two', 2, { who: ['m'] }), sc('d', 'c0', 'Early', 1, { who: ['m'] })]);
+  await page.goto('/#writing/p1/character/m');
+  const sec = page.getByRole('region', { name: 'Where they appear' });
+  await expect(sec).toContainText('4 scenes, in 3 chapters. First in Chapter 1, most recently in Chapter 8.');
+  expect(await sec.locator('li').allInnerTexts()).toEqual(['Chapter 1 1 scene', 'Chapter 7 2 scenes', 'Chapter 8 1 scene']);
+  await sec.getByRole('link', { name: 'Chapter 7' }).click();
+  await expect(page.getByRole('dialog', { name: 'Chapter' })).toBeVisible();
+  // someone in no scene gets no such section
+  await page.goto('/#writing/p1/character/e');
+  await expect(page.getByRole('region', { name: 'Where they appear' })).toHaveCount(0);
+});
+
+test('scenes: search finds a scene by its title or what happens, and opens it', async ({ page }) => {
+  await morning(page);
+  await seed(page, [...sceneBook(), sc('s1', 'c1', 'The ledger', 1, { summary: 'A page torn out of the account book.' })]);
+  await page.goto('/#today');
+  const res = await palette(page, 'torn out');
+  await expect(res.getByRole('option', { name: /The ledger/ })).toContainText('Scene, Chapter 7');
+  await res.getByRole('option', { name: /The ledger/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Scene' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Scene' }).getByLabel('Title', { exact: true })).toHaveValue('The ledger');
+});
+
+test('scenes: no sideways scrolling at phone, tablet and desktop width with very long names', async ({ page }) => {
+  await morning(page);
+  const long = 'Unbrokenwordthatgoesonandonandonandonandonandonandonandonandon';
+  await seed(page, [
+    { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+    { id: 'c1', type: 'chapter', data: { project: 'p1', title: `Chapter ${long}`, status: 'drafting', order: 1 } },
+    { id: 'm', type: 'character', data: { project: 'p1', name: `Mira ${long}`, kind: 'original' } },
+    sc('s1', 'c1', `A scene ${long}`, 1, { who: ['m'], words: 1234, summary: long, ideas: [{ text: long, kept: true }] }),
+    sc('s2', 'c1', 'Short', 2, { who: ['m'] })
+  ]);
+  for (const vp of [{ width: 360, height: 800 }, { width: 820, height: 1000 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(vp);
+    for (const hash of ['#writing/p1/c1', '#writing/p1/c1/s1', '#writing/p1/character/m']) {
+      await page.goto(`/${hash}`);
+      await page.waitForTimeout(150);
+      expect(await overflowX(page), `${hash} at ${vp.width}`).toBeLessThanOrEqual(1);
+      const dlgOver = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.scrollWidth - d.clientWidth : 0; });
+      expect(dlgOver, `dialog ${hash} at ${vp.width}`).toBeLessThanOrEqual(1);
+    }
   }
 });
