@@ -4,6 +4,7 @@ import {
   BASE_COUNTS, newStarterNotes, newStarterWords, pickVoice, readyCounts, scriptInfo, starterNotes, starterWords, syllableRomaji, toKatakana, wordMatches, type WordRow
 } from '../src/lib/core/lang';
 import { validate } from '../src/lib/core/schemas';
+import { NOTE_GROUPS, WORD_GROUPS, groupRows, noteGroup, wordGroup } from '../src/lib/core/langgroups';
 
 const count = (id: 'hiragana' | 'katakana' | 'hangul', g: string) => glyphsOf(scriptInfo(id).groups.find((x) => x.id === g)!).length;
 
@@ -311,5 +312,43 @@ describe('new starter content for someone who has the first set', () => {
   it('offers new patterns the same way', () => {
     const have = starterNotes('ja').slice(0, BASE_COUNTS.ja.notes).map((n) => n.title);
     expect(newStarterNotes('ja', have, undefined).length).toBe(starterNotes('ja').length - BASE_COUNTS.ja.notes);
+  });
+});
+
+describe('the groups', () => {
+  it('puts every starter word and rule in a topic, never in "mine"', () => {
+    for (const l of ['ja', 'ko'] as const) {
+      for (const w of starterWords(l)) expect(wordGroup(w.tags), `${l} ${w.text}`).not.toBe('mine');
+      for (const n of starterNotes(l)) expect(noteGroup(n.title), `${l} ${n.title}`).not.toBe('mine');
+    }
+  });
+  it('only uses groups that exist, and fills every group in at least one language', () => {
+    const wordIds = new Set(WORD_GROUPS.map((g) => g.id));
+    const noteIds = new Set(NOTE_GROUPS.map((g) => g.id));
+    const usedW = new Set<string>(); const usedN = new Set<string>();
+    for (const l of ['ja', 'ko'] as const) {
+      for (const w of starterWords(l)) { expect(wordIds.has(wordGroup(w.tags)), w.text).toBe(true); usedW.add(wordGroup(w.tags)); }
+      for (const n of starterNotes(l)) { expect(noteIds.has(noteGroup(n.title)), n.title).toBe(true); usedN.add(noteGroup(n.title)); }
+    }
+    for (const g of WORD_GROUPS) if (g.id !== 'mine') expect(usedW.has(g.id), g.name).toBe(true);
+    for (const g of NOTE_GROUPS) if (g.id !== 'mine') expect(usedN.has(g.id), g.name).toBe(true);
+  });
+  it('keeps a word she wrote herself in "My words" unless a tag says otherwise', () => {
+    expect(wordGroup(undefined)).toBe('mine');
+    expect(wordGroup([])).toBe('mine');
+    expect(wordGroup(['anime', 'favourite'])).toBe('mine');
+    expect(wordGroup(['Verb'])).toBe('verbs');
+    expect(noteGroup('Something I wrote')).toBe('mine');
+  });
+  it('sorts rows into groups in the groups’ order, keeping each group’s own order and leaving out empty ones', () => {
+    const rows = [{ id: 'a', g: 'verbs' }, { id: 'b', g: 'phrases' }, { id: 'c', g: 'verbs' }, { id: 'd', g: 'mine' }];
+    const out = groupRows(rows, WORD_GROUPS, (r) => r.g);
+    expect(out.map((g) => g.id)).toEqual(['mine', 'phrases', 'verbs']);
+    expect(out[2].rows.map((r) => r.id)).toEqual(['a', 'c']);
+  });
+  it('gives every group a few rows rather than one big group', () => {
+    const counts = new Map<string, number>();
+    for (const w of starterWords('ja')) counts.set(wordGroup(w.tags), (counts.get(wordGroup(w.tags)) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThan(160);
   });
 });

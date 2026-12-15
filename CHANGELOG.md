@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.1
+
+**Words and grammar rules in groups.** With 500 words and 50 rules in each language, one long list was too much. Both pages now show a list of topics that you open one at a time.
+
+- **Words.** Phrases and greetings, Who, what, where, Numbers and counting, Time, Family and people, Verbs, Adjectives, Food and drink, Places and transport, Things and everyday life, Body and nature, Colours and directions, and Small words. Each header shows how many words are in it.
+- **Grammar.** Sentence basics, Particles, Verbs and tenses, Irregular verbs (Korean only), Adjectives and describing, Asking questions, Wants and requests, Can, may and must, Joining sentences, Numbers, time and dates, Politeness and speech, and Sounds.
+- **Closed to start.** Every group starts closed, so the page is an overview. Press a header to open or close it. "Open all" and "Close all" sit above the list. Only your own words and patterns start open, in "My words" and "My patterns" at the top.
+- **Search and filters.** A search, or the Ready and Paused filters, opens every group that has a match and shows its name as a plain heading with the number of matches.
+- **Where a word goes.** A word's group comes from its tags, so a word you add with no tags stays in "My words", and a word you tag "verb" or "food" moves to that group. A rule's group comes from its title, and a rule you write yourself is in "My patterns". Nothing new is stored, so editing a tag moves the word at once.
+- **Editing does not make a row vanish.** A word or rule you have open stays where it was while you edit it. When you close it, if its group has changed, that group opens so you can find it.
+- **Long groups.** A group of more than 100 words shows 100 and a "Show more" button, as the whole list did before.
+- **No data change.** Nothing in the database changed.
+
 ## 0.14.0
 
 **A much bigger starter course for Japanese and Korean.** The starter set from 0.13.0 was a taste. This is meant to cover the basics well enough to learn from, with nothing else.

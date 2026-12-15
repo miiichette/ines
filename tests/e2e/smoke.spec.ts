@@ -6383,14 +6383,14 @@ test('languages: the starter words come with one tap, stay separate per language
   await page.goto('/#study/languages/ja/words');
   await expect(page.getByText('No Japanese words yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Add the starter words' }).click();
-  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
   const ja = await wordsOf(page);
   expect(ja.length).toBeGreaterThan(30);
   expect(ja.every((w) => w.data.lang === 'ja' && w.data.starter === true)).toBe(true);
   await page.goto('/#study/languages/ko/words');
   await expect(page.getByText('No Korean words yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Add the starter words' }).click();
-  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
   const all = await wordsOf(page);
   expect(all.filter((w) => w.data.lang === 'ko').length).toBeGreaterThan(30);
   expect(all.filter((w) => w.data.lang === 'ja')).toHaveLength(ja.length);
@@ -6580,9 +6580,10 @@ test('languages: grammar patterns — the starter set, open, edit, add and delet
   await page.goto('/#study/languages/ko/grammar');
   await expect(page.getByText('No Korean patterns yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Add the starter patterns' }).click();
-  await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open all' }).click();
   const n = await page.getByTestId('patterns').getByRole('listitem').count();
-  expect(n).toBeGreaterThanOrEqual(5);
+  expect(n).toBeGreaterThanOrEqual(40);
   await page.getByRole('link', { name: 'Add a pattern' }).click();
   const dlg = page.getByRole('dialog', { name: 'Add a pattern' });
   await dlg.getByRole('button', { name: 'Add', exact: true }).click();
@@ -6718,10 +6719,11 @@ test('languages: someone who took the first starter set sees a link to the new w
   const m = Number(/\d+/.exec(await glink.innerText())![0]);
   expect(m).toBeGreaterThan(30);
   await glink.click();
+  await page.getByRole('button', { name: 'Open all' }).click();
   await expect(page.getByTestId('patterns').getByRole('listitem')).toHaveCount(1 + m);
   await expect(glink).toHaveCount(0);
   await page.reload();
-  await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
   await expect(page.getByRole('button', { name: /new starter/ })).toHaveCount(0);
   const notes = (await readBackup(page)).records.filter((r) => r.type === 'langnote' && r.data.lang === 'ja');
   expect(notes).toHaveLength(1 + m);
@@ -6748,10 +6750,10 @@ test('languages: the full starter course adds in one tap, and the long lists sta
   for (const l of ['ja', 'ko']) {
     await page.goto(`/#study/languages/${l}/words`);
     await page.getByRole('button', { name: 'Add the starter words' }).click();
-    await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
     await page.goto(`/#study/languages/${l}/grammar`);
     await page.getByRole('button', { name: 'Add the starter patterns' }).click();
-    await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
   }
   const all = await wordsOf(page);
   expect(all.filter((w) => w.data.lang === 'ja').length).toBeGreaterThan(400);
@@ -6760,14 +6762,16 @@ test('languages: the full starter course adds in one tap, and the long lists sta
     await page.setViewportSize({ width: w, height: h });
     for (const l of ['ja', 'ko']) {
       await page.goto(`/#study/languages/${l}/words`);
-      await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
-      await page.getByRole('button', { name: 'Show more' }).click();
-      await page.getByRole('button', { name: 'Show more' }).click();
+      await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
+      await page.getByRole('button', { name: 'Open all' }).click();
+      for (const more of await page.getByRole('button', { name: 'Show more' }).all()) await more.click();
       expect(await overflowX(page), `${l} words at ${w}px`).toBeLessThanOrEqual(0);
       await page.goto(`/#study/languages/${l}/grammar`);
+      await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
+      await page.getByRole('button', { name: 'Open all' }).click();
       const items = page.getByTestId('patterns').getByRole('listitem');
-      await expect(items.first()).toBeVisible();
       const count = await items.count();
+      expect(count).toBeGreaterThanOrEqual(40);
       for (const i of [0, Math.floor(count / 2), count - 1]) {
         await items.nth(i).getByRole('button', { name: /^Open/ }).click();
         expect(await overflowX(page), `${l} pattern ${i} at ${w}px`).toBeLessThanOrEqual(0);
@@ -6782,8 +6786,110 @@ test('languages: a review session of the course shows a new word with its readin
   await open(page);
   await page.goto('/#study/languages/ko/words');
   await page.getByRole('button', { name: 'Add the starter words' }).click();
-  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open all' })).toBeVisible();
   await page.goto('/#study/languages/ko');
   await page.getByRole('link', { name: /^Review \d+ words?$/ }).click();
   await expect(page.getByLabel('Card').getByText('안녕하세요')).toBeVisible();
+});
+
+// ---- groups (0.14.1) ----
+
+test('languages: words come in groups — all closed to start, a header opens and closes its group, Open all and Close all, and a search shows every match', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ja/words');
+  await page.getByRole('button', { name: 'Add the starter words' }).click();
+  const phrases = page.getByRole('button', { name: /^Phrases and greetings \d+$/ });
+  const verbs = page.getByRole('button', { name: /^Verbs \d+$/ });
+  await expect(phrases).toHaveAttribute('aria-expanded', 'false');
+  await expect(verbs).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('words').getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByTestId('words').locator('b', { hasText: 'たべる' })).toHaveCount(0);
+  // the count on the header is the number of words in it
+  const shown = Number(/\d+$/.exec(await verbs.innerText())![0]);
+  expect(shown).toBeGreaterThan(40);
+  await verbs.click();
+  await expect(verbs).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('words').locator('b', { hasText: /^たべる$/ })).toBeVisible();
+  await verbs.click();
+  await expect(verbs).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Open all' }).click();
+  for (const b of await page.getByRole('button', { name: /^.+ \d+$/ }).all()) if ((await b.getAttribute('aria-expanded')) !== null) await expect(b).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Close all' }).click();
+  await expect(phrases).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByTestId('words').getByRole('listitem')).toHaveCount(0);
+  // a search shows the groups that have a match, open, and no headers to press
+  await page.getByLabel('Search the words').fill('to eat');
+  await expect(page.getByTestId('words').locator('b', { hasText: /^たべる$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Verbs \d+$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Verbs \d+$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open all' })).toHaveCount(0);
+  await page.getByLabel('Search the words').fill('');
+  await expect(page.getByRole('button', { name: /^Verbs \d+$/ })).toBeVisible();
+});
+
+test('languages: a word of her own is in "My words" at the top, and a tag moves it to a group only when she closes it, opening that group', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [word('w1', 'ねこ', 'cat', { n: 1 })]);
+  await page.goto('/#study/languages/ja/words');
+  const mine = page.getByRole('button', { name: /^My words 1$/ });
+  await expect(mine).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Edit ねこ' }).click();
+  const ed = page.locator('.edit');
+  await ed.getByLabel('Tags, separated by commas').fill('verb');
+  await ed.getByLabel('Tags, separated by commas').blur();
+  // still there while it is open
+  await expect(page.getByRole('button', { name: 'Close ねこ' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close ねこ' }).click();
+  const verbs = page.getByRole('button', { name: /^Verbs 1$/ });
+  await expect(verbs).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('words').locator('b', { hasText: 'ねこ' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^My words/ })).toHaveCount(0);
+});
+
+test('languages: grammar rules come in groups, all closed to start, and a rule she writes is in "My patterns" at the top', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ko/grammar');
+  await page.getByRole('button', { name: 'Add the starter patterns' }).click();
+  const basics = page.getByRole('button', { name: /^Sentence basics \d+$/ });
+  const irregular = page.getByRole('button', { name: /^Irregular verbs 5$/ });
+  await expect(basics).toHaveAttribute('aria-expanded', 'false');
+  await expect(irregular).toHaveAttribute('aria-expanded', 'false');
+  await irregular.click();
+  await expect(page.getByRole('button', { name: /^Open ㅂ verbs/ })).toBeVisible();
+  // Japanese has no irregular-verbs group
+  await page.goto('/#study/languages/ja/grammar');
+  await page.getByRole('button', { name: 'Add the starter patterns' }).click();
+  await expect(page.getByRole('button', { name: /^Particles \d+$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Irregular verbs/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Add a pattern' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a pattern' });
+  await dlg.getByLabel('Title').fill('My own pattern');
+  await dlg.getByLabel('The pattern').fill('X が Y');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  const mine = page.getByRole('button', { name: /^My patterns 1$/ });
+  await expect(mine).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: /^Sentence basics \d+$/ })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Open My own pattern' })).toBeVisible();
+});
+
+test('languages: the groups stay inside the screen at phone, tablet and desktop width with very long group content', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const longLatin = 'averyveryverylongunbrokenwordthatmustwrapsomewhere'.repeat(3);
+  await seed(page, [
+    word('w1', longLatin, longLatin, { tags: ['verb'], n: 1 }),
+    word('w2', 'ねこ', longLatin, { n: 2 }),
+    { id: 'n1', type: 'langnote', data: { lang: 'ja', title: longLatin, rule: longLatin, examples: longLatin } }
+  ]);
+  for (const [w, h] of [[360, 780], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/#study/languages/ja/words');
+    await page.getByRole('button', { name: 'Open all' }).click();
+    expect(await overflowX(page), `words at ${w}px`).toBeLessThanOrEqual(0);
+    await page.goto('/#study/languages/ja/grammar');
+    expect(await overflowX(page), `grammar at ${w}px`).toBeLessThanOrEqual(0);
+  }
 });

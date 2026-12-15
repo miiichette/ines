@@ -3,12 +3,33 @@
   import { LANG_NAME, type Lang } from '../core/lang';
   import { addStarterNotes, newNotesFor } from './langActions';
   import { backdropClose, focusSoon } from './dialog';
+  import { NOTE_GROUPS, groupRows, noteGroup } from '../core/langgroups';
 
   let { lang, adding = false }: { lang: Lang; adding?: boolean } = $props();
   type Row = { id: string; created_at: string; data: { lang: Lang; title: string; rule?: string; examples?: string; note?: string; starter?: boolean; n?: number } };
   const all = $derived.by(() => { app.tick; return (app.store.list('langnote') as unknown as Row[]).filter((n) => n.data.lang === lang); });
   const list = $derived(all.slice().sort((a, b) => (a.data.starter ? 1 : 0) - (b.data.starter ? 1 : 0) || (a.data.starter ? (a.data.n ?? 0) - (b.data.n ?? 0) : a.created_at < b.created_at ? 1 : -1)));
   const back = $derived(`study/languages/${lang}/grammar`);
+  // the rule being opened stays in its group, so renaming it does not make it vanish under her hands
+  let frozen = $state<{ id: string; group: string } | null>(null);
+  const groups = $derived(groupRows(list, NOTE_GROUPS, (n) => (frozen && frozen.id === n.id ? frozen.group : noteGroup(n.data.title))));
+  function release() {
+    if (frozen) {
+      const n = all.find((x) => x.id === frozen!.id);
+      const now = n ? noteGroup(n.data.title) : frozen.group;
+      if (now !== frozen.group) openG = { ...openG, [now]: true };
+    }
+    frozen = null;
+  }
+  function toggleRow(n: Row) {
+    if (openId === n.id) { release(); openId = null; } else { release(); openId = n.id; frozen = { id: n.id, group: noteGroup(n.data.title) }; }
+    editId = null; confirmDel = null;
+  }
+  // only her own patterns start open
+  let openG = $state<Record<string, boolean>>({});
+  const isOpen = (id: string) => openG[id] ?? id === 'mine';
+  const allOpen = $derived(groups.every((g) => isOpen(g.id)));
+  function toggleAll() { const next: Record<string, boolean> = {}; for (const g of groups) next[g.id] = !allOpen; openG = next; }
   const fresh = $derived.by(() => { app.tick; return newNotesFor(lang).length; });
 
   let err = $state<string | null>(null);
@@ -28,7 +49,7 @@
   const setOpt = (n: Row, key: string, max: number) => (e: Event) => set(n, { [key]: (e.currentTarget as HTMLTextAreaElement).value.trim().slice(0, max) });
   function del(n: Row) {
     app.store.remove(n.id);
-    confirmDel = null; editId = null; openId = null;
+    confirmDel = null; editId = null; openId = null; frozen = null;
     app.toast(`“${n.data.title.slice(0, 40)}” moved to the recycle bin`, true);
   }
 
@@ -64,12 +85,22 @@
   <p class="muted">No {LANG_NAME[lang]} patterns yet.</p>
   <div class="row"><button class="btn" onclick={() => addStarterNotes(lang)}>Add the starter patterns</button></div>
 {:else}
-  <ul class="list" data-testid="patterns">
-    {#each list as n (n.id)}
+  {#if groups.length > 1}
+    <div class="row"><button class="linkbtn" onclick={toggleAll}>{allOpen ? 'Close all' : 'Open all'}</button></div>
+  {/if}
+  <div class="groups" data-testid="patterns">
+  {#each groups as g (g.id)}
+  <section class="grp" aria-labelledby={`gg-${g.id}`}>
+    <h2 class="gh" id={`gg-${g.id}`}>
+      <button class="gbtn" aria-expanded={isOpen(g.id)} onclick={() => (openG = { ...openG, [g.id]: !isOpen(g.id) })}><span class="gname">{g.name}</span>{' '}<span class="gn">{g.rows.length}</span><span class="chev" aria-hidden="true"></span></button>
+    </h2>
+    {#if isOpen(g.id)}
+  <ul class="list">
+    {#each g.rows as n (n.id)}
       <li class="item">
         <div class="line">
           <h2 class="t">{n.data.title}</h2>
-          <button class="linkbtn" aria-expanded={openId === n.id} onclick={() => { openId = openId === n.id ? null : n.id; editId = null; confirmDel = null; }}>{openId === n.id ? 'Close' : 'Open'}<span class="sr"> {n.data.title}</span></button>
+          <button class="linkbtn" aria-expanded={openId === n.id} onclick={() => toggleRow(n)}>{openId === n.id ? 'Close' : 'Open'}<span class="sr"> {n.data.title}</span></button>
         </div>
         {#if openId === n.id}
           {#if editId === n.id}
@@ -100,6 +131,10 @@
       </li>
     {/each}
   </ul>
+    {/if}
+  </section>
+  {/each}
+  </div>
 {/if}
 
 {#if fresh > 0}
@@ -123,6 +158,15 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.6rem; }
   .row :global(.linkbtn) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .err { margin: 0 0 0.6rem; font-weight: 600; color: var(--link); overflow-wrap: anywhere; }
+  .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; max-width: 52rem; }
+  .grp { min-width: 0; display: grid; gap: 0.6rem; }
+  .gh { margin: 0; font-family: var(--body); font-size: 1rem; font-weight: 600; }
+  .gn { color: var(--muted); font-weight: 400; }
+  .gbtn { width: 100%; box-sizing: border-box; min-height: 44px; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .gbtn .gname { overflow-wrap: anywhere; }
+  .gbtn .gn { margin-right: auto; }
+  .chev { flex: none; width: 0.55rem; height: 0.55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); }
+  .gbtn[aria-expanded='true'] .chev { transform: rotate(225deg) translate(-2px, -2px); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; max-width: 52rem; }
   .item { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: 0.5rem 0.9rem; min-width: 0; display: grid; gap: 0.4rem; }
   .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center; }

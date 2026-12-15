@@ -3,6 +3,7 @@
   import { LANG_NAME, findWord, isNew, isReady, wordMatches, type Lang, type WordRow } from '../core/lang';
   import { dateFr } from '../core/library';
   import { parseTags } from '../core/stars';
+  import { WORD_GROUPS, groupRows, wordGroup } from '../core/langgroups';
   import { addStarterWords, newWordsFor, removableStarter, removeStarterWords } from './langActions';
   import Listen from './Listen.svelte';
   import LangWordAdd from './LangWordAdd.svelte';
@@ -16,10 +17,34 @@
 
   let q = $state('');
   let show = $state<'all' | 'ready' | 'paused'>('all');
-  let limit = $state(100);
+  let openG = $state<Record<string, boolean>>({});
+  let more = $state<Record<string, number>>({});
   const sorted = $derived(all.slice().sort((a, b) => (a.data.starter ? 1 : 0) - (b.data.starter ? 1 : 0) || (a.data.starter ? (a.data.n ?? 0) - (b.data.n ?? 0) : a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0)));
   const list = $derived(sorted.filter((w) => wordMatches(w.data, q) && (show === 'all' || (show === 'ready' ? isReady(w.data, app.todayIso) : w.data.paused === true))));
-  const shown = $derived(list.slice(0, limit));
+  // the row being edited stays in the group it was opened in, so changing its tags does not make it vanish under her hands
+  let frozen = $state<{ id: string; group: string } | null>(null);
+  const groups = $derived(groupRows(list, WORD_GROUPS, (w) => (frozen && frozen.id === w.id ? frozen.group : wordGroup(w.data.tags))));
+  /** Let go of the open row; if its tags moved it to another group, open that group so it can be found. */
+  function release() {
+    if (frozen) {
+      const w = all.find((x) => x.id === frozen!.id);
+      const now = w ? wordGroup(w.data.tags) : frozen.group;
+      if (now !== frozen.group) openG = { ...openG, [now]: true };
+    }
+    frozen = null;
+  }
+  function toggleRow(w: Row) {
+    if (openId === w.id) { release(); openId = null; return; }
+    release();
+    openId = w.id;
+    frozen = { id: w.id, group: wordGroup(w.data.tags) };
+  }
+  // searching or filtering shows every group that has a match, open; otherwise only her own words start open
+  const searching = $derived(q.trim() !== '' || show !== 'all');
+  const isOpen = (id: string) => searching || (openG[id] ?? id === 'mine');
+  const allOpen = $derived(groups.every((g) => isOpen(g.id)));
+  const limitOf = (id: string) => more[id] ?? 100;
+  function toggleAll() { const next: Record<string, boolean> = {}; for (const g of groups) next[g.id] = !allOpen; openG = next; }
   const starterLeft = $derived.by(() => { app.tick; return removableStarter(lang).length; });
   const fresh = $derived.by(() => { app.tick; return newWordsFor(lang).length; });
 
@@ -50,7 +75,7 @@
   }
   function del(w: Row) {
     app.store.remove(w.id);
-    confirmDel = null; openId = null;
+    confirmDel = null; openId = null; frozen = null;
     app.toast(`“${w.data.text.slice(0, 40)}” moved to the recycle bin`, true);
   }
   function status(w: WordRow['data']) {
@@ -63,9 +88,9 @@
 <div class="top">
   <a class="btn primary" href={`#study/languages/${lang}/words/add`}>Add a word</a>
   {#if all.length}
-    <div class="find"><label class="sr" for="lw-q">Search the words</label><input id="lw-q" type="search" placeholder="Search" autocomplete="off" bind:value={q} oninput={() => (limit = 100)} /></div>
+    <div class="find"><label class="sr" for="lw-q">Search the words</label><input id="lw-q" type="search" placeholder="Search" autocomplete="off" bind:value={q} oninput={() => (more = {})} /></div>
     <div class="pills" role="group" aria-label="Show">
-      {#each [['all', 'All'], ['ready', 'Ready'], ['paused', 'Paused']] as const as [id, name] (id)}<button class="pill" aria-pressed={show === id} onclick={() => { show = id; limit = 100; }}>{name}</button>{/each}
+      {#each [['all', 'All'], ['ready', 'Ready'], ['paused', 'Paused']] as const as [id, name] (id)}<button class="pill" aria-pressed={show === id} onclick={() => { show = id; more = {}; }}>{name}</button>{/each}
     </div>
   {/if}
 </div>
@@ -77,8 +102,19 @@
 {:else if list.length === 0}
   <p class="muted">No word matches.</p>
 {:else}
-  <ul class="list" data-testid="words">
-    {#each shown as w (w.id)}
+  {#if !searching && groups.length > 1}
+    <div class="row"><button class="linkbtn" onclick={toggleAll}>{allOpen ? 'Close all' : 'Open all'}</button></div>
+  {/if}
+  <div class="groups" data-testid="words">
+  {#each groups as g (g.id)}
+  <section class="grp" aria-labelledby={`wg-${g.id}`}>
+    <h2 class="gh" id={`wg-${g.id}`}>
+      {#if searching}<span class="gname">{g.name}</span>{' '}<span class="gn">{g.rows.length}</span>
+      {:else}<button class="gbtn" aria-expanded={isOpen(g.id)} onclick={() => (openG = { ...openG, [g.id]: !isOpen(g.id) })}><span class="gname">{g.name}</span>{' '}<span class="gn">{g.rows.length}</span><span class="chev" aria-hidden="true"></span></button>{/if}
+    </h2>
+    {#if isOpen(g.id)}
+  <ul class="list">
+    {#each g.rows.slice(0, limitOf(g.id)) as w (w.id)}
       {@const src = titleOf(w.data.source)}
       <li class="item">
         <div class="line">
@@ -90,7 +126,7 @@
           </div>
           <div class="acts">
             <Listen text={w.data.text} {lang} />
-            <button class="linkbtn" aria-expanded={openId === w.id} onclick={() => (openId = openId === w.id ? null : w.id)}>{openId === w.id ? 'Close' : 'Edit'}<span class="sr"> {w.data.text}</span></button>
+            <button class="linkbtn" aria-expanded={openId === w.id} onclick={() => toggleRow(w)}>{openId === w.id ? 'Close' : 'Edit'}<span class="sr"> {w.data.text}</span></button>
           </div>
         </div>
         {#if openId === w.id}
@@ -124,10 +160,14 @@
       </li>
     {/each}
   </ul>
-  {#if list.length > shown.length}
-    <p class="muted small">Showing {shown.length} of {list.length}</p>
-    <button class="btn" onclick={() => (limit += 100)}>Show more</button>
+  {#if g.rows.length > limitOf(g.id)}
+    <p class="muted small">Showing {limitOf(g.id)} of {g.rows.length}</p>
+    <button class="btn" onclick={() => (more = { ...more, [g.id]: limitOf(g.id) + 100 })}>Show more</button>
   {/if}
+    {/if}
+  </section>
+  {/each}
+  </div>
 {/if}
 
 {#if fresh > 0}
@@ -157,6 +197,15 @@
   .row :global(.linkbtn) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .err { margin: 0 0 0.6rem; font-weight: 600; color: var(--link); overflow-wrap: anywhere; }
   .small { font-size: 0.9rem; }
+  .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; max-width: 52rem; }
+  .grp { min-width: 0; display: grid; gap: 0.6rem; }
+  .gh { margin: 0; font-family: var(--body); font-size: 1rem; font-weight: 600; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: baseline; }
+  .gn { color: var(--muted); font-weight: 400; }
+  .gbtn { width: 100%; box-sizing: border-box; min-height: 44px; display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+  .gbtn .gname { overflow-wrap: anywhere; }
+  .gbtn .gn { margin-right: auto; }
+  .chev { flex: none; width: 0.55rem; height: 0.55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); }
+  .gbtn[aria-expanded='true'] .chev { transform: rotate(225deg) translate(-2px, -2px); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; max-width: 52rem; }
   .item { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: 0.7rem 0.9rem; min-width: 0; display: grid; gap: 0.4rem; }
   .line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: start; }
