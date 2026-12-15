@@ -51,6 +51,7 @@
   const evName = (e: Row) => `${e.data.side === 'canon' ? 'Canon' : 'Mine'}: ${String(e.data.text).length > 70 ? String(e.data.text).slice(0, 69) + '…' : e.data.text}`;
   function touch(id: string) { if (id && !touched.includes(id)) edit({ events: [...touched, id] }, true); }
   const untouch = (id: string) => edit({ events: touched.filter((x) => x !== id) }, true);
+  const askHere = () => { flush(); location.hash = `writing/${projectId}/ask/${scene.id}`; };
 
   // ---- moving it to another chapter ----
   function moveTo(chapterId: string) {
@@ -164,6 +165,7 @@
       <button class="btn danger" onclick={deleteScene}>Yes, move it</button>
       <button class="btn" onclick={() => (confirmDelete = false)}>Keep it</button>
     {:else}
+      <button class="btn" onclick={askHere}>Ask Claude about this scene</button>
       <button class="btn danger" onclick={() => (confirmDelete = true)}>Delete scene…</button>
     {/if}
   </div>

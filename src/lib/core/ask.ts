@@ -93,10 +93,10 @@ export interface AskResult {
   words: number;
 }
 
-const clean = (s: string | undefined | null) => (s ?? '').replace(/\r\n?/g, '\n').trim();
-const lines = (items: Item[] | undefined) => (items ?? []).map((i) => clean(i.t)).filter(Boolean);
-const bullets = (xs: string[]) => xs.map((x) => `- ${x.replace(/\n+/g, ' ')}`).join('\n');
-const block = (title: string, body: string) => (body ? `${title}\n${body}` : '');
+export const clean = (s: string | undefined | null) => (s ?? '').replace(/\r\n?/g, '\n').trim();
+export const lines = (items: Item[] | undefined) => (items ?? []).map((i) => clean(i.t)).filter(Boolean);
+export const bullets = (xs: string[]) => xs.map((x) => `- ${x.replace(/\n+/g, ' ')}`).join('\n');
+export const block = (title: string, body: string) => (body ? `${title}\n${body}` : '');
 export const countWords = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
 /** The arcs that count, in order: everything up to and including `upTo`, or all of them when there is no limit. */
@@ -104,6 +104,38 @@ export function arcsUpTo(arcs: AskArc[], upTo: string | null): { kept: AskArc[];
   const i = upTo ? arcs.findIndex((a) => a.id === upTo) : -1;
   if (i < 0) return { kept: arcs, later: [], limited: false };
   return { kept: arcs.slice(0, i + 1), later: arcs.slice(i + 1), limited: true };
+}
+
+/** The notes about one character, as prompt text. Used for one character and for everyone in a scene. Pushes plain-language notes when something is missing. */
+export function personParts(p: AskPerson, inc: Pick<AskInclude, 'facts' | 'looks' | 'likes' | 'rules' | 'voice' | 'differs' | 'notes' | 'wiki'>, name: string, notes: string[]): string[] {
+  const parts: string[] = [];
+  const head = [`Name: ${name}`, p.kind ? `Kind: ${p.kind === 'canon' ? 'a canon character (from the source work)' : 'my own original character'}` : '', inc.facts && clean(p.role) ? `Role: ${clean(p.role)}` : ''].filter(Boolean);
+  parts.push(head.join('\n'));
+  if (inc.facts && p.basics?.length) parts.push(block('Facts:', bullets(p.basics.filter((b) => clean(b.v)).map((b) => `${clean(b.k)}: ${clean(b.v)}`))));
+  if (inc.looks && clean(p.appearance)) parts.push(block('Appearance (my notes):', clean(p.appearance)));
+  if (inc.likes) {
+    parts.push(block('Likes:', bullets(lines(p.likes))));
+    parts.push(block('Dislikes:', bullets(lines(p.dislikes))));
+  }
+  if (inc.rules) {
+    parts.push(block('Always, true to them:', bullets(lines(p.always))));
+    parts.push(block('Avoid, out of character:', bullets(lines(p.avoid))));
+    if (!lines(p.avoid).length && !lines(p.always).length) notes.push(`${name} has no “Always” or “Avoid” lines yet, so there is nothing for Claude to check against there.`);
+  }
+  if (inc.voice && clean(p.voice)) parts.push(block('Voice and manner:', clean(p.voice)));
+  if (inc.differs && clean(p.differs)) parts.push(block('How my story changes them:', clean(p.differs)));
+  if (inc.notes && clean(p.notes)) parts.push(block('My notes:', clean(p.notes)));
+  if (inc.wiki && p.wiki && (clean(p.wiki.appearance) || clean(p.wiki.personality))) {
+    const src = [p.wiki.title, p.wiki.host].filter(Boolean).join(' on ');
+    const lic = clean(p.wiki.license);
+    parts.push(
+      block(
+        `Wiki text${src ? ` (from ${src}${lic ? `, licence: ${lic}` : ''})` : ''}. This is a public wiki's summary, not my own notes:`,
+        [clean(p.wiki.appearance) && `Appearance: ${clean(p.wiki.appearance)}`, clean(p.wiki.personality) && `Personality: ${clean(p.wiki.personality)}`].filter(Boolean).join('\n\n')
+      )
+    );
+  }
+  return parts;
 }
 
 const TASK: Record<AskKind, (name: string, upTo: string, text: string) => string> = {
@@ -135,33 +167,7 @@ export function buildPrompt(o: AskOptions): AskResult {
   // ---- the character ----
   const p = o.person;
   const inc = o.include;
-  const parts: string[] = [];
-  const head = [`Name: ${name}`, p.kind ? `Kind: ${p.kind === 'canon' ? 'a canon character (from the source work)' : 'my own original character'}` : '', inc.facts && clean(p.role) ? `Role: ${clean(p.role)}` : ''].filter(Boolean);
-  parts.push(head.join('\n'));
-  if (inc.facts && p.basics?.length) parts.push(block('Facts:', bullets(p.basics.filter((b) => clean(b.v)).map((b) => `${clean(b.k)}: ${clean(b.v)}`))));
-  if (inc.looks && clean(p.appearance)) parts.push(block('Appearance (my notes):', clean(p.appearance)));
-  if (inc.likes) {
-    parts.push(block('Likes:', bullets(lines(p.likes))));
-    parts.push(block('Dislikes:', bullets(lines(p.dislikes))));
-  }
-  if (inc.rules) {
-    parts.push(block('Always, true to them:', bullets(lines(p.always))));
-    parts.push(block('Avoid, out of character:', bullets(lines(p.avoid))));
-    if (!lines(p.avoid).length && !lines(p.always).length) notes.push(`${name} has no “Always” or “Avoid” lines yet, so there is nothing for Claude to check against there.`);
-  }
-  if (inc.voice && clean(p.voice)) parts.push(block('Voice and manner:', clean(p.voice)));
-  if (inc.differs && clean(p.differs)) parts.push(block('How my story changes them:', clean(p.differs)));
-  if (inc.notes && clean(p.notes)) parts.push(block('My notes:', clean(p.notes)));
-  if (inc.wiki && p.wiki && (clean(p.wiki.appearance) || clean(p.wiki.personality))) {
-    const src = [p.wiki.title, p.wiki.host].filter(Boolean).join(' on ');
-    const lic = clean(p.wiki.license);
-    parts.push(
-      block(
-        `Wiki text${src ? ` (from ${src}${lic ? `, licence: ${lic}` : ''})` : ''}. This is a public wiki's summary, not my own notes:`,
-        [clean(p.wiki.appearance) && `Appearance: ${clean(p.wiki.appearance)}`, clean(p.wiki.personality) && `Personality: ${clean(p.wiki.personality)}`].filter(Boolean).join('\n\n')
-      )
-    );
-  }
+  const parts = personParts(p, inc, name, notes);
 
   // ---- the timeline up to that point ----
   const counts = { events: 0, later: 0, unplaced: 0, aware: 0, threads: 0 };

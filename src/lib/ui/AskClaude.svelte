@@ -1,7 +1,8 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { ASK_FIELD, ASK_KINDS, ASK_KIND_LABEL, INCLUDE_LABEL, buildPrompt, type AskInclude, type AskPerson } from '../core/ask';
-  import { draftFor } from './askDraft.svelte';
+  import { draftFor, modeFor, sceneDraftFor } from './askDraft.svelte';
+  import AskScene from './AskScene.svelte';
 
   type Row = { id: string; created_at: string; data: Record<string, any> };
   let { project, selectId = '' }: { project: Row; selectId?: string } = $props();
@@ -19,6 +20,16 @@
   });
   const events = $derived.by(() => { app.tick; return (app.store.list('storyevent') as Row[]).filter((e) => e.data.project === pid); });
   const threads = $derived.by(() => { app.tick; return (app.store.list('thread') as Row[]).filter((t) => t.data.project === pid); });
+
+  // Scenes, and whether this tab is asking about a character or a scene. The switch only shows once the project has a scene.
+  const scenes = $derived.by(() => { app.tick; return (app.store.list('scene') as Row[]).filter((s) => s.data.project === pid); });
+  const m = $derived(modeFor(pid));
+  $effect(() => {
+    if (!selectId) return;
+    if (scenes.some((s) => s.id === selectId)) { m.mode = 'scene'; sceneDraftFor(pid).scene = selectId; }
+    else if (people.some((p) => p.id === selectId)) m.mode = 'character';
+  });
+  const sceneMode = $derived(m.mode === 'scene' && scenes.length > 0);
 
   // Opened from a character's page: that character is chosen. Otherwise, a lone character is chosen for you.
   $effect(() => { if (selectId && people.some((p) => p.id === selectId)) d.person = selectId; });
@@ -74,7 +85,16 @@
 </script>
 
 
-{#if !people.length}
+{#if scenes.length}
+  <div class="row modes" role="group" aria-label="What to ask about">
+    <button type="button" class="pill" aria-pressed={!sceneMode} onclick={() => (m.mode = 'character')}>About a character</button>
+    <button type="button" class="pill" aria-pressed={sceneMode} onclick={() => (m.mode = 'scene')}>About a scene</button>
+  </div>
+{/if}
+
+{#if sceneMode}
+  <AskScene {project} />
+{:else if !people.length}
   <section class="card empty">
     <h2>Add a character first</h2>
     <p>Add a character in the Characters tab first.</p>
@@ -144,6 +164,7 @@
 <style>
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
   .small { font-size: 0.85rem; }
+  .modes { margin-bottom: 1rem; }
   .empty { max-width: 46rem; }
   .empty h2 { margin: 0 0 0.5rem; }
   .form { display: grid; gap: 1rem; max-width: 56rem; margin-bottom: 1.4rem; }

@@ -7325,3 +7325,99 @@ test('to check: no sideways scrolling at phone, tablet and desktop width with ve
     expect(dlgOver, `dialog at ${vp.width}`).toBeLessThanOrEqual(1);
   }
 });
+
+// ---- ask Claude about a scene (0.16.2) ----
+const askBook = (extra: SeedRec[] = []): SeedRec[] => [
+  { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+  ...Array.from({ length: 6 }, (_, i) => ({ id: `c${i + 1}`, type: 'chapter', data: { project: 'p1', title: `Chapter ${i + 1}`, status: 'drafted', order: i + 1 } })),
+  { id: 'm', type: 'character', data: { project: 'p1', name: 'Mira', kind: 'original', voice: 'Dry, short sentences', avoid: [{ t: 'Never lets anyone see her cry' }] } },
+  { id: 'j', type: 'character', data: { project: 'p1', name: 'Jonas', kind: 'original', avoid: [{ t: 'No long speeches' }] } },
+  { id: 'e', type: 'character', data: { project: 'p1', name: 'Edda', kind: 'original' } },
+  { id: 'a1', type: 'storyarc', data: { project: 'p1', name: 'First arc', order: 1 } },
+  { id: 'ev1', type: 'storyevent', data: { project: 'p1', arc: 'a1', side: 'mine', text: 'The flood reaches the mill', chapter: 'c2', aware: ['m'], order: 1 } },
+  { id: 'ev2', type: 'storyevent', data: { project: 'p1', arc: 'a1', side: 'mine', text: 'The forged will is read', chapter: 'c5', aware: ['j'], order: 2 } },
+  { id: 't1', type: 'thread', data: { project: 'p1', title: 'The cracked bell', kind: 'foreshadow', status: 'open', plants: ['c1'] } },
+  sc('s1', 'c3', 'The ledger', 1, { who: ['m', 'j'], pov: 'm', summary: 'A page is torn out of the account book.' }),
+  sc('s2', 'c3', 'Night watch', 2, { who: ['e'] }),
+  ...extra
+];
+const sceneAsk = (page: Page) => page.getByRole('button', { name: 'About a scene', exact: true });
+
+test('ask about a scene: opened from the scene, it holds everyone in it, leaves later events out, and can be copied', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await morning(page);
+  await seed(page, askBook());
+  await page.goto('/#writing/p1/c3/s1');
+  await page.getByRole('dialog', { name: 'Scene' }).getByRole('button', { name: 'Ask Claude about this scene' }).click();
+  await expect(page).toHaveURL(/#writing\/p1\/ask\/s1$/);
+  await expect(sceneAsk(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('About which scene')).toHaveValue('s1');
+
+  const prompt = promptBox(page);
+  await expect(prompt).toHaveValue(/Name: Mira/);
+  const text = await prompt.inputValue();
+  for (const s of ['Name: Jonas', 'Never lets anyone see her cry', 'No long speeches', 'Dry, short sentences', 'A page is torn out of the account book.', 'The cracked bell', 'The flood reaches the mill', 'chapter 3']) expect(text, s).toContain(s);
+  expect(text).not.toContain('The forged will is read'); // shown in chapter 5: after this scene
+  expect(text).not.toContain('Edda');
+  await expect(page.getByRole('list', { name: 'Things to know before you copy' })).toContainText('1 later event is left out on purpose');
+
+  await page.getByRole('button', { name: 'Is it in character?' }).click();
+  await page.getByLabel('The scene or line to check').fill('Mira wept openly.');
+  await expect(prompt).toHaveValue(/Mira wept openly\./);
+  await page.getByText('What goes in').click();
+  await page.getByLabel('Threads in play').uncheck();
+  await expect(prompt).not.toHaveValue(/The cracked bell/);
+
+  await page.getByRole('button', { name: 'Copy this prompt' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await prompt.inputValue());
+  await expect(page.getByText(/^About [\d,]+ words · 2 people$/)).toBeVisible();
+});
+
+test('ask about a scene: switching scene changes the people; the switch only shows once a scene exists; nothing is saved', async ({ page }) => {
+  await morning(page);
+  await seed(page, askBook().filter((r) => r.type !== 'scene'));
+  await page.goto('/#writing/p1');
+  await askTab(page);
+  await expect(sceneAsk(page)).toHaveCount(0);
+  await expect(page.getByLabel('About which character')).toBeVisible();
+
+  await page.reload();
+  await seed(page, askBook());
+  await page.goto('/#writing/p1');
+  await askTab(page);
+  await sceneAsk(page).click();
+  await page.getByLabel('About which scene').selectOption({ label: '3.2 Night watch' });
+  await expect(promptBox(page)).toHaveValue(/Name: Edda/);
+  await expect(promptBox(page)).not.toHaveValue(/Name: Mira/);
+  await page.getByLabel('About which scene').selectOption({ label: '3.1 The ledger' });
+  await expect(promptBox(page)).toHaveValue(/Name: Mira/);
+
+  await page.getByRole('button', { name: 'About a character', exact: true }).click();
+  await expect(page.getByLabel('About which character')).toBeVisible();
+  // The question typed in the box is never saved: the backup holds no trace of it.
+  await sceneAsk(page).click();
+  await page.getByLabel('What would they have to know?').fill('SECRETPASSAGE');
+  const bk = JSON.stringify((await readBackup(page)).records);
+  expect(bk).not.toContain('SECRETPASSAGE');
+});
+
+test('ask about a scene: no sideways scrolling at phone, tablet and desktop width with very long names', async ({ page }) => {
+  await morning(page);
+  const long = 'Unbrokenwordthatgoesonandonandonandonandonandonandonandonandon';
+  await seed(page, [
+    { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+    { id: 'c1', type: 'chapter', data: { project: 'p1', title: `Chapter ${long}`, status: 'drafted', order: 1 } },
+    { id: 'm', type: 'character', data: { project: 'p1', name: `Mira ${long}`, kind: 'original', voice: long, avoid: [{ t: long }] } },
+    { id: 'a1', type: 'storyarc', data: { project: 'p1', name: `Arc ${long}`, order: 1 } },
+    { id: 'ev1', type: 'storyevent', data: { project: 'p1', arc: 'a1', side: 'mine', text: `Event ${long}`, chapter: 'c1', aware: [], order: 1 } },
+    sc('s1', 'c1', `Scene ${long}`, 1, { who: ['m'], summary: long })
+  ]);
+  for (const vp of [{ width: 360, height: 800 }, { width: 820, height: 1000 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(vp);
+    await page.goto('/#writing/p1/ask/s1');
+    await expect(promptBox(page)).toBeVisible();
+    await page.waitForTimeout(150);
+    expect(await overflowX(page), `ask scene at ${vp.width}`).toBeLessThanOrEqual(1);
+  }
+});

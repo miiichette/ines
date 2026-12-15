@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.2
+
+**Ask Claude about a scene.** The Ask Claude tab can now build a prompt about a whole scene instead of one character. No data changed and the database needed no change. Nothing is sent anywhere by Inès: you copy the prompt and paste it into Claude yourself, as before.
+
+- **How to open it.** A scene window has an "Ask Claude about this scene" button. In the Ask Claude tab, "About a character" and "About a scene" switch between the two; the switch appears once the project has a scene.
+- **Four questions.** Would they know this by now? Is it in character? What should I avoid? Does it fit the timeline? The first two need your own text in the box; the last two can be left empty.
+- **What goes in.** The scene and what happens, everyone ticked in it (role, "Always" and "Avoid" lists, voice, how your story changes them), the threads in play at its chapter, and the timeline up to it. Each of the four can be switched off under "What goes in".
+- **Left out on purpose.** Your own events shown in a later chapter than the scene are left out and counted ("1 later event is left out on purpose"), and so is canon in arcs after the one you choose. An event the scene names under "Timeline events it touches" is always kept, with a note if your book shows it later. Threads paid off before the scene, planted after it, or set aside are not listed.
+- **Who knows what.** Each event says which of the people in the scene are marked aware of it, and who is not marked.
+- **Privacy.** The text you type in the box is kept only in memory and is never saved. The prompt contains your own notes, so it says so under the copy button.
+- **Not built:** nothing is checked or answered inside Inès, and there is no way to paste a scene in for a word count (you decided against that).
+
 ## 0.16.1
 
 **To check.** The Writing Room has a new "To check" tab: a quiet list of things worth a second look, worked out from what you already typed. No existing data changed and the database needed no change. Nothing in it changes your story.
