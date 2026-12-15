@@ -7222,3 +7222,106 @@ test('scenes: no sideways scrolling at phone, tablet and desktop width with very
     }
   }
 });
+
+// ---- to check (0.16.1) ----
+const checkBook = (extra: SeedRec[] = []): SeedRec[] => [
+  { id: 'p1', type: 'project', data: { title: 'Book', kind: 'original' } },
+  ...Array.from({ length: 10 }, (_, i) => ({ id: `c${i + 1}`, type: 'chapter', data: { project: 'p1', title: `Chapter ${i + 1}`, status: 'drafted', order: i + 1 } })),
+  { id: 'm', type: 'character', data: { project: 'p1', name: 'Mira', kind: 'original' } },
+  { id: 'j', type: 'character', data: { project: 'p1', name: 'Jonas', kind: 'original' } },
+  ...extra
+];
+const openChecks = async (page: Page) => { await page.goto('/#writing/p1'); await page.getByRole('button', { name: 'To check', exact: true }).click(); };
+
+test('to check: a quiet story says so; lines appear for threads, open the thread, and "Fine as is" hides one without touching the story, across a reload', async ({ page }) => {
+  await morning(page);
+  await seed(page, checkBook([{ id: 't0', type: 'thread', data: { project: 'p1', title: 'Fine key', kind: 'foreshadow', status: 'open', plants: ['c9'] } }]));
+  await openChecks(page);
+  await expect(page.getByTestId('chk-empty')).toHaveText('Nothing to check.');
+
+  await page.reload();
+  await seed(page, checkBook([
+    { id: 't0', type: 'thread', data: { project: 'p1', title: 'Fine key', kind: 'foreshadow', status: 'open', plants: ['c9'] } },
+    { id: 't1', type: 'thread', data: { project: 'p1', title: 'The silver key', kind: 'foreshadow', status: 'open', plants: ['c1'] } },
+    { id: 't2', type: 'thread', data: { project: 'p1', title: 'The locked door', kind: 'plot', status: 'paid', plants: ['c2'] } }
+  ]));
+  await openChecks(page);
+  await expect(page.getByTestId('chk-count')).toHaveText('2 things');
+  await expect(page.getByRole('heading', { name: 'Threads' })).toBeVisible();
+  const line = page.locator('.flags li', { hasText: 'The silver key' });
+  await expect(line).toContainText('open since chapter 1');
+  await expect(page.locator('.flags li', { hasText: 'The locked door' })).toContainText('no chapter is chosen');
+
+  await line.getByRole('button', { name: 'Fine as is' }).click();
+  await expect(page.getByTestId('chk-count')).toHaveText('1 thing');
+  await expect(page.locator('.flags li', { hasText: 'The silver key' })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'To check', exact: true }).click();
+  await expect(page.getByTestId('chk-count')).toHaveText('1 thing');
+
+  await page.getByRole('button', { name: /^Set aside/ }).click();
+  const aside = page.locator('.flags.aside li', { hasText: 'The silver key' });
+  await expect(aside).toBeVisible();
+  await aside.getByRole('button', { name: 'Show again' }).click();
+  await expect(page.getByTestId('chk-count')).toHaveText('2 things');
+
+  // Setting aside only hides a line: the story itself is unchanged.
+  const bk = (await readBackup(page)).records.filter((r) => !r.deleted_at);
+  expect(bk.find((r) => r.id === 't1')!.data.status).toBe('open');
+  expect(bk.find((r) => r.id === 't1')!.data.plants).toEqual(['c1']);
+  expect(bk.find((r) => r.id === 't2')!.data.status).toBe('paid');
+
+  await openChecks(page);
+  await page.locator('.flags li', { hasText: 'The locked door' }).getByRole('link', { name: 'Open' }).click();
+  await expect(page).toHaveURL(/#writing\/p1\/thread\/t2$/);
+});
+
+test('to check: a scene names the timeline events it touches, and the continuity lines follow it', async ({ page }) => {
+  await morning(page);
+  await seed(page, checkBook([
+    { id: 'ev1', type: 'storyevent', data: { project: 'p1', side: 'mine', text: 'The letter arrives', chapter: 'c5', aware: ['j'], order: 1 } },
+    sc('s1', 'c2', 'Breakfast', 1, { who: ['m', 'j'] })
+  ]));
+  await openChecks(page);
+  await expect(page.getByTestId('chk-empty')).toBeVisible();
+
+  await page.goto('/#writing/p1/c2/s1');
+  const dlg = page.getByRole('dialog', { name: 'Scene' });
+  await dlg.getByLabel('Add a timeline event').selectOption({ label: 'Mine: The letter arrives' });
+  await expect(dlg.locator('.evs li')).toHaveCount(1);
+  await expect(dlg.getByLabel('Add a timeline event')).toHaveCount(0);
+
+  await openChecks(page);
+  await expect(page.getByTestId('chk-count')).toHaveText('2 things');
+  await expect(page.getByRole('heading', { name: 'Continuity' })).toBeVisible();
+  await expect(page.locator('.flags li', { hasText: 'comes before' })).toContainText('shown in chapter 5');
+  await expect(page.locator('.flags li', { hasText: 'not marked aware' })).toContainText('Mira is not marked aware');
+
+  await page.locator('.flags li', { hasText: 'comes before' }).getByRole('link', { name: 'Open' }).click();
+  await expect(page).toHaveURL(/#writing\/p1\/c2\/s1$/);
+  await page.getByRole('dialog', { name: 'Scene' }).getByRole('button', { name: 'Remove The letter arrives' }).click();
+  await openChecks(page);
+  await expect(page.getByTestId('chk-empty')).toBeVisible();
+  expect((await readBackup(page)).records.find((r) => r.id === 's1')!.data.events).toEqual([]);
+});
+
+test('to check: no sideways scrolling at phone, tablet and desktop width with very long names', async ({ page }) => {
+  await morning(page);
+  const long = 'Unbrokenwordthatgoesonandonandonandonandonandonandonandonandon';
+  await seed(page, checkBook([
+    { id: 't1', type: 'thread', data: { project: 'p1', title: `Key ${long}`, kind: 'foreshadow', status: 'open', plants: ['c1'] } },
+    { id: 'ev1', type: 'storyevent', data: { project: 'p1', side: 'mine', text: `Event ${long}`, chapter: 'c5', aware: ['j'], order: 1 } },
+    sc('s1', 'c2', `Scene ${long}`, 1, { who: ['m', 'j'], events: ['ev1'] })
+  ]));
+  for (const vp of [{ width: 360, height: 800 }, { width: 820, height: 1000 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(vp);
+    await openChecks(page);
+    await expect(page.getByTestId('chk-count')).toBeVisible();
+    expect(await overflowX(page), `checks at ${vp.width}`).toBeLessThanOrEqual(1);
+    await page.goto('/#writing/p1/c2/s1');
+    await page.waitForTimeout(150);
+    expect(await overflowX(page), `scene at ${vp.width}`).toBeLessThanOrEqual(1);
+    const dlgOver = await page.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.scrollWidth - d.clientWidth : 0; });
+    expect(dlgOver, `dialog at ${vp.width}`).toBeLessThanOrEqual(1);
+  }
+});

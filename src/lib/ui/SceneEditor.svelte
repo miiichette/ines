@@ -43,6 +43,15 @@
     edit(patch, true);
   }
 
+  // ---- timeline events it touches ----
+  const allEvents = $derived.by(() => { app.tick; return (app.store.list('storyevent') as Row[]).filter((e) => e.data.project === projectId).sort((a, b) => (a.data.side === b.data.side ? 0 : a.data.side === 'canon' ? -1 : 1) || (a.data.order as number) - (b.data.order as number)); });
+  const touched = $derived(((scene.data.events as string[] | undefined) ?? []));
+  const touchedRows = $derived(touched.map((id) => allEvents.find((e) => e.id === id)).filter((e): e is Row => !!e));
+  const untouched = $derived(allEvents.filter((e) => !touched.includes(e.id)));
+  const evName = (e: Row) => `${e.data.side === 'canon' ? 'Canon' : 'Mine'}: ${String(e.data.text).length > 70 ? String(e.data.text).slice(0, 69) + '…' : e.data.text}`;
+  function touch(id: string) { if (id && !touched.includes(id)) edit({ events: [...touched, id] }, true); }
+  const untouch = (id: string) => edit({ events: touched.filter((x) => x !== id) }, true);
+
   // ---- moving it to another chapter ----
   function moveTo(chapterId: string) {
     if (chapterId === scene.data.chapter) return;
@@ -113,6 +122,21 @@
       <p class="muted">No characters yet.</p>
     {/if}
   </div>
+  {#if allEvents.length}
+    <div role="group" aria-labelledby="sc-events">
+      <p id="sc-events" class="lbl">Timeline events it touches</p>
+      {#if touchedRows.length}
+        <ul class="evs">{#each touchedRows as e (e.id)}<li><span>{evName(e)}</span><button class="btn small" aria-label={`Remove ${e.data.text}`} onclick={() => untouch(e.id)}>Remove</button></li>{/each}</ul>
+      {/if}
+      {#if untouched.length}
+        <label class="sr" for="sc-ev-add">Add a timeline event</label>
+        <select id="sc-ev-add" onchange={(e) => { touch(e.currentTarget.value); e.currentTarget.value = ''; }}>
+          <option value="">Add an event…</option>
+          {#each untouched as e (e.id)}<option value={e.id}>{evName(e)}</option>{/each}
+        </select>
+      {/if}
+    </div>
+  {/if}
   <div><label for="sc-sum">What happens</label><textarea id="sc-sum" rows="4" value={scene.data.summary ?? ''} oninput={(e) => edit({ summary: e.currentTarget.value })} onblur={flush}></textarea></div>
   <div class="narrow"><label for="sc-words">Words</label>
     <input id="sc-words" type="text" inputmode="numeric" value={scene.data.words ?? ''} oninput={wordsTyped} onblur={wordsDone} autocomplete="off" /></div>
@@ -150,6 +174,8 @@
   .grid { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
   label { display: block; margin-bottom: 0.3rem; }
   .lbl { margin: 0 0 0.3rem; }
+  .evs { list-style: none; margin: 0 0 0.5rem; padding: 0; display: grid; gap: 0.4rem; }
+  .evs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; border: 1px solid var(--line); border-radius: min(var(--r-card), 1rem); padding: 0.4rem 0.4rem 0.4rem 0.8rem; overflow-wrap: anywhere; }
   .pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .pill { overflow-wrap: anywhere; }
   .narrow { max-width: 14rem; }

@@ -90,7 +90,9 @@ export const projectSchema = z
     /** Address of the wiki used to look up canon characters, e.g. "example.fandom.com". Typed by the owner; never built in. */
     wiki_host: z.string().max(200).nullable().optional(),
     /** The timeline arc this story has reached, so later arcs can be shown as not reached yet. Never hides anything. */
-    story_at: z.string().nullable().optional()
+    story_at: z.string().nullable().optional(),
+    /** Keys of "to check" lines the owner marked "Fine as is". Only hides a line; never changes the story. */
+    checks_off: z.array(z.string().max(300)).max(500).default([])
   })
   .loose();
 
@@ -123,6 +125,8 @@ export const sceneSchema = z
     pov: z.string().nullable().optional(),
     summary: z.string().max(20000).optional(),
     words: z.number().int().min(0).max(10000000).nullable().optional(),
+    /** Timeline event record ids this scene touches. May point at an event in the recycle bin; it is left out until restored. */
+    events: z.array(z.string()).max(300).default([]),
     /** Other ways the scene could go, and the ones she kept. */
     ideas: z.array(z.object({ text: z.string().max(5000), kept: z.boolean().default(false) }).loose()).max(50).default([])
   })

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.1
+
+**To check.** The Writing Room has a new "To check" tab: a quiet list of things worth a second look, worked out from what you already typed. No existing data changed and the database needed no change. Nothing in it changes your story.
+
+- **Threads.** A thread is listed when: it is marked paid off but has no payoff chapter; it pays off in a chapter before the first one that plants it; it still has a payoff chapter chosen while marked open; or it has been open for 8 chapters or more since it was first planted. The 8 is my own number, not a rule of writing, and it counts only chapters that are no longer just ideas. A thread that is only planted is not listed, and neither is one you set aside.
+- **Continuity.** A scene can now name the timeline events it touches (a new "Timeline events it touches" part of the scene, shown once the project has events). Then two things can be listed: the scene comes before the chapter that shows one of your own events; or someone in the scene is not marked aware of an event that somebody else is marked aware of. A scene that names no event never produces a line, and canon events are never compared with chapters.
+- **Wording.** Each line says what to look at ("has a payoff chapter but is still marked open"), never that something is wrong.
+- **Fine as is, Set aside.** "Fine as is" hides one line. "Set aside" shows how many are hidden, and "Show again" brings one back. This is stored on the project, so it survives a reload and is in the backup. If the people involved in a continuity line change, it comes back as a new line.
+- **Open** goes to the thread or the scene.
+- **Not built yet:** Ask Claude about a scene (0.16.2).
+
 ## 0.16.0
 
 **Scenes.** A chapter can now hold scenes. No existing data changed and the database needed no change.

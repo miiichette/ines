@@ -7,6 +7,7 @@
   import Threads from './Threads.svelte';
   import Timeline from './Timeline.svelte';
   import AskClaude from './AskClaude.svelte';
+  import ProjectChecks from './ProjectChecks.svelte';
   import ChapterThreads from './ChapterThreads.svelte';
   import ChapterScenes from './ChapterScenes.svelte';
   import SceneEditor from './SceneEditor.svelte';
@@ -18,7 +19,7 @@
   type Row = { id: string; created_at: string; data: Record<string, any> };
   let { project, chapterId = '', sceneId = '', characterId = '', threadId = '', eventId = '', askId = '' }: { project: Row; chapterId?: string; sceneId?: string; characterId?: string; threadId?: string; eventId?: string; askId?: string } = $props();
 
-  let tab = $state<'chapters' | 'characters' | 'threads' | 'timeline' | 'ask' | 'shelf' | 'words'>('chapters');
+  let tab = $state<'chapters' | 'characters' | 'threads' | 'timeline' | 'check' | 'ask' | 'shelf' | 'words'>('chapters');
   $effect(() => { if (characterId) tab = 'characters'; });
   $effect(() => { if (threadId) tab = 'threads'; });
   $effect(() => { if (eventId) tab = 'timeline'; });
@@ -222,6 +223,7 @@
   <button class="pill" aria-pressed={tab === 'characters'} onclick={() => (tab = 'characters')}>Characters</button>
   <button class="pill" aria-pressed={tab === 'threads'} onclick={() => (tab = 'threads')}>Threads</button>
   <button class="pill" aria-pressed={tab === 'timeline'} onclick={() => (tab = 'timeline')}>Timeline</button>
+  <button class="pill" aria-pressed={tab === 'check'} onclick={() => (tab = 'check')}>To check</button>
   <button class="pill" aria-pressed={tab === 'ask'} onclick={() => (tab = 'ask')}>Ask Claude</button>
   <button class="pill" aria-pressed={tab === 'shelf'} onclick={() => (tab = 'shelf')}>Reference shelf</button>
   <button class="pill" aria-pressed={tab === 'words'} onclick={() => (tab = 'words')}>Words</button>
@@ -290,6 +292,8 @@
   <Threads {project} selectId={threadId} />
 {:else if tab === 'timeline'}
   <Timeline {project} selectId={eventId} />
+{:else if tab === 'check'}
+  <ProjectChecks {project} />
 {:else if tab === 'ask'}
   <AskClaude {project} selectId={askId} />
 {:else if tab === 'shelf'}
