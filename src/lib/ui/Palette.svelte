@@ -7,6 +7,7 @@
   import { kindLabel, normKind } from '../core/library';
   import { cardsLine, dreamLabel, readingLabel } from '../core/stars';
   import { dayShort } from '../core/planner';
+  import { LANG_NAME } from '../core/lang';
   import { dayName } from '../core/people';
 
   let dlg: HTMLDialogElement;
@@ -30,6 +31,9 @@
       { id: 'c-money-ahead', label: 'Money: what is ahead', hint: 'Money', run: () => { location.hash = 'study/money/ahead'; } },
       { id: 'c-garden', label: 'Go to the Garden', hint: 'Page', run: go('garden') },
       { id: 'c-stars', label: 'Go to the Celestial Room', hint: 'Page', run: go('stars') },
+      { id: 'c-lang', label: 'Go to Languages', hint: 'Study', run: () => { location.hash = `study/languages/${app.langs.last}`; } },
+      { id: 'c-lang-add', label: 'Languages: add a word', hint: 'Study', run: () => { location.hash = `study/languages/${app.langs.last}/words/add`; } },
+      { id: 'c-lang-rev', label: 'Languages: review', hint: 'Study', run: () => { location.hash = `study/languages/${app.langs.last}/review`; } },
       { id: 'c-st-read', label: 'Celestial Room: add a reading', hint: 'Celestial Room', run: () => { location.hash = 'stars/add'; } },
       { id: 'c-st-dream', label: 'Celestial Room: add a dream', hint: 'Celestial Room', run: () => { location.hash = 'stars/dreams/add'; } },
       { id: 'c-st-chart', label: 'Celestial Room: add a chart', hint: 'Celestial Room', run: () => { location.hash = 'stars/charts/add'; } },
@@ -191,6 +195,10 @@
     }
     for (const l of app.store.list<{ name: string }>('medialist')) {
       if (l.data.name.toLowerCase().includes(s)) recs.push({ id: l.id, label: l.data.name, hint: 'Collection', run: () => { location.hash = 'library/lists'; } });
+    }
+    // words are vocabulary she typed to learn, so the word, its reading and its meaning are searched
+    for (const w of app.store.list<{ lang: 'ja' | 'ko'; text: string; reading?: string; alt?: string; meaning: string }>('word')) {
+      if ([w.data.text, w.data.reading, w.data.alt, w.data.meaning].some((x) => (x ?? '').toLowerCase().includes(s))) recs.push({ id: w.id, label: `${w.data.text} · ${w.data.meaning}`.slice(0, 120), hint: `${LANG_NAME[w.data.lang]} word`, run: () => { location.hash = `study/languages/${w.data.lang}/words`; } });
     }
     // readings, dreams and charts: only a reading's question or cards, a dream's title and a chart's name are searched, never what was written in them
     for (const rd of app.store.list<{ question?: string; cards?: { name: string; reversed?: boolean }[]; spread?: string; date: string }>('reading')) {

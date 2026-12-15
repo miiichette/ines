@@ -2,6 +2,7 @@
   import { app } from '../app.svelte';
   import { ORGS, TURN_LABEL, caseTitle, groupCases, lastContact, niceDate, parseDocLines, turnOf, whenText, type Turn } from '../core/study';
   import CaseView from './CaseView.svelte';
+  import Languages from './Languages.svelte';
   import Money from './Money.svelte';
   import StudyTabs from './StudyTabs.svelte';
 
@@ -10,7 +11,8 @@
 
   const first = $derived(sub.split('/')[0] ?? '');
   const isMoney = $derived(first === 'money');
-  const caseId = $derived(isMoney ? '' : first);
+  const isLang = $derived(first === 'languages');
+  const caseId = $derived(isMoney || isLang ? '' : first);
   const cases = $derived.by(() => { app.tick; return app.store.list('case') as Row[]; });
   const notes = $derived.by(() => { app.tick; return app.store.list('casenote') as Row[]; });
   const groups = $derived(groupCases(cases));
@@ -41,6 +43,13 @@
 
 {#if caseId}
   <CaseView {caseId} />
+{:else if isLang}
+  <header class="head">
+    <p class="eyebrow">Study</p>
+    <h1>The Study</h1>
+  </header>
+  <StudyTabs current="languages" />
+  <Languages sub={sub.split('/').slice(1).join('/')} />
 {:else if isMoney}
   <header class="head">
     <p class="eyebrow">Study</p>

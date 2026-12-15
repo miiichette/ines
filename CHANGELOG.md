@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0
+
+**Languages: Japanese and Korean in the Study.** A third tab beside Cases and Money. The two languages are kept completely apart: a switch at the top, and each has its own scripts, words and grammar.
+
+- **Review.** A gentle schedule for your words. After you answer, a word comes back in 1, 3, 7, 14, 30 or 60 days, depending on how well you knew it. There are no streaks and nothing is ever "overdue": words are only "ready". A session is 10 words with up to 5 new ones by default (you can choose 5, 10 or 20, and 0, 3, 5 or 10 new). "Not yet" brings a word round once more in the same session, and "Undo the last answer" takes the last answer back.
+- **Scripts.** Hiragana and katakana charts (46 basic sounds, 25 with the small marks, 33 combined) and the Hangul letters (14 consonants, 10 vowels, 16 double and compound, and 140 syllables), all generated from the characters themselves. Practise a group or everything; mark characters shaky and practise only those.
+- **Words.** Add your own words (word, reading, meaning, an example, tags, a Library item it came from), search them, pause them, edit them, delete them with Undo. A Library anime or book shows its words and offers "Save a Japanese word from this".
+- **Grammar.** Patterns with examples and a note, yours to add and edit.
+- **A starter set** of 47 Japanese and 46 Korean beginner words, and 5 Japanese and 7 Korean grammar patterns, each one added only when you press the button. They are marked "starter", and the unused ones can be removed in one step. I wrote them and they have not been checked by a teacher; please check them.
+- **Listen.** A Listen button appears only on a device that reports a Japanese or Korean voice. Safari on iPhone is unreliable about this, so it may never appear there.
+- **Search and commands.** Words appear in search; "Go to Languages", "Languages: add a word" and "Languages: review" are in the command list.
+- **No data change.** New record types (`word`, `langnote`, `scriptprog`) use the generic records table. No database change is needed.
+- **Not built.** Ready-made leveled word lists (JLPT has no official list; TOPIK has levels but no list I could verify), stroke-order animations, handwriting practice, dictionary look-ups, anything that sends text to another service, and a Languages card on Today.
+
 ## 0.12.1
 
 **A fix for the Celestial Room's Add windows.**

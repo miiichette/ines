@@ -1,4 +1,5 @@
 import { DEFAULT_GARDEN_PREFS, type GardenPrefs } from './core/garden';
+import { DEFAULT_LANG_PREFS, type LangPrefs } from './core/lang';
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
 import { LocalDb } from './core/db';
 import { Store } from './core/store';
@@ -17,7 +18,8 @@ const PREF_IDS = {
   display: '00000000-0000-4000-8000-00000000f003',
   mode: '00000000-0000-4000-8000-00000000f004',
   adapt: '00000000-0000-4000-8000-00000000f005',
-  garden: '00000000-0000-4000-8000-00000000f006'
+  garden: '00000000-0000-4000-8000-00000000f006',
+  langs: '00000000-0000-4000-8000-00000000f007'
 } as const;
 type PrefKey = keyof typeof PREF_IDS;
 
@@ -158,6 +160,13 @@ class App {
   }
   setGarden(patch: Partial<GardenPrefs>) {
     this.setPref('garden', { ...this.garden, ...patch });
+  }
+  /** Which language is open in the Study, and how long a review session is. */
+  get langs(): LangPrefs {
+    return { ...DEFAULT_LANG_PREFS, ...this.pref<Partial<LangPrefs>>('langs', {}) };
+  }
+  setLangs(patch: Partial<LangPrefs>) {
+    this.setPref('langs', { ...this.langs, ...patch });
   }
   resetAppearance() {
     for (const k of ['atmosphere', 'display'] as const) {

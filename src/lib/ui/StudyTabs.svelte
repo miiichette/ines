@@ -1,10 +1,11 @@
 <script lang="ts">
-  let { current }: { current: 'cases' | 'money' } = $props();
+  let { current }: { current: 'cases' | 'money' | 'languages' } = $props();
 </script>
 
 <nav class="st" aria-label="The Study">
   <a href="#study" aria-current={current === 'cases' ? 'page' : undefined}>Cases</a>
   <a href="#study/money" aria-current={current === 'money' ? 'page' : undefined}>Money</a>
+  <a href="#study/languages" aria-current={current === 'languages' ? 'page' : undefined}>Languages</a>
 </nav>
 
 <style>

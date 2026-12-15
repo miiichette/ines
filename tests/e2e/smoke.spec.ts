@@ -3415,7 +3415,7 @@ test('no screen tells her something is optional', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
   }
-  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add', 'study/money', 'study/money/add', 'study/money/ahead', 'study/money/bills', 'study/money/bills/add', 'study/money/goals', 'study/money/goals/add', 'study/money/goals/add/debt']) {
+  for (const hash of ['people', 'people/add', 'kitchen', 'kitchen/add', 'kitchen/week', 'kitchen/list', 'kitchen/pantry', 'dressing', 'dressing/add', 'dressing/shelf', 'dressing/shelf/add', 'dressing/wishlist', 'dressing/wishlist/add', 'dressing/looks', 'dressing/looks/add', 'home', 'home/add', 'home/projects', 'home/projects/add', 'home/things', 'home/things/add', 'home/boards', 'home/boards/add', 'home/care', 'home/care/add', 'study/money', 'study/money/add', 'study/money/ahead', 'study/money/bills', 'study/money/bills/add', 'study/money/goals', 'study/money/goals/add', 'study/money/goals/add/debt', 'study/languages', 'study/languages/ja/review', 'study/languages/ja/scripts', 'study/languages/ja/scripts/katakana', 'study/languages/ja/words', 'study/languages/ja/words/add', 'study/languages/ja/grammar', 'study/languages/ja/grammar/add', 'study/languages/ko', 'study/languages/ko/scripts', 'study/languages/ko/words', 'study/languages/ko/grammar']) {
     await page.goto(`/#${hash}`);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByText(/\boptional\b/i), `on ${hash}`).toHaveCount(0);
@@ -6370,4 +6370,314 @@ test('stars: the three Add windows have room around their content, a whole title
       await expect(dlg).toHaveCount(0);
     }
   }
+});
+
+// ---- Languages (0.13.0) ----
+const dayPlus = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const word = (id: string, text: string, meaning: string, extra: Record<string, unknown> = {}): SeedRec => ({ id, type: 'word', data: { lang: 'ja', text, meaning, ...extra } });
+const wordsOf = async (page: Page) => (await readBackup(page)).records.filter((r) => r.type === 'word');
+
+test('languages: the starter words come with one tap, stay separate per language, and unused ones can be removed', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ja/words');
+  await expect(page.getByText('No Japanese words yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add the starter words' }).click();
+  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  const ja = await wordsOf(page);
+  expect(ja.length).toBeGreaterThan(30);
+  expect(ja.every((w) => w.data.lang === 'ja' && w.data.starter === true)).toBe(true);
+  await page.goto('/#study/languages/ko/words');
+  await expect(page.getByText('No Korean words yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add the starter words' }).click();
+  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  const all = await wordsOf(page);
+  expect(all.filter((w) => w.data.lang === 'ko').length).toBeGreaterThan(30);
+  expect(all.filter((w) => w.data.lang === 'ja')).toHaveLength(ja.length);
+  await page.goto('/#study/languages/ko/words');
+  await page.getByRole('button', { name: /^Remove the \d+ starter words I have not used/ }).click();
+  await page.getByRole('button', { name: /^Yes, remove \d+ starter words/ }).click();
+  await expect(page.getByText('No Korean words yet.')).toBeVisible();
+  expect((await wordsOf(page)).filter((w) => w.data.lang === 'ja')).toHaveLength(ja.length);
+});
+
+test('languages: add a word, a repeat is refused, an unknown Library title is refused, and it survives a reload', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [{ id: 'm1', type: 'media', data: { title: 'A show I am watching', kind: 'anime', status: 'doing' } }]);
+  await page.goto('/#study/languages/ja/words/add');
+  const dlg = page.getByRole('dialog', { name: 'Add a word' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toBeVisible();
+  await dlg.getByLabel('Word', { exact: true }).fill('猫');
+  await dlg.getByLabel('Reading', { exact: true }).fill('neko');
+  await dlg.getByLabel('Meaning', { exact: true }).fill('cat');
+  await dlg.getByLabel('From the Library').fill('No such title');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toBeVisible();
+  await dlg.getByLabel('From the Library').fill('A show I am watching');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg).toBeVisible();
+  await dlg.getByLabel('Word', { exact: true }).fill('猫');
+  await dlg.getByLabel('Meaning', { exact: true }).fill('cat again');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toContainText('already');
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await page.reload();
+  await expect(page.getByTestId('words').locator('b', { hasText: '猫' })).toBeVisible();
+  await expect(page.getByTestId('words').getByRole('link', { name: 'A show I am watching' })).toBeVisible();
+  const w = (await wordsOf(page)).filter((r) => r.data.text === '猫');
+  expect(w).toHaveLength(1);
+  expect(w[0].data).toMatchObject({ lang: 'ja', reading: 'neko', meaning: 'cat', source: 'm1' });
+});
+
+test('languages: a Library anime shows its words, and "Save a word from this" opens the window with the title filled in', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [{ id: 'm1', type: 'media', data: { title: 'A show I am watching', kind: 'anime', status: 'doing' } }, word('w1', 'すごい', 'amazing', { source: 'm1', reading: 'sugoi' })]);
+  await page.goto('/#library/item/m1');
+  await expect(page.getByRole('link', { name: 'すごい' })).toBeVisible();
+  await page.getByRole('link', { name: /Save a Japanese word from this/ }).click();
+  await expect(page).toHaveURL(/#study\/languages\/ja\/words\/add\/m1$/);
+  await expect(page.getByRole('dialog', { name: 'Add a word' }).getByLabel('From the Library')).toHaveValue('A show I am watching');
+});
+
+test('languages: a review session saves each answer to its box, "Not yet" comes back once, and Undo takes the last answer back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const today = parisToday();
+  await seed(page, [
+    word('w1', 'みず', 'water', { reading: 'mizu', box: 1, due: dayPlus(today, -1), last: dayPlus(today, -4), seen: 1 }),
+    word('w2', 'ねこ', 'cat', { reading: 'neko', n: 1 }),
+    word('w3', 'いぬ', 'dog', { reading: 'inu', n: 2 }),
+    word('w4', 'さかな', 'fish', { box: 2, due: dayPlus(today, 5), seen: 2 })
+  ]);
+  await page.goto('/#study/languages/ja');
+  await expect(page.getByRole('heading', { name: '3 ready' })).toBeVisible();
+  await expect(page.getByText('1 to see again · 2 new · 4 words in all')).toBeVisible();
+  await page.getByRole('link', { name: 'Review 3 words' }).click();
+  await expect(page.getByLabel('Card').getByText('みず')).toBeVisible();
+  await expect(page.getByText('1 of 3')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await expect(page.getByLabel('Card').getByText('water')).toBeVisible();
+  await page.getByRole('button', { name: 'Knew it' }).click();
+  await expect(page.getByLabel('Card').getByText('ねこ')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'Not yet' }).click();
+  await expect(page.getByLabel('Card').getByText('いぬ')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'Knew it' }).click();
+  await expect(page.getByLabel('Card').getByText('ねこ')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'Undo the last answer' }).first().click();
+  await expect(page.getByLabel('Card').getByText('いぬ')).toBeVisible();
+  await page.getByRole('button', { name: 'Show the answer' }).click();
+  await page.getByRole('button', { name: 'Almost' }).click();
+  const b = Object.fromEntries((await wordsOf(page)).map((w) => [w.id, w.data]));
+  expect(b.w1).toMatchObject({ box: 2, due: dayPlus(today, 7), last: today, seen: 2 });
+  expect(b.w2).toMatchObject({ box: 0, due: dayPlus(today, 1), seen: 1 });
+  expect(b.w3).toMatchObject({ seen: 1 });
+  expect(b.w4).toMatchObject({ box: 2, due: dayPlus(today, 5) });
+});
+
+test('languages: the session length and the number of new words are saved', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [word('w1', 'みず', 'water', { n: 1 }), word('w2', 'ねこ', 'cat', { n: 2 }), word('w3', 'いぬ', 'dog', { n: 3 })]);
+  await page.goto('/#study/languages/ja');
+  await page.getByLabel('New words in a session').selectOption('3');
+  await page.getByLabel('Words in a session', { exact: true }).selectOption('5');
+  await expect(page.getByRole('link', { name: 'Review 3 words' })).toBeVisible();
+  await page.getByLabel('New words in a session').selectOption('0');
+  await expect(page.getByRole('link', { name: 'Review 0 words' })).toHaveAttribute('aria-disabled', 'true');
+  await page.reload();
+  await expect(page.getByLabel('Words in a session', { exact: true })).toHaveValue('5');
+  await expect(page.getByLabel('New words in a session')).toHaveValue('0');
+});
+
+test('languages: the charts show every sound, and practice remembers the shaky ones', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ja/scripts');
+  await expect(page.getByText('The 46 basic sounds')).toBeVisible();
+  await expect(page.locator('summary', { hasText: 'The 46 basic sounds' }).locator('span').last()).toHaveText('46');
+  await expect(page.locator('summary', { hasText: 'With the small marks' }).locator('span').last()).toHaveText('25');
+  await expect(page.locator('summary', { hasText: 'Combined sounds' }).locator('span').last()).toHaveText('33');
+  await page.getByRole('link', { name: 'Katakana' }).click();
+  await expect(page.locator('.cell .ch', { hasText: /^ア$/ })).toBeVisible();
+  await page.goto('/#study/languages/ko/scripts');
+  await expect(page.locator('summary', { hasText: 'The 14 basic consonants' }).locator('span').last()).toHaveText('14');
+  await expect(page.locator('summary', { hasText: 'The 10 basic vowels' }).locator('span').last()).toHaveText('10');
+  await expect(page.locator('.cell .ch', { hasText: /^ㄱ$/ })).toBeVisible();
+  await page.goto('/#study/languages/ja/scripts');
+  await page.locator('details', { hasText: 'The 46 basic sounds' }).getByRole('button', { name: 'Practise this group' }).click();
+  await expect(page.getByText(/· 1 of 10$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Show the sound' }).click();
+  await page.getByRole('button', { name: 'Shaky' }).click();
+  for (let i = 2; i <= 10; i++) {
+    await page.getByRole('button', { name: 'Show the sound' }).click();
+    await page.getByRole('button', { name: 'Knew it' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Done for now' })).toBeVisible();
+  await expect(page.getByText('9 known · 1 still shaky')).toBeVisible();
+  const prog = (await readBackup(page)).records.filter((r) => r.type === 'scriptprog');
+  expect(prog).toHaveLength(1);
+  expect(prog[0].data.script).toBe('hiragana');
+  expect(prog[0].data.shaky).toHaveLength(1);
+  await page.goto('/#study/languages/ja/scripts');
+  await expect(page.getByRole('button', { name: 'Practise the 1 shaky' })).toBeVisible();
+  await expect(page.locator('.cell.shaky')).toHaveCount(1);
+});
+
+test('languages: edit a word, delete it with a confirmation, and Undo brings it back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [word('w1', 'みず', 'water', { starter: true, n: 1 }), word('w2', 'ねこ', 'cat', { n: 2 })]);
+  await page.goto('/#study/languages/ja/words');
+  await page.getByRole('button', { name: 'Edit みず' }).click();
+  const ed = page.locator('.edit');
+  await ed.getByLabel('Meaning', { exact: true }).fill('water, a drink');
+  await ed.getByLabel('Tags, separated by commas').fill('food, easy');
+  await ed.getByLabel('Tags, separated by commas').blur();
+  await page.getByRole('button', { name: 'Close みず' }).click();
+  await expect(page.getByTestId('words').getByText('water, a drink')).toBeVisible();
+  const m = (await wordsOf(page)).find((r) => r.id === 'w1')!;
+  expect(m.data).toMatchObject({ meaning: 'water, a drink', tags: ['food', 'easy'], starter: false });
+  await page.goto('/#study/languages/ja/words');
+  await page.getByRole('button', { name: 'Edit ねこ' }).click();
+  await page.getByRole('button', { name: 'Delete ねこ…' }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page.getByTestId('words').getByText('ねこ')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('words').locator('b', { hasText: 'ねこ' })).toBeVisible();
+});
+
+test('languages: search and the paused filter find words, and a paused word is left out of a review', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [word('w1', 'みず', 'water', { reading: 'mizu', n: 1 }), word('w2', 'ねこ', 'cat', { reading: 'neko', n: 2, paused: true }), word('w3', '물', 'water', { lang: 'ko', reading: 'mul', n: 1 })]);
+  await page.goto('/#study/languages/ja');
+  await expect(page.getByText('0 to see again · 1 new · 2 words in all')).toBeVisible();
+  await page.goto('/#study/languages/ja/words');
+  await page.getByRole('button', { name: 'Paused', exact: true }).click();
+  await expect(page.getByTestId('words').locator('b', { hasText: 'ねこ' })).toBeVisible();
+  await expect(page.getByTestId('words').locator('b', { hasText: 'みず' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByLabel('Search the words').fill('neko');
+  await expect(page.getByTestId('words').locator('b', { hasText: 'ねこ' })).toBeVisible();
+  await expect(page.getByTestId('words').locator('b', { hasText: 'みず' })).toHaveCount(0);
+  await page.getByLabel('Search the words').fill('zzz');
+  await expect(page.getByText('No word matches.')).toBeVisible();
+  await page.goto('/#today');
+  const found = await palette(page, 'mul');
+  await found.getByRole('option', { name: /물/ }).click();
+  await expect(page).toHaveURL(/#study\/languages\/ko\/words/);
+});
+
+test('languages: grammar patterns — the starter set, open, edit, add and delete with Undo', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ko/grammar');
+  await expect(page.getByText('No Korean patterns yet.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add the starter patterns' }).click();
+  await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+  const n = await page.getByTestId('patterns').getByRole('listitem').count();
+  expect(n).toBeGreaterThanOrEqual(5);
+  await page.getByRole('link', { name: 'Add a pattern' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Add a pattern' });
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dlg.getByRole('alert')).toBeVisible();
+  await dlg.getByLabel('Title').fill('My own pattern');
+  await dlg.getByLabel('The pattern').fill('X 은/는 Y');
+  await dlg.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByTestId('patterns').getByRole('listitem')).toHaveCount(n + 1);
+  await page.getByRole('button', { name: 'Open My own pattern' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.locator('textarea[id^="g-n-"]').fill('Topic marker');
+  await page.locator('textarea[id^="g-n-"]').blur();
+  await page.getByRole('button', { name: 'Delete My own pattern…' }).click();
+  await page.getByRole('button', { name: 'Yes, move to the recycle bin' }).click();
+  await expect(page.getByTestId('patterns').getByRole('listitem')).toHaveCount(n);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('patterns').getByRole('listitem')).toHaveCount(n + 1);
+  const note = (await readBackup(page)).records.find((r) => r.type === 'langnote' && r.data.title === 'My own pattern')!;
+  expect(note.data).toMatchObject({ lang: 'ko', rule: 'X 은/는 Y', note: 'Topic marker' });
+  expect(note.data.starter).not.toBe(true);
+});
+
+test('languages: "Listen" shows only when the device has a voice for that language', async ({ page }) => {
+  await morning(page);
+  await page.addInitScript(() => {
+    const voices = [{ lang: 'ja-JP', name: 'Test Japanese', default: false, localService: true, voiceURI: 'ja' }];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => voices, speak: () => {}, cancel: () => {}, addEventListener: () => {}, removeEventListener: () => {}, onvoiceschanged: null } });
+    (window as any).SpeechSynthesisUtterance = function (this: any, t: string) { this.text = t; };
+  });
+  await open(page);
+  await seed(page, [word('w1', 'みず', 'water', { n: 1 }), word('w2', '물', 'water', { lang: 'ko', n: 1 })]);
+  await page.goto('/#study/languages/ja/words');
+  await expect(page.getByTestId('words').getByRole('button', { name: /Listen/ })).toBeVisible();
+  await page.goto('/#study/languages/ko/words');
+  await expect(page.getByTestId('words').locator('b', { hasText: '물' })).toBeVisible();
+  await expect(page.getByTestId('words').getByRole('button', { name: /Listen/ })).toHaveCount(0);
+});
+
+test('languages: no sideways scroll, and the add windows have room, at phone, tablet and desktop width with very long words', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const long = 'あいうえおかきくけこさしすせそたちつてとなにぬねの'.repeat(3);
+  const longLatin = 'averyveryverylongunbrokenwordthatmustwrapsomewhere'.repeat(3);
+  await seed(page, [
+    word('w1', long, longLatin, { reading: longLatin, alt: long, example: `${long}\n${longLatin}`, example_meaning: longLatin, tags: [longLatin.slice(0, 40)], note: longLatin, n: 1 }),
+    { id: 'n1', type: 'langnote', data: { lang: 'ja', title: longLatin, rule: longLatin, examples: `${long}\n${longLatin}`, note: longLatin, n: 1 } }
+  ]);
+  for (const [w, h] of [[360, 780], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const hash of ['study/languages/ja', 'study/languages/ja/review', 'study/languages/ja/scripts', 'study/languages/ja/scripts/katakana', 'study/languages/ko/scripts', 'study/languages/ja/words', 'study/languages/ja/grammar']) {
+      await page.goto(`/#${hash}`);
+      await expect(page.getByRole('navigation', { name: 'Language' })).toBeVisible();
+      if (hash.endsWith('/review')) await page.getByRole('button', { name: 'Show the answer' }).click();
+      if (hash.endsWith('/words')) await page.getByRole('button', { name: /^Edit/ }).click();
+      if (hash.endsWith('/grammar')) { await page.getByRole('button', { name: /^Open/ }).click(); await page.getByRole('button', { name: 'Edit', exact: true }).click(); }
+      expect(await overflowX(page), `${hash} at ${w}px`).toBeLessThanOrEqual(0);
+    }
+    for (const hash of ['study/languages/ja/words/add', 'study/languages/ja/grammar/add']) {
+      await page.goto(`/#${hash}`);
+      const dlg = page.locator('dialog[open]');
+      await expect(dlg, `${hash} at ${w}px: the window opens`).toBeVisible();
+      await page.waitForTimeout(150);
+      const m = await dlg.evaluate((d) => {
+        const box = d.getBoundingClientRect();
+        const form = d.querySelector('form') as HTMLElement;
+        const title = d.querySelector('h2') as HTMLElement;
+        const close = d.querySelector('.dhead button') as HTMLElement;
+        const t = title.getBoundingClientRect();
+        const c = close.getBoundingClientRect();
+        return { pad: parseFloat(getComputedStyle(form).paddingLeft), titleInside: t.left >= box.left + 12 && t.top >= box.top + 8 && t.bottom <= box.bottom, sameRow: Math.abs((t.top + t.bottom) / 2 - (c.top + c.bottom) / 2) < 12, hbar: d.scrollWidth > d.clientWidth + 1 };
+      });
+      expect(m.pad, `${hash} at ${w}px: padding`).toBeGreaterThanOrEqual(12);
+      expect(m.titleInside, `${hash} at ${w}px: title inside`).toBe(true);
+      expect(m.sameRow, `${hash} at ${w}px: title and Close on one row`).toBe(true);
+      expect(m.hbar, `${hash} at ${w}px: sideways bar`).toBe(false);
+      await dlg.getByRole('button', { name: 'Add', exact: true }).scrollIntoViewIfNeeded();
+      await expect(dlg.getByRole('button', { name: 'Add', exact: true })).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(dlg).toHaveCount(0);
+      await expect(page).toHaveURL(/#study\/languages\/ja\/(words|grammar)$/);
+    }
+  }
+});
+
+test('languages: the Study has a Languages tab, and the commands open the last language', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study');
+  await page.getByRole('link', { name: 'Languages', exact: true }).click();
+  await expect(page).toHaveURL(/#study\/languages$/);
+  await expect(page.getByRole('link', { name: 'Languages', exact: true }).first()).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Korean', exact: true }).click();
+  await page.goto('/#today');
+  const res = await palette(page, 'Languages: add');
+  await res.getByRole('option', { name: 'Languages: add a word' }).click();
+  await expect(page).toHaveURL(/#study\/languages\/ko\/words\/add$/);
+  await expect(page.getByRole('dialog', { name: 'Add a word' }).getByLabel('Language')).toHaveValue('ko');
 });

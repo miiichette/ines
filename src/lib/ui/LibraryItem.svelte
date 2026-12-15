@@ -6,6 +6,7 @@
   } from '../core/library';
   import { safeUrl } from '../core/writing';
   import { CoverError, shrinkCover } from '../core/image';
+  import { LANG_NAME, guessLang } from '../core/lang';
   import LibraryCover from './LibraryCover.svelte';
 
   let { id, editing = false }: { id: string; editing?: boolean } = $props();
@@ -20,6 +21,8 @@
   const counts = $derived(!!unit || d.current != null || d.total != null || d.season != null);
   const allMedia = $derived.by(() => { app.tick; return app.store.list('media') as unknown as Rec[]; });
   const quotes = $derived.by(() => { app.tick; return (app.store.list('quote') as any[]).filter((q) => q.data.media === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); });
+  const words = $derived.by(() => { app.tick; return (app.store.list('word') as any[]).filter((w) => w.data.source === id).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); });
+  const wordLang = $derived(guessLang(kind, d.tags, app.langs.last));
   const lists = $derived.by(() => { app.tick; return (app.store.list('medialist') as any[]).sort((a, b) => (a.data.name.toLowerCase() < b.data.name.toLowerCase() ? -1 : 1)); });
   const links = $derived.by(() => { app.tick; return app.store.list('link') as any[]; });
   const onLists = $derived(new Set(listIdsOf(id, links)));
@@ -226,6 +229,15 @@
           </ul>
         </section>
       {/if}
+      {#if words.length}
+        <section class="card" aria-labelledby="v-wh">
+          <h2 id="v-wh">Words</h2>
+          <ul class="checks">
+            {#each words as w (w.id)}<li class="wd"><a href={`#study/languages/${w.data.lang}/words`}><span lang={w.data.lang}>{w.data.text}</span></a> <span class="muted small">{[w.data.reading, w.data.meaning].filter(Boolean).join(' · ')}</span></li>{/each}
+          </ul>
+        </section>
+      {/if}
+      <p class="wl"><a href={`#study/languages/${wordLang}/words/add/${id}`}>Save a {LANG_NAME[wordLang]} word from this</a></p>
       {#if memberLists.length}
         <section class="card" aria-labelledby="v-lh">
           <h2 id="v-lh">Collections</h2>
@@ -387,6 +399,9 @@
   .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
   .checks li { min-height: 44px; display: flex; align-items: center; }
   .checks label { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+  .checks li.wd { flex-wrap: wrap; gap: 0.1rem 0.6rem; overflow-wrap: anywhere; }
+  .wl { margin: 0.2rem 0; }
+  .wl a { display: inline-flex; align-items: center; min-height: 44px; }
   .checks input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
   form { display: grid; gap: 0.4rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }

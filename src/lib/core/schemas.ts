@@ -361,6 +361,54 @@ export const medialistSchema = z.object({ name: z.string().trim().min(1).max(120
 
 export const affirmationSchema = z.object({ text: z.string().trim().min(1).max(500) }).loose();
 
+// ---- Languages (Japanese and Korean) ----
+export const LANG_IDS = ['ja', 'ko'] as const;
+export const SCRIPT_IDS = ['hiragana', 'katakana', 'hangul'] as const;
+/** A word or phrase she is learning. `box` is where it sits in the review (null: not seen yet); `due` is the day it is ready again. */
+export const wordSchema = z
+  .object({
+    lang: z.enum(LANG_IDS),
+    text: z.string().trim().min(1).max(200),
+    reading: z.string().trim().max(200).optional(),
+    /** Another way to write it (for Japanese, the kanji). */
+    alt: z.string().trim().max(100).optional(),
+    meaning: z.string().trim().min(1).max(500),
+    example: z.string().max(500).optional(),
+    example_meaning: z.string().max(500).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(12).optional(),
+    /** A Library item the word came from (an anime, a book...). */
+    source: z.string().max(80).nullable().optional(),
+    note: z.string().max(2000).optional(),
+    /** Part of the starter set: it can be removed again while nothing has been reviewed. */
+    starter: z.boolean().optional(),
+    /** Order inside the starter set. */
+    n: z.number().int().min(0).max(100000).optional(),
+    box: z.number().int().min(0).max(5).nullable().optional(),
+    due: ISO_DATE.nullable().optional(),
+    last: ISO_DATE.nullable().optional(),
+    seen: z.number().int().min(0).max(1000000).optional(),
+    paused: z.boolean().optional()
+  })
+  .loose();
+/** A grammar pattern or a note about the language. */
+export const langnoteSchema = z
+  .object({
+    lang: z.enum(LANG_IDS),
+    title: z.string().trim().min(1).max(200),
+    rule: z.string().max(3000).optional(),
+    examples: z.string().max(4000).optional(),
+    note: z.string().max(4000).optional(),
+    starter: z.boolean().optional(),
+    n: z.number().int().min(0).max(100000).optional()
+  })
+  .loose();
+/** The characters she finds shaky in one script. One record for each script. */
+export const scriptprogSchema = z
+  .object({
+    script: z.enum(SCRIPT_IDS),
+    shaky: z.array(z.string().min(1).max(8)).max(600)
+  })
+  .loose();
 export const linkSchema = z.object({ from: z.string(), to: z.string(), rel: z.string().max(60) }).loose();
 export const prefSchema = z.object({ value: z.unknown() }).loose();
 
@@ -807,6 +855,9 @@ const registry: Record<string, z.ZodType> = {
   reading: readingSchema,
   dream: dreamSchema,
   chart: chartSchema,
+  word: wordSchema,
+  langnote: langnoteSchema,
+  scriptprog: scriptprogSchema,
   medialist: medialistSchema,
   link: linkSchema,
   pref: prefSchema
