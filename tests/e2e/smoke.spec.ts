@@ -6144,7 +6144,7 @@ test('stars: a chart is worked out in the browser and matches an independent cal
   await expect(row(page, 'Sun')).toContainText(/\b9\b/);
   await expect(page.getByRole('img', { name: /Chart wheel for Test chart/ })).toBeVisible();
   await expect(page.getByText('Mine', { exact: true })).toBeVisible();
-  await page.getByText(/^Aspects/).click();
+  await page.locator('summary', { hasText: /^Aspects/ }).click();
   await expect(page.getByRole('listitem').filter({ hasText: /conjunction|trine|square|sextile|opposition/ }).first()).toBeVisible();
   // the list page shows a short line for it
   await page.goto('/#stars/charts');
@@ -6891,5 +6891,95 @@ test('languages: the groups stay inside the screen at phone, tablet and desktop 
     expect(await overflowX(page), `words at ${w}px`).toBeLessThanOrEqual(0);
     await page.goto('/#study/languages/ja/grammar');
     expect(await overflowX(page), `grammar at ${w}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+// ---- reading a chart (0.15.0) ----
+
+test('stars: a chart explains itself — how to read it, the Sun, Moon and Rising in plain words, what every placement means, and the aspects', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'Test chart', born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522', mine: true });
+  await expect(page.getByText('Worked out for 15/06/1990 12:30 UTC (Europe/Paris, UTC+2).')).toBeVisible();
+  // how to read this: closed to start, short, and not a prediction
+  const how = page.locator('details', { hasText: 'How to read this' });
+  await expect(how).not.toHaveAttribute('open', '');
+  await how.getByText('How to read this').click();
+  await expect(how.getByText('the what')).toBeVisible();
+  await expect(how).toContainText('not predictions');
+  // start here: the same chart as the independent calculation above (Sun in Gemini, Moon in Pisces, Rising in Libra)
+  const start = page.getByRole('region', { name: 'Start here' });
+  await expect(start.getByText('Sun in Gemini')).toBeVisible();
+  await expect(start.getByText('Moon in Pisces')).toBeVisible();
+  await expect(start.getByText('Rising in Libra')).toBeVisible();
+  await expect(start).toContainText('Your core self shows up with curiosity and talk, quickly and changeably, in travel, beliefs and big questions.');
+  await expect(start).toContainText('Your feelings and need for comfort show up gently and dreamily, soaking up what is around, in daily routines and work habits.');
+  // what each placement means
+  const mean = page.locator('details', { hasText: 'What each placement means' });
+  await mean.getByText(/^What each placement means/).click();
+  await expect(mean.locator('li')).toHaveCount(12);
+  await expect(mean.getByText('Saturn in Capricorn, 4th house')).toBeVisible();
+  await expect(mean).toContainText('Saturn: structure, limits and responsibility.');
+  // aspects carry a sentence
+  await page.locator('summary', { hasText: /^Aspects/ }).click();
+  await expect(page.locator('.mline').first()).toBeVisible();
+  expect(await page.locator('.mline').count()).toBeGreaterThan(3);
+  // nothing about it is stored: only what she typed
+  const c = (await readBackup(page)).records.find((x) => x.type === 'chart')!;
+  expect(Object.keys(c.data).sort()).toEqual(['born', 'lat', 'lon', 'mine', 'name', 'person', 'place', 'time', 'tz']);
+});
+
+test('stars: "Copy a prompt for Claude" copies the placements and aspects, with no name, date, time or place', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'Secret Name', born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522', mine: true });
+  await page.getByRole('button', { name: 'Copy a prompt for Claude' }).click();
+  await expect(page.getByText('Prompt copied. It has no name and no birth details.')).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('- Sun: Gemini 24°09′, 9th house');
+  expect(text).toContain('- Moon: Pisces 15°38′, 6th house');
+  expect(text).toContain('- Saturn: Capricorn 24°02′ (moving backwards), 4th house');
+  expect(text).toContain('- Ascendant: Libra');
+  expect(text).toContain('Aspects (the closest first):');
+  expect(text).toContain('not as fact or prediction');
+  for (const secret of ['Secret Name', '1990', 'Paris', '48,8566', '2,3522', '14:30', '15/06']) expect(text.includes(secret), secret).toBe(false);
+});
+
+test('stars: with no birth time the lines say nothing about houses or a Rising sign, and the prompt says the time is unknown', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await morning(page);
+  await open(page);
+  await addChart(page, { name: 'No time', born: '1988-11-02', time: '', mine: false });
+  const start = page.getByRole('region', { name: 'Start here' });
+  await expect(start.getByText('Sun in Scorpio')).toBeVisible();
+  await expect(start.getByText(/^Rising in/)).toHaveCount(0);
+  await expect(start).not.toContainText(' house');
+  await page.locator('details', { hasText: 'What each placement means' }).getByText(/^What each placement means/).click();
+  await expect(page.locator('details', { hasText: 'What each placement means' })).not.toContainText(' house');
+  await page.getByRole('button', { name: 'Copy a prompt for Claude' }).click();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('The birth time is not known');
+  expect(text).toContain('Houses are not known.');
+  expect(text).not.toMatch(/\d(st|nd|rd|th) house/);
+});
+
+test('stars: the reading help stays inside the screen at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  const longLatin = 'averyveryverylongunbrokenwordthatmustwrapsomewhere'.repeat(2);
+  await addChart(page, { name: longLatin, born: '1990-06-15', time: '14:30', place: 'Paris', coords: '48,8566 ; 2,3522', mine: true });
+  await page.locator('details', { hasText: 'How to read this' }).getByText('How to read this').click();
+  await page.locator('details', { hasText: 'What each placement means' }).getByText(/^What each placement means/).click();
+  await page.locator('summary', { hasText: /^Aspects/ }).click();
+  const url = page.url();
+  for (const [w, h] of [[360, 780], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(url);
+    await expect(page.getByRole('region', { name: 'Start here' })).toBeVisible();
+    await page.locator('details', { hasText: 'How to read this' }).getByText('How to read this').click();
+    await page.locator('details', { hasText: 'What each placement means' }).getByText(/^What each placement means/).click();
+    await page.locator('summary', { hasText: /^Aspects/ }).click();
+    expect(await overflowX(page), `chart at ${w}px`).toBeLessThanOrEqual(0);
   }
 });

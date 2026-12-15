@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.15.0
+
+**Reading a birth chart.** The chart page now explains itself, for someone who has not learned to read one. No data changed and the database needed no change.
+
+- **How to read this.** A short guide at the top, closed to start: planets are the what, signs the how, houses the where, and aspects how two planets get along. It says to start with the Sun, the Moon and the Rising sign, and that the chart is a set of symbols for reflection, not predictions.
+- **Start here.** The Sun, the Moon and the Rising sign come first, each with its sign, its degree and a sentence. With no birth time there is no Rising sign, and it is left out.
+- **What each placement means.** A closed list with one sentence per placement, built from a short line for the planet, one for the sign and one for the house. For example: "Your feelings and need for comfort show up with curiosity and talk, quickly and changeably, in everyday life, learning and short trips." Without houses, the house part is left out.
+- **Aspects.** Each aspect gets a line under it, for example "these two get along easily".
+- **Copy a prompt for Claude.** One button builds a prompt with the placements, the houses and the aspects and asks for a gentle beginner reading. It holds no name, date, time or place, but nothing is sent anywhere by Inès: you paste it yourself.
+- **The words are mine.** The planet, sign and house lines are traditional keywords that I wrote as one reasonable, widely shared set. Astrologers differ on some of them, and nobody has checked them. They can't be edited yet.
+- **Not built:** your own notes under each placement, editing the meaning words, and readings of the aspects between two charts.
+
 ## 0.14.1
 
 **Words and grammar rules in groups.** With 500 words and 50 rules in each language, one long list was too much. Both pages now show a list of topics that you open one at a time.

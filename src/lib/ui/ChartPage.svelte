@@ -4,6 +4,8 @@
   import { dateFr } from '../core/library';
   import { BODIES, SIGNS, SIGN_GLYPH, aspectsBetween, buildChart, chartInput, degText, glyphOf, hasGlyph, lonFrom, offsetText, orbText, possessive, signOf, type ChartFields } from '../core/stars';
   import type { ChartResult } from '../core/sky';
+  import { BODY_ABOUT, aspectLine, bigThree, chartPrompt, ordinal, placementLine } from '../core/astrology';
+  import { copyText } from './clipboard';
   import { createSaver } from './saver';
   import { loadSky } from './skyLoader';
   import ChartFields_ from './ChartFields.svelte';
@@ -43,6 +45,12 @@
     return aspectsBetween(mineP, planets.map((p) => ({ body: p.body, lon: p.lon })));
   });
   const BETWEEN_MAX = 30;
+  const big = $derived(ok ? bigThree(ok.points) : []);
+  async function copyPrompt() {
+    if (!ok) return;
+    const done = await copyText(chartPrompt(ok.points, ok.aspects, ok.timeKnown, ok.hasAngles));
+    app.toast(done ? 'Prompt copied. It has no name and no birth details.' : 'Could not copy. Select the text and press Ctrl or Cmd + C.');
+  }
 
   // ---- saving ----
   let err = $state<string | null>(null);
@@ -136,7 +144,29 @@
       {#if ok.twice}<p class="note" role="status">That clock time happened twice that night. The first one was used.</p>{/if}
       {#if ok.timeKnown && !ok.hasAngles}<p class="note" role="status">Add the birthplace’s latitude and longitude for the Ascendant and the houses.</p>{/if}
 
+      <details class="card fold">
+        <summary>How to read this</summary>
+        <ul class="how">
+          <li><b>Planets</b> are the <i>what</i>: parts of you, such as your feelings (the Moon) or your drive (Mars).</li>
+          <li><b>Signs</b> are the <i>how</i>: the style a planet shows up in.</li>
+          <li><b>Houses</b> are the <i>where</i>: the part of life it plays out in. They need a birth time and place.</li>
+          <li><b>Aspects</b> are how two planets get along: a conjunction blends them, a sextile supports, a square pulls against, a trine eases, an opposition balances.</li>
+          <li>Start with the <b>Sun</b>, the <b>Moon</b> and the <b>Rising</b> sign. R means a planet seems to move backwards, traditionally read as turned inward. These are symbols for reflection, not predictions.</li>
+        </ul>
+      </details>
+
       <ChartWheel points={ok.points.map((p) => ({ body: p.body, lon: p.lon }))} asc={ok.asc} aspects={ok.aspects} label={wheelLabel} />
+
+      {#if big.length}
+        <section class="card" aria-labelledby="cp-big">
+          <h2 id="cp-big">Start here</h2>
+          <ul class="big">
+            {#each big as b (b.body)}
+              <li><span class="bhead"><span class="g" aria-hidden="true">{glyphOf(b.body)}</span> <b>{b.label} in {b.sign}</b> <span class="muted nw">{b.deg}</span></span><span>{b.text}</span></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
 
       <section class="card tbl" aria-labelledby="cp-pl">
         <h2 id="cp-pl">Placements</h2>
@@ -157,16 +187,32 @@
         {#if ok.points.some((p) => p.retro)}<p class="muted small">R: moving backwards. Houses count whole signs from the Ascendant’s sign.</p>{:else if ok.hasAngles}<p class="muted small">Houses count whole signs from the Ascendant’s sign.</p>{/if}
       </section>
 
+      <details class="card fold">
+        <summary>What each placement means <span class="muted">({ok.points.length})</span></summary>
+        <ul class="mean">
+          {#each ok.points as p (p.body)}
+            {@const t = degText(p.lon)}
+            <li>
+              <b><span class="g" aria-hidden="true">{glyphOf(p.body)}</span> {p.body} in {SIGNS[t.sign]}{p.house ? `, ${ordinal(p.house)} house` : ''}</b>
+              {#if BODY_ABOUT[p.body]}<span class="muted small">{p.body}: {BODY_ABOUT[p.body]}.</span>{/if}
+              <span>{placementLine(p.body, p.lon, p.house)}</span>
+            </li>
+          {/each}
+        </ul>
+      </details>
+
       {#if ok.aspects.length}
         <details class="card fold">
           <summary>Aspects <span class="muted">({ok.aspects.length})</span></summary>
           <ul class="alist">
             {#each ok.aspects as a (a.a + a.b)}
-              <li><span class="g" aria-hidden="true">{glyphOf(a.a)}</span> {a.a} <b>{a.name.toLowerCase()}</b> <span class="g" aria-hidden="true">{glyphOf(a.b)}</span> {a.b} <span class="muted nw">{orbText(a.orb)}</span></li>
+              <li><span class="g" aria-hidden="true">{glyphOf(a.a)}</span> {a.a} <b>{a.name.toLowerCase()}</b> <span class="g" aria-hidden="true">{glyphOf(a.b)}</span> {a.b} <span class="muted nw">{orbText(a.orb)}</span>{#if aspectLine(a.a, a.b, a.id)}<span class="mline muted small">{aspectLine(a.a, a.b, a.id)}</span>{/if}</li>
             {/each}
           </ul>
         </details>
       {/if}
+
+      <div class="cprompt"><button class="btn" type="button" onclick={copyPrompt}>Copy a prompt for Claude</button></div>
 
       {#if between.length}
         <details class="card fold">
@@ -259,6 +305,12 @@
   .fold[open] summary::before { content: '▾'; }
   .alist { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
   .alist li { overflow-wrap: anywhere; }
+  .mline { display: block; margin-top: 0.1rem; }
+  .how, .big, .mean { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+  .big li, .mean li { overflow-wrap: anywhere; display: grid; gap: 0.15rem; min-width: 0; }
+  .how li { overflow-wrap: anywhere; min-width: 0; line-height: 1.5; }
+  .bhead { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: baseline; }
+  .cprompt { margin-top: 1rem; max-width: 52rem; }
   .mlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
   .mlist li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; }
   .nm { font-weight: 600; overflow-wrap: anywhere; }
