@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { LANGS, LANG_NAME, findWord, type Lang, type WordRow } from '../core/lang';
   import { parseTags } from '../core/stars';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
 
   let { open, lang, source = '' }: { open: boolean; lang: Lang; source?: string } = $props();
   const back = $derived(`study/languages/${lang}/words`);
@@ -27,7 +27,7 @@
       const m = source ? app.store.get(source) : null;
       from = m && !m.deleted_at ? String(m.data.title) : '';
       dlg.showModal();
-      setTimeout(() => document.getElementById('lw-t')?.focus(), 40);
+      focusSoon('lw-t');
     } else if (!open && dlg.open) dlg.close();
   });
   function onclosed() {

@@ -1,14 +1,15 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { LANG_NAME, type Lang } from '../core/lang';
-  import { addStarterNotes } from './langActions';
-  import { backdropClose } from './dialog';
+  import { addStarterNotes, newNotesFor } from './langActions';
+  import { backdropClose, focusSoon } from './dialog';
 
   let { lang, adding = false }: { lang: Lang; adding?: boolean } = $props();
   type Row = { id: string; created_at: string; data: { lang: Lang; title: string; rule?: string; examples?: string; note?: string; starter?: boolean; n?: number } };
   const all = $derived.by(() => { app.tick; return (app.store.list('langnote') as unknown as Row[]).filter((n) => n.data.lang === lang); });
   const list = $derived(all.slice().sort((a, b) => (a.data.starter ? 1 : 0) - (b.data.starter ? 1 : 0) || (a.data.starter ? (a.data.n ?? 0) - (b.data.n ?? 0) : a.created_at < b.created_at ? 1 : -1)));
   const back = $derived(`study/languages/${lang}/grammar`);
+  const fresh = $derived.by(() => { app.tick; return newNotesFor(lang).length; });
 
   let err = $state<string | null>(null);
   let openId = $state<string | null>(null);
@@ -39,7 +40,7 @@
   let addErr = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (adding && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('lg-t')?.focus(), 40); }
+    if (adding && !dlg.open) { dlg.showModal(); focusSoon('lg-t'); }
     else if (!adding && dlg.open) dlg.close();
   });
   function onclosed() { addErr = null; title = ''; rule = ''; examples = ''; if (adding) location.hash = back; }
@@ -101,6 +102,10 @@
   </ul>
 {/if}
 
+{#if fresh > 0}
+  <div class="row foot"><button class="linkbtn" onclick={() => addStarterNotes(lang, true)}>Add the {fresh} new starter {fresh === 1 ? 'pattern' : 'patterns'}</button></div>
+{/if}
+
 <dialog bind:this={dlg} aria-labelledby="lg-h" use:backdropClose onclose={onclosed}>
   <form class="dlg" onsubmit={add}>
     <div class="dhead sticky-head"><h2 id="lg-h">Add a pattern</h2><button type="button" class="btn" onclick={() => dlg?.close()}>Close</button></div>
@@ -114,6 +119,7 @@
 
 <style>
   .top { margin-bottom: 1rem; }
+  .foot { margin-top: 1.4rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.6rem; }
   .row :global(.linkbtn) { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .err { margin: 0 0 0.6rem; font-weight: 600; color: var(--link); overflow-wrap: anywhere; }

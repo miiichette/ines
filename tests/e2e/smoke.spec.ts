@@ -6681,3 +6681,109 @@ test('languages: the Study has a Languages tab, and the commands open the last l
   await expect(page).toHaveURL(/#study\/languages\/ko\/words\/add$/);
   await expect(page.getByRole('dialog', { name: 'Add a word' }).getByLabel('Language')).toHaveValue('ko');
 });
+
+// ---- the bigger starter course (0.14.0) ----
+
+test('languages: someone who took the first starter set sees a link to the new words and patterns, gets only the missing ones, and it does not come back', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  // the first release's set, with one word she left out on purpose (おはよう) and one pattern she has
+  await seed(page, [
+    word('w1', 'こんにちは', 'hello', { reading: 'konnichiwa', starter: true, n: 0 }),
+    { id: 'n1', type: 'langnote', data: { lang: 'ja', title: 'X は Y です: X is Y', rule: 'The simplest sentence.', examples: 'わたしは がくせいです。', starter: true, n: 0 } }
+  ]);
+  await page.goto('/#study/languages/ja/words');
+  const link = page.getByRole('button', { name: /^Add the \d+ new starter words$/ });
+  await expect(link).toBeVisible();
+  const n = Number(/\d+/.exec(await link.innerText())![0]);
+  expect(n).toBeGreaterThan(250);
+  await link.click();
+  await expect(page.getByText(`${n} starter words added`)).toBeVisible();
+  await expect(link).toHaveCount(0);
+  // Undo takes all of them back in one step, and the link does not nag again
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('words').getByRole('listitem')).toHaveCount(1);
+  await expect(link).toHaveCount(0);
+  await page.goto('/#study/languages/ja/words');
+  await expect(page.getByTestId('words').getByRole('listitem')).toHaveCount(1);
+  await expect(link).toHaveCount(0);
+  // Korean was never taken: no link there
+  await page.goto('/#study/languages/ko/words');
+  await expect(page.getByText('No Korean words yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /new starter/ })).toHaveCount(0);
+  // the patterns work the same way (and the words are added once more, to look at exactly what arrives)
+  await page.goto('/#study/languages/ja/grammar');
+  const glink = page.getByRole('button', { name: /^Add the \d+ new starter patterns$/ });
+  await expect(glink).toBeVisible();
+  const m = Number(/\d+/.exec(await glink.innerText())![0]);
+  expect(m).toBeGreaterThan(30);
+  await glink.click();
+  await expect(page.getByTestId('patterns').getByRole('listitem')).toHaveCount(1 + m);
+  await expect(glink).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /new starter/ })).toHaveCount(0);
+  const notes = (await readBackup(page)).records.filter((r) => r.type === 'langnote' && r.data.lang === 'ja');
+  expect(notes).toHaveLength(1 + m);
+  expect(notes.filter((r) => r.data.title === 'X は Y です: X is Y')).toHaveLength(1);
+});
+
+test('languages: "Add the new starter words" brings only the new ones, and not a word of the first set that she left out', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await seed(page, [word('w1', 'こんにちは', 'hello', { reading: 'konnichiwa', starter: true, n: 0 })]);
+  await page.goto('/#study/languages/ja/words');
+  await page.getByRole('button', { name: /^Add the \d+ new starter words$/ }).click();
+  await expect(page.getByRole('button', { name: /new starter/ })).toHaveCount(0);
+  const ja = (await wordsOf(page)).filter((w) => w.data.lang === 'ja');
+  expect(ja.some((w) => w.data.text === 'おはよう')).toBe(false);
+  expect(ja.some((w) => w.data.text === 'いただきます')).toBe(true);
+  expect(new Set(ja.map((w) => w.data.text)).size).toBe(ja.length);
+  expect(ja.every((w) => w.data.starter === true)).toBe(true);
+});
+
+test('languages: the full starter course adds in one tap, and the long lists stay inside the screen at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  for (const l of ['ja', 'ko']) {
+    await page.goto(`/#study/languages/${l}/words`);
+    await page.getByRole('button', { name: 'Add the starter words' }).click();
+    await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+    await page.goto(`/#study/languages/${l}/grammar`);
+    await page.getByRole('button', { name: 'Add the starter patterns' }).click();
+    await expect(page.getByTestId('patterns').getByRole('listitem').first()).toBeVisible();
+  }
+  const all = await wordsOf(page);
+  expect(all.filter((w) => w.data.lang === 'ja').length).toBeGreaterThan(400);
+  expect(all.filter((w) => w.data.lang === 'ko').length).toBeGreaterThan(400);
+  for (const [w, h] of [[360, 780], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const l of ['ja', 'ko']) {
+      await page.goto(`/#study/languages/${l}/words`);
+      await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+      await page.getByRole('button', { name: 'Show more' }).click();
+      await page.getByRole('button', { name: 'Show more' }).click();
+      expect(await overflowX(page), `${l} words at ${w}px`).toBeLessThanOrEqual(0);
+      await page.goto(`/#study/languages/${l}/grammar`);
+      const items = page.getByTestId('patterns').getByRole('listitem');
+      await expect(items.first()).toBeVisible();
+      const count = await items.count();
+      for (const i of [0, Math.floor(count / 2), count - 1]) {
+        await items.nth(i).getByRole('button', { name: /^Open/ }).click();
+        expect(await overflowX(page), `${l} pattern ${i} at ${w}px`).toBeLessThanOrEqual(0);
+        await items.nth(i).getByRole('button', { name: /^Close/ }).click();
+      }
+    }
+  }
+});
+
+test('languages: a review session of the course shows a new word with its reading and keeps the first words first', async ({ page }) => {
+  await morning(page);
+  await open(page);
+  await page.goto('/#study/languages/ko/words');
+  await page.getByRole('button', { name: 'Add the starter words' }).click();
+  await expect(page.getByTestId('words').getByRole('listitem').first()).toBeVisible();
+  await page.goto('/#study/languages/ko');
+  await page.getByRole('link', { name: /^Review \d+ words?$/ }).click();
+  await expect(page.getByLabel('Card').getByText('안녕하세요')).toBeVisible();
+});

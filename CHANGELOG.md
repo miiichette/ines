@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0
+
+**A much bigger starter course for Japanese and Korean.** The starter set from 0.13.0 was a taste. This is meant to cover the basics well enough to learn from, with nothing else.
+
+- **Words and phrases.** 520 Japanese and 487 Korean (before: 47 and 46). They cover greetings and everyday phrases (including the ones you say before and after eating, and to be polite), who, what and where, numbers and counters, time (days, months, seasons), family, verbs, adjectives, food, places, transport, things, the body, nature, colours, directions, and the small words that join a sentence. Verbs say what kind they are, and the tricky ones carry a note (Japanese: かえる and はいる are う-verbs; Korean: the ㅂ, ㄷ, 르, ㅡ and ㄹ verbs).
+- **Grammar rules.** 49 Japanese and 55 Korean (before: 5 and 7), each with examples. Japanese covers the particles one by one, the three kinds of verb, the ます, て, ない and た forms, plain speech, たい, adjectives, あります and います, telling the time and dates, counters, comparing, can, may and must not, giving and receiving, さん and お, and the sounds that change a word. Korean covers the particles, the 요 present and past, 안 and 못, will and want, requests and honorifics, 에서 and 에게, from and until, can, may, must and if, joining sentences with 고, 서 and 니까, describing a noun, the two sets of numbers and counters, the irregular verbs, casual speech, and why 합니다 is read "hamnida".
+- **For someone who already has the first set.** The Words and Grammar pages show a small link, "Add the N new starter words" or "Add the N new starter patterns". It adds only what came after, and only what you don't have. A word of the first set that you deleted on purpose is never offered again. One Undo takes them all back, and the link does not come back after that. Someone who never took the starter set sees no link.
+- **Order.** Your first words keep their places, and the new ones come after them, so a review teaches the first ones first.
+- **Readings.** Japanese readings are made from the kana by the same code that checks them (with は, へ and を read wa, e and o where they are particles). Korean readings follow the Revised Romanization as the word is pronounced (합니다 is "hamnida").
+- **No data change.** Nothing in the database changed.
+- **Also fixed.** In the add windows (reading, dream, chart, word, pattern, recipe, product, look, routine, appointment, person, a memory on a person’s page, a meal in the week, library item, home thing), the cursor was moved to the first field 40 milliseconds after the window opened, even if you had already moved to a later field. On a fast tap-and-type, the first letters could land in the wrong field. It now moves only if you have not moved on. It showed up as a Celestial test that failed about once in ten runs; it passed 25 times out of 25 afterwards.
+- **Not checked by a teacher.** I wrote all of it. The tests prove that it is consistent (every reading matches its kana, every field fits, no word is repeated), and I cross-checked the Korean readings and the Japanese kanji with two helper tools, which disagree with the official spelling in a known set of cases, so I reviewed every difference by hand. They cannot tell me that a sentence sounds natural.
+
 ## 0.13.0
 
 **Languages: Japanese and Korean in the Study.** A third tab beside Cases and Money. The two languages are kept completely apart: a switch at the top, and each has its own scripts, words and grammar.

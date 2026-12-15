@@ -3,7 +3,7 @@
   import { LANG_NAME, findWord, isNew, isReady, wordMatches, type Lang, type WordRow } from '../core/lang';
   import { dateFr } from '../core/library';
   import { parseTags } from '../core/stars';
-  import { addStarterWords, removableStarter, removeStarterWords } from './langActions';
+  import { addStarterWords, newWordsFor, removableStarter, removeStarterWords } from './langActions';
   import Listen from './Listen.svelte';
   import LangWordAdd from './LangWordAdd.svelte';
 
@@ -21,6 +21,7 @@
   const list = $derived(sorted.filter((w) => wordMatches(w.data, q) && (show === 'all' || (show === 'ready' ? isReady(w.data, app.todayIso) : w.data.paused === true))));
   const shown = $derived(list.slice(0, limit));
   const starterLeft = $derived.by(() => { app.tick; return removableStarter(lang).length; });
+  const fresh = $derived.by(() => { app.tick; return newWordsFor(lang).length; });
 
   let err = $state<string | null>(null);
   let openId = $state<string | null>(null);
@@ -127,6 +128,10 @@
     <p class="muted small">Showing {shown.length} of {list.length}</p>
     <button class="btn" onclick={() => (limit += 100)}>Show more</button>
   {/if}
+{/if}
+
+{#if fresh > 0}
+  <div class="row foot"><button class="linkbtn" onclick={() => addStarterWords(lang, true)}>Add the {fresh} new starter {fresh === 1 ? 'word' : 'words'}</button></div>
 {/if}
 
 {#if starterLeft > 0}

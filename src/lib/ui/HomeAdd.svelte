@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { CHORE_UNITS, INSPO_KINDS, INSPO_LABEL, ITEM_STATUS, ITEM_STATUS_LABEL, type ChoreUnit, type InspoKind, type ItemStatus } from '../core/home';
   import { CoverError, PICTURE_OPTIONS, shrinkCover } from '../core/image';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
 
   type Kind = 'space' | 'project' | 'item' | 'chore' | 'image';
   let { kind, open, preset = null }: { kind: Kind; open: boolean; preset?: string | null } = $props();
@@ -34,7 +34,7 @@
     if (open && !dlg.open) {
       space = preset && spaces.some((s) => s.id === preset) ? preset : '';
       dlg.showModal();
-      setTimeout(() => document.getElementById(kind === 'image' ? fid('photo') : fid('name'))?.focus(), 40);
+      focusSoon(kind === 'image' ? fid('photo') : fid('name'));
     } else if (!open && dlg.open) dlg.close();
   });
   function onclosed() { err = null; name = ''; photo = null; every = '1'; unit = 'weeks'; ikind = 'other'; status = 'have'; if (open) location.hash = back; }

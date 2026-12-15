@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { focusSoon } from './dialog';
   import { app } from '../app.svelte';
   import { dateFr } from '../core/library';
   import { KIND_LABEL, ageOn, birthdayText, countsFor, dayName, dayText, kindOfMoment, nextOccurrence, parseDay, timeline, upcomingDates, type GiftLike, type MomentKind, type MomentLike, type PersonLike } from '../core/people';
@@ -97,7 +98,7 @@
   let mPhoto = $state<string | null>(null);
   let mErr = $state<string | null>(null);
   let mBusy = $state(false);
-  function openAdding() { adding = true; mKind = 'update'; mDate = app.todayIso; mText = ''; mFollow = ''; mPhoto = null; mErr = null; setTimeout(() => document.getElementById('mo-text')?.focus(), 40); }
+  function openAdding() { adding = true; mKind = 'update'; mDate = app.todayIso; mText = ''; mFollow = ''; mPhoto = null; mErr = null; focusSoon('mo-text'); }
   async function pickMomentPhoto(e: Event) {
     const el = e.currentTarget as HTMLInputElement;
     const f = el.files?.[0];

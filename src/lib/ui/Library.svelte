@@ -5,7 +5,7 @@
     kindLabel, kindOf, kindPlural, kindsInUse, memberIds, normKind, parseCount, progressFraction, progressText, setProgress, statusLabel, statusPatch,
     unitOf, unitSingular, type FilterKey, type MediaRec, type SortKey, type Status, type View
   } from '../core/library';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import LibraryShelf from './LibraryShelf.svelte';
   import LibraryCover from './LibraryCover.svelte';
   import LibraryItem from './LibraryItem.svelte';
@@ -69,7 +69,7 @@
   // "#library/add" is the window being open, so a link, the search palette and the Add button all lead to the same place
   $effect(() => {
     if (!dlg) return;
-    if (where === 'add' && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('lib-title')?.focus(), 40); }
+    if (where === 'add' && !dlg.open) { dlg.showModal(); focusSoon('lib-title'); }
     else if (where !== 'add' && dlg.open) dlg.close();
   });
   function openAdd() { err = null; location.hash = 'library/add'; }

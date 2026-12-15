@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { CATEGORIES, EFFORT_LABEL, agoText, effortOf, lastPlanned, minutesText, pantryMatch, pantrySet, totalMinutes, type MealLike, type RecipeLike } from '../core/kitchen';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import KitchenTabs from './KitchenTabs.svelte';
   import KitchenWeek from './KitchenWeek.svelte';
   import KitchenGroceries from './KitchenGroceries.svelte';
@@ -51,7 +51,7 @@
   let err = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (where === 'add' && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('rc-title')?.focus(), 40); }
+    if (where === 'add' && !dlg.open) { dlg.showModal(); focusSoon('rc-title'); }
     else if (where !== 'add' && dlg.open) dlg.close();
   });
   function onAddClosed() { err = null; title = ''; if (where === 'add') location.hash = 'kitchen'; }

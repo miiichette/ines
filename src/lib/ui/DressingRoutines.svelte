@@ -3,7 +3,7 @@
   import { AREA_LABEL, ENERGY_LABEL, WHEN_LABEL, areaOf, energyOf, nextDone, routineDays, routinesFor, stepsDone, todayWeekday, whenOf, type ProductLike, type RoutineLike } from '../core/beauty';
   import { dateFr } from '../core/library';
   import { clock, fromMin, toMin } from '../core/planner';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import DressingTabs from './DressingTabs.svelte';
 
   let { adding = false }: { adding?: boolean } = $props();
@@ -31,7 +31,7 @@
   let err = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (adding && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('rt-name')?.focus(), 40); }
+    if (adding && !dlg.open) { dlg.showModal(); focusSoon('rt-name'); }
     else if (!adding && dlg.open) dlg.close();
   });
   function onAddClosed() { err = null; name = ''; if (adding) location.hash = 'dressing'; }
@@ -53,7 +53,7 @@
   });
   let adlg = $state<HTMLDialogElement | null>(null);
   let aTitle = $state(''); let aDay = $state(''); let aFrom = $state(''); let aErr = $state<string | null>(null);
-  function openAppt() { aTitle = ''; aDay = app.todayIso; aFrom = ''; aErr = null; adlg?.showModal(); setTimeout(() => document.getElementById('ap-title')?.focus(), 40); }
+  function openAppt() { aTitle = ''; aDay = app.todayIso; aFrom = ''; aErr = null; adlg?.showModal(); focusSoon('ap-title'); }
   function addAppt(e: SubmitEvent) {
     e.preventDefault();
     const t = aTitle.trim();

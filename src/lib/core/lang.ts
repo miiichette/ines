@@ -4,6 +4,8 @@
 // The scripts are written as plain facts. Katakana is derived from hiragana by code point, and Hangul
 // syllables are composed from their letters, so there is no long table typed by hand to get wrong.
 import { addDaysIso } from './planner';
+import { buildJa } from './starter_ja';
+import { buildKo } from './starter_ko';
 
 export type Lang = 'ja' | 'ko';
 export type ScriptId = 'hiragana' | 'katakana' | 'hangul';
@@ -16,7 +18,9 @@ export const SCRIPT_NAME: Record<ScriptId, string> = { hiragana: 'Hiragana', kat
 export const isLang = (s: unknown): s is Lang => s === 'ja' || s === 'ko';
 export const isScript = (s: unknown): s is ScriptId => s === 'hiragana' || s === 'katakana' || s === 'hangul';
 
-export interface LangPrefs { last: Lang; size: number; newMax: number }
+/** How many starter words and patterns she has been offered per language, so only later additions show as new. */
+export type Offered = Partial<Record<Lang, number>>;
+export interface LangPrefs { last: Lang; size: number; newMax: number; offered?: Offered; offeredNotes?: Offered }
 export const DEFAULT_LANG_PREFS: LangPrefs = { last: 'ja', size: 10, newMax: 5 };
 export const SIZE_CHOICES = [5, 10, 20] as const;
 export const NEW_CHOICES = [0, 3, 5, 10] as const;
@@ -398,12 +402,51 @@ const KO_NOTES: StarterNote[] = [
   { title: '이 / 가: the subject', rule: '가 follows a word that ends in a vowel, and 이 follows one that ends in a consonant. With 좋아요 it says what you like.', examples: '고양이가 좋아요.\nGoyangiga joayo. I like cats.' }
 ];
 
-export function starterWords(lang: Lang): (WordData & { starter: true; n: number })[] {
-  return (lang === 'ja' ? JA_WORDS : KO_WORDS).map((w, n) => ({
-    lang, text: w.text, reading: w.reading, meaning: w.meaning, tags: w.tags, starter: true as const, n,
-    ...(w.alt ? { alt: w.alt } : {}), ...(w.example ? { example: w.example } : {}), ...(w.example_meaning ? { example_meaning: w.example_meaning } : {}), ...(w.note ? { note: w.note } : {})
-  }));
+const starterCache = new Map<Lang, { words: (WordData & { starter: true; n: number })[]; notes: { lang: Lang; title: string; rule: string; examples: string; starter: true; n: number }[] }>();
+function starter(lang: Lang) {
+  let s = starterCache.get(lang);
+  if (!s) {
+    const more = lang === 'ja' ? buildJa(kanaRomaji) : buildKo();
+    const words = [...(lang === 'ja' ? JA_WORDS : KO_WORDS), ...more.words].map((w, n) => ({
+      lang, text: w.text, reading: w.reading, meaning: w.meaning, tags: w.tags, starter: true as const, n,
+      ...(w.alt ? { alt: w.alt } : {}), ...(w.example ? { example: w.example } : {}), ...(w.example_meaning ? { example_meaning: w.example_meaning } : {}), ...(w.note ? { note: w.note } : {})
+    }));
+    const notes = [...(lang === 'ja' ? JA_NOTES : KO_NOTES), ...more.notes].map((x, n) => ({ lang, ...x, starter: true as const, n }));
+    s = { words, notes };
+    starterCache.set(lang, s);
+  }
+  return s;
 }
-export function starterNotes(lang: Lang): { lang: Lang; title: string; rule: string; examples: string; starter: true; n: number }[] {
-  return (lang === 'ja' ? JA_NOTES : KO_NOTES).map((x, n) => ({ lang, ...x, starter: true as const, n }));
+export const starterWords = (lang: Lang) => starter(lang).words;
+export const starterNotes = (lang: Lang) => starter(lang).notes;
+
+/** What the first release held. Those may have been left out on purpose, so they are never offered again as new. */
+export const BASE_COUNTS: Record<Lang, { words: number; notes: number }> = {
+  ja: { words: JA_WORDS.length, notes: JA_NOTES.length },
+  ko: { words: KO_WORDS.length, notes: KO_NOTES.length }
+};
+const lc = (s: string) => s.trim().toLowerCase();
+
+/** Starter words added after she last took the starter set, and that she does not have yet.
+ *  `offered` is how many she was offered; unknown means the first release, if she has any of its words. */
+export function newStarterWords(lang: Lang, haveTexts: string[], offered: number | undefined) {
+  const have = new Set(haveTexts.map(lc));
+  const all = starterWords(lang);
+  let from = offered;
+  if (from === undefined) {
+    if (!all.slice(0, BASE_COUNTS[lang].words).some((w) => have.has(lc(w.text)))) return [];
+    from = BASE_COUNTS[lang].words;
+  }
+  return all.filter((w) => w.n >= from && !have.has(lc(w.text)));
+}
+
+export function newStarterNotes(lang: Lang, haveTitles: string[], offered: number | undefined) {
+  const have = new Set(haveTitles.map(lc));
+  const all = starterNotes(lang);
+  let from = offered;
+  if (from === undefined) {
+    if (!all.slice(0, BASE_COUNTS[lang].notes).some((n) => have.has(lc(n.title)))) return [];
+    from = BASE_COUNTS[lang].notes;
+  }
+  return all.filter((n) => n.n >= from && !have.has(lc(n.title)));
 }

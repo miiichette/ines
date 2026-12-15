@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   INTERVALS, allGlyphs, answerPatch, buildSession, composeSyllable, drawQueue, findWord, glyphsOf, guessLang, isReady, kanaRomaji, nextState,
-  pickVoice, readyCounts, scriptInfo, starterNotes, starterWords, syllableRomaji, toKatakana, wordMatches, type WordRow
+  BASE_COUNTS, newStarterNotes, newStarterWords, pickVoice, readyCounts, scriptInfo, starterNotes, starterWords, syllableRomaji, toKatakana, wordMatches, type WordRow
 } from '../src/lib/core/lang';
 import { validate } from '../src/lib/core/schemas';
 
@@ -107,14 +107,57 @@ describe('the starter set', () => {
     for (const l of ['ja', 'ko'] as const) for (const n of starterNotes(l)) expect(() => validate('langnote', n), n.title).not.toThrow();
   });
   it('gives every Japanese reading as the romaji of its own kana', () => {
-    // は is read "wa" when it is a particle, so those two greetings are the only exceptions
-    const exceptions = new Set(['こんにちは', 'こんばんは']);
+    // は, へ and を are read wa, e and o when they are particles; a long vowel can also be two words (いちど おねがい)
+    const fold = (s: string) => s.replace(/[\s']/g, '').replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu').replace(/ē/g, 'ee').replace(/ō/g, 'oo');
+    const particles = (s: string) => s.replace(/は/g, 'わ').replace(/へ/g, 'え').replace(/を/g, 'お');
+    const bad: string[] = [];
     for (const w of ja) {
-      if (exceptions.has(w.text)) continue;
-      expect(w.reading!.replace(/\s/g, ''), w.text).toBe(kanaRomaji(w.text));
+      const got = fold(w.reading!);
+      if (got !== fold(kanaRomaji(w.text)) && got !== fold(kanaRomaji(particles(w.text)))) bad.push(`${w.text}: ${w.reading}`);
     }
+    expect(bad).toEqual([]);
     expect(ja.find((w) => w.text === 'こんにちは')!.reading).toBe('konnichiwa');
     expect(ja.find((w) => w.text === 'こんばんは')!.reading).toBe('konbanwa');
+  });
+  it('keeps the first words in their old places and adds the new ones after them', () => {
+    expect(ja.slice(0, 2).map((w) => w.text)).toEqual(['こんにちは', 'おはよう']);
+    expect(ko[0].text).toBe('안녕하세요');
+    expect(ja.map((w) => w.n)).toEqual(ja.map((_, i) => i));
+    expect(ko.map((w) => w.n)).toEqual(ko.map((_, i) => i));
+    expect(ja.length).toBeGreaterThan(300);
+    expect(ko.length).toBeGreaterThan(300);
+  });
+  it('is a real beginner course: more than 40 rules in each language, with sentences to read', () => {
+    for (const l of ['ja', 'ko'] as const) {
+      const notes = starterNotes(l);
+      expect(notes.length, l).toBeGreaterThanOrEqual(40);
+      expect(new Set(notes.map((n) => n.title)).size, l).toBe(notes.length);
+      expect(notes.map((n) => n.n)).toEqual(notes.map((_, i) => i));
+    }
+  });
+  it('keeps every field inside what the app accepts', () => {
+    for (const w of [...ja, ...ko]) {
+      expect(w.text.length, w.text).toBeLessThanOrEqual(200);
+      expect(w.meaning.length, w.text).toBeLessThanOrEqual(500);
+      expect((w.example ?? '').length, w.text).toBeLessThanOrEqual(500);
+      expect((w.note ?? '').length, w.text).toBeLessThanOrEqual(2000);
+      expect((w.tags ?? []).length, w.text).toBeLessThanOrEqual(12);
+      for (const t of w.tags ?? []) expect(t.length, w.text).toBeLessThanOrEqual(40);
+      expect(w.text.trim(), w.text).toBe(w.text);
+      expect(w.meaning.trim().length, w.text).toBeGreaterThan(0);
+    }
+    for (const l of ['ja', 'ko'] as const) for (const n of starterNotes(l)) {
+      expect(n.rule.length, n.title).toBeLessThanOrEqual(3000);
+      expect(n.examples.length, n.title).toBeLessThanOrEqual(4000);
+      expect(n.title.length, n.title).toBeLessThanOrEqual(200);
+    }
+  });
+  it('gives every example sentence a reading and a meaning', () => {
+    for (const w of [...ja, ...ko]) {
+      if (!w.example) continue;
+      expect(w.example.includes('\n'), w.text).toBe(true);
+      expect((w.example_meaning ?? '').length, w.text).toBeGreaterThan(0);
+    }
   });
   it('writes the Japanese words in kana and keeps the kanji in its own field', () => {
     for (const w of ja) expect(/[一-鿿]/.test(w.text), w.text).toBe(false);
@@ -238,5 +281,35 @@ describe('guessing the language of a Library item', () => {
     expect(guessLang('book', ['korean'], 'ja')).toBe('ko');
     expect(guessLang('book', [], 'ko')).toBe('ko');
     expect(guessLang('film', ['japanese'], 'ko')).toBe('ja');
+  });
+});
+
+describe('new starter content for someone who has the first set', () => {
+  it('offers only what came after, never what she may have left out', () => {
+    const base = BASE_COUNTS.ja;
+    const all = starterWords('ja');
+    // she took the first set and deleted one word on purpose
+    const have = all.slice(1, base.words).map((w) => w.text);
+    const fresh = newStarterWords('ja', have, undefined);
+    expect(fresh.length).toBe(all.length - base.words);
+    expect(fresh.every((w) => w.n >= base.words)).toBe(true);
+    expect(fresh.some((w) => w.text === all[0].text)).toBe(false);
+  });
+  it('offers nothing to someone who never took the starter set', () => {
+    expect(newStarterWords('ko', ['my own word'], undefined)).toEqual([]);
+    expect(newStarterNotes('ko', [], undefined)).toEqual([]);
+  });
+  it('offers nothing once she has been offered the whole current set', () => {
+    expect(newStarterWords('ja', [], starterWords('ja').length)).toEqual([]);
+    expect(newStarterNotes('ko', [], starterNotes('ko').length)).toEqual([]);
+  });
+  it('does not offer a word she already has, however she typed it', () => {
+    const w = starterWords('ko')[BASE_COUNTS.ko.words + 3];
+    const fresh = newStarterWords('ko', [starterWords('ko')[0].text, ` ${w.text.toUpperCase()} `], BASE_COUNTS.ko.words);
+    expect(fresh.some((x) => x.text === w.text)).toBe(false);
+  });
+  it('offers new patterns the same way', () => {
+    const have = starterNotes('ja').slice(0, BASE_COUNTS.ja.notes).map((n) => n.title);
+    expect(newStarterNotes('ja', have, undefined).length).toBe(starterNotes('ja').length - BASE_COUNTS.ja.notes);
   });
 });

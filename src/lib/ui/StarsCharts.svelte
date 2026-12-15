@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { dateFr } from '../core/library';
   import { SIGNS, buildChart, chartInput, signOf, type ChartFields } from '../core/stars';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import { loadSky } from './skyLoader';
   import ChartFields_ from './ChartFields.svelte';
   import StarsTabs from './StarsTabs.svelte';
@@ -41,7 +41,7 @@
   let err = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (adding && !dlg.open) { f = blank(); dlg.showModal(); setTimeout(() => document.getElementById('cf-n')?.focus(), 40); }
+    if (adding && !dlg.open) { f = blank(); dlg.showModal(); focusSoon('cf-n'); }
     else if (!adding && dlg.open) dlg.close();
   });
   function onclosed() { err = null; if (adding) location.hash = 'stars/charts'; }

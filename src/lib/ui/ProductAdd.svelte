@@ -1,7 +1,7 @@
 <script lang="ts">
   import { app } from '../app.svelte';
   import { CATEGORIES, CATEGORY_LABEL } from '../core/beauty';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
 
   let { open, status, back }: { open: boolean; status: 'owned' | 'wish'; back: string } = $props();
   let dlg = $state<HTMLDialogElement | null>(null);
@@ -13,7 +13,7 @@
 
   $effect(() => {
     if (!dlg) return;
-    if (open && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('pa-name')?.focus(), 40); }
+    if (open && !dlg.open) { dlg.showModal(); focusSoon('pa-name'); }
     else if (!open && dlg.open) dlg.close();
   });
   function onclosed() { err = null; name = ''; type = ''; if (open) location.hash = back; }

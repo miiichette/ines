@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { dateFr } from '../core/library';
   import { dreamLabel, parseTags, recurring } from '../core/stars';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import StarsTabs from './StarsTabs.svelte';
 
   let { adding = false }: { adding?: boolean } = $props();
@@ -25,7 +25,7 @@
   let err = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (adding && !dlg.open) { date = app.todayIso; dlg.showModal(); setTimeout(() => document.getElementById('dr-t')?.focus(), 40); }
+    if (adding && !dlg.open) { date = app.todayIso; dlg.showModal(); focusSoon('dr-t'); }
     else if (!adding && dlg.open) dlg.close();
   });
   function onclosed() { err = null; if (adding) location.hash = 'stars/dreams'; }

@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { LOOKS, LOOK_LABEL } from '../core/beauty';
   import { CoverError, shrinkCover } from '../core/image';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import DressingTabs from './DressingTabs.svelte';
 
   let { adding = false }: { adding?: boolean } = $props();
@@ -22,7 +22,7 @@
   let busy = $state(false);
   $effect(() => {
     if (!dlg) return;
-    if (adding && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('lk-title')?.focus(), 40); }
+    if (adding && !dlg.open) { dlg.showModal(); focusSoon('lk-title'); }
     else if (!adding && dlg.open) dlg.close();
   });
   function onclosed() { err = null; title = ''; photo = null; if (adding) location.hash = 'dressing/looks'; }

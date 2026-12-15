@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { SLOTS, SLOT_LABEL, agoText, effortOf, mealsOn, minutesText, pendingMeals, planGroceries, rotation, totalMinutes, weekDays, type MealLike, type RecipeLike, type Slot } from '../core/kitchen';
   import { addDaysIso, dayLong, dayShort, mondayOf } from '../core/planner';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import KitchenTabs from './KitchenTabs.svelte';
 
   let { monday = '' }: { monday?: string } = $props();
@@ -69,7 +69,7 @@
   function openPicker(day: string, slot: Slot) {
     pickDay = day; pickSlot = slot; q = ''; onlyFav = false; onlyEasy = false; leftover = false; servings = ''; free = ''; perr = null;
     dlg?.showModal();
-    setTimeout(() => document.getElementById('kw-q')?.focus(), 40);
+    focusSoon('kw-q');
   }
   function servingsValue(): number | null | false {
     const raw = servings.trim();

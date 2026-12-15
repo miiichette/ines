@@ -2,7 +2,7 @@
   import { app } from '../app.svelte';
   import { birthdayText, byName, dayName, followUps, matches, parseDay, upcomingDates, type GiftLike, type MomentLike, type PersonLike } from '../core/people';
   import { whenText } from '../core/study';
-  import { backdropClose } from './dialog';
+  import { backdropClose, focusSoon } from './dialog';
   import PersonAvatar from './PersonAvatar.svelte';
   import PersonPage from './PersonPage.svelte';
 
@@ -34,7 +34,7 @@
   let err = $state<string | null>(null);
   $effect(() => {
     if (!dlg) return;
-    if (where === 'add' && !dlg.open) { dlg.showModal(); setTimeout(() => document.getElementById('ppl-name')?.focus(), 40); }
+    if (where === 'add' && !dlg.open) { dlg.showModal(); focusSoon('ppl-name'); }
     else if (where !== 'add' && dlg.open) dlg.close();
   });
   function openAdd() { err = null; location.hash = 'people/add'; }

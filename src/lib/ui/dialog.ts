@@ -20,3 +20,17 @@ export function backdropClose(node: HTMLDialogElement) {
   node.addEventListener('click', click);
   return { destroy() { node.removeEventListener('pointerdown', down); node.removeEventListener('click', click); } };
 }
+
+/**
+ * Put the cursor in the field a window should start on, once it has opened, unless she has already moved on to a later field.
+ * A plain delayed focus() can pull the cursor back in the middle of typing in the second field.
+ */
+export function focusSoon(id: string) {
+  setTimeout(() => {
+    const a = document.activeElement;
+    const inField = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement;
+    const dlg = a?.closest('dialog');
+    if (inField && dlg && a !== dlg.querySelector('input:not([type="hidden"]), textarea, select')) return;
+    document.getElementById(id)?.focus();
+  }, 40);
+}
