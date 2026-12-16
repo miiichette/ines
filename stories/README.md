@@ -1,10 +1,15 @@
 # Stories
 
-- `gold-thread-part-1.md` — "Gold Thread", Jujutsu Kaisen fanfiction (Gojo Satoru x Inès), Part One, six chapters. Readable here on GitHub.
-- `gold-thread.ines-backup.json` — the same story as an Inès backup file, so it can go into the Writing Room.
+## Gold Thread (Jujutsu Kaisen, Gojo Satoru x Inès)
+
+Chapters are in [`gold-thread/`](gold-thread/), one file per chapter. Read them in order:
+
+1. [`00-prologue.md`](gold-thread/00-prologue.md)
+2. [`01-the-new-hire.md`](gold-thread/01-the-new-hire.md)
+3. [`02-forty-one-lines.md`](gold-thread/02-forty-one-lines.md)
+
+`gold-thread/_planning-SPOILERS.md` is the private plan and continuity file. **Don't open it if you want to be surprised.**
 
 ## Adding it to the Writing Room
 
-Open the app, then Settings, then Restore, and choose `gold-thread.ines-backup.json`. The app shows what it will add (1 project and 6 chapters) before changing anything. It only adds: nothing you already have is changed or deleted.
-
-You get a project called "Gold Thread" (fanfiction, Jujutsu Kaisen) with six chapters. Each chapter's text is in its **Notes** field, and its word count is filled in.
+In the app: Settings, then Restore, then choose `gold-thread.ines-backup.json`. The app shows what it will add before changing anything, and it only adds. The project is called "Gold Thread" and each chapter's text is in its **Notes** field.
