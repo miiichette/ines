@@ -13,6 +13,7 @@
   import { focus } from './focusState.svelte';
   import { firstOpenStep } from '../core/focus';
   import { clock, dayShort, itemsByDay, type EventData } from '../core/planner';
+  import { CARD_IDS, CARD_NAME, isUsual, layout, moveCard, withHidden, type CardId } from '../core/todaylayout';
   import { ROOM_LIST, SHELF_ORDER, SHELF_TITLES, roomById, type RoomId } from '../rooms';
 
   const now = new Date();
@@ -132,6 +133,16 @@
     const events = app.store.list('event') as unknown as { id: string; data: EventData }[];
     return (itemsByDay(app.todayIso, app.todayIso, { events, tasks: [], todayIso: app.todayIso }).get(app.todayIso) ?? []).filter((i) => i.kind === 'event');
   });
+  // ---- arranging the cards ----
+  const lay = $derived(layout(app.todayPrefs));
+  let arranging = $state(false);
+  /** Whether a card has anything to show today. Only used to say so in the arrange list; hiding is her choice either way. */
+  const has = $derived<Record<CardId, boolean>>({ tasks: true, garden: !!garden, events: todayEvents.length > 0, people: peopleDue.length > 0, meals: mealsToday.length > 0, care: care.length > 0, home: homeDue.rows.length > 0, money: moneyDue.length > 0, study: studyDue.length > 0 });
+  function arrange(patch: Partial<{ order: CardId[]; hidden: CardId[] }>) {
+    const cur = app.todayPrefs;
+    app.setTodayPrefs({ order: patch.order ?? layout(cur).order, hidden: patch.hidden ?? [...layout(cur).hidden] });
+  }
+
   function addRoomNote() {
     const text = roomDraft.trim();
     if (!text || !cur) return;
@@ -152,6 +163,176 @@
   let stuckId = $state<string | null>(null);
   function openStuck(id: string) { stuckId = id; }
 </script>
+
+{#snippet tasksCard()}
+  <div class="card">
+    <div class="head">
+      <h2>Today</h2>
+      <span class="muted small">{openVisible.length} open · {eff === 'recovery' ? 'Recovery' : eff === 'high' ? 'High energy' : 'Normal'}</span>
+    </div>
+    {#each shelves as s (s.key)}
+      <div class="shelf">
+        <h3 class="eyebrow">{s.title}</h3>
+        {#each s.items as t (t.id)}
+          {@const done = !!t.data.done_at}
+          <div class="item">
+            <button class="tick" aria-pressed={done} aria-label={`Mark "${t.data.title}" done`} onclick={() => toggle(t)}><span class:filled={done}></span></button>
+            <div class="grow">
+              <button class="title" class:done onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
+              {#if t.data.steps?.length}
+                {@const ni = firstOpenStep(t.data.steps)}
+                {@const waiting = ni == null ? t.data.steps.find((x) => !x.done) : null}
+                {#if ni != null}<span class="muted small nextstep">Next step: {t.data.steps[ni]!.text}</span>{:else if waiting}<span class="muted small nextstep">Waiting: {waiting.text}</span>{/if}
+              {/if}
+            </div>
+            {#if roomById(t.data.room)}<span class="tag muted">{roomById(t.data.room)?.name}</span>{/if}
+            {#if t.data.minutes}<span class="tag muted">{t.data.minutes} min</span>{/if}
+            {#if !done}<button class="linkbtn" aria-label={`Start a timer for ${t.data.title}`} onclick={() => focus.beginTask(t.id)}>Start</button><button class="linkbtn" onclick={() => openStuck(t.id)}>Stuck?</button>{/if}
+          </div>
+        {/each}
+        <form class="add" onsubmit={(e) => { e.preventDefault(); addTask(s.key); }}>
+          <label class="sr" for={`add-${s.key}`}>Add to {s.title}</label>
+          <input id={`add-${s.key}`} type="text" placeholder="Add to “{s.title}”" bind:value={drafts[s.key]} autocomplete="off" />
+        </form>
+      </div>
+    {/each}
+    {#if eff === 'recovery'}
+      <p class="muted small foot">{#if day.resting}{day.resting} other {day.resting === 1 ? 'thing is' : 'things are'} resting.{/if}</p>
+    {:else if day.resting}
+      <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day.</p>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet gardenCard()}
+  {#if garden}
+    <div class="card studycard" aria-labelledby="garden-h" data-testid="garden-strip">
+      <div class="head"><h2 id="garden-h">From your garden</h2><a href="#garden/page" class="small">Today’s page</a></div>
+      {#if garden.intention}<p class="gline">{garden.intention}</p><p class="muted small gcap">{garden.label}’s intention</p>{/if}
+      {#if garden.good}<p class="gline sm">{garden.good}</p><p class="muted small gcap">A good thing you noticed</p>{/if}
+      {#if garden.letter}<p class="gline sm">A letter is ready to open.</p><p class="muted small gcap"><a href="#garden/letters">Open the letters</a></p>{/if}
+      {#if garden.closing}<p class="muted small gcap"><a href="#garden/close">Closing the day, if you like</a></p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet eventsCard()}
+  {#if todayEvents.length}
+    <div class="card studycard" aria-labelledby="ev-today-h">
+      <div class="head"><h2 id="ev-today-h">Today’s events</h2><a href={`#planner/day/${app.todayIso}`} class="small">Open the Planner</a></div>
+      <ul class="sdue">
+        {#each todayEvents.slice(0, 6) as i (i.key)}
+          <li><a href={`#planner/day/${app.todayIso}/${i.id}`}><span class="stitle">{i.title}</span><span class="muted small">{i.allDay ? 'All day' : `${clock(i.start ?? 0)}–${clock(i.end ?? 0)}`}{i.where ? ` · ${i.where}` : ''}</span></a></li>
+        {/each}
+      </ul>
+      {#if todayEvents.length > 6}<p class="muted small">and {todayEvents.length - 6} more in the Planner</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet peopleCard()}
+  {#if peopleDue.length}
+    <div class="card studycard" aria-labelledby="people-due-h">
+      <div class="head"><h2 id="people-due-h">From My People</h2><a href="#people" class="small">Open My People</a></div>
+      <ul class="sdue">
+        {#each peopleDue.slice(0, 5) as s (s.key)}
+          <li><a href={`#people/${s.personId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
+        {/each}
+      </ul>
+      {#if peopleDue.length > 5}<p class="muted small">and {peopleDue.length - 5} more in My People</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet mealsCard()}
+  {#if mealsToday.length}
+    <div class="card studycard" aria-labelledby="meals-today-h">
+      <div class="head"><h2 id="meals-today-h">Today’s meals</h2><a href="#kitchen/week" class="small">Open the week</a></div>
+      <ul class="sdue">
+        {#each mealsToday as m (m.id)}
+          <li><a href={m.href}><span class="stitle">{m.text}{m.leftover ? ' (leftovers)' : ''}</span><span class="muted small">{m.slot}</span></a></li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet careCard()}
+  {#if care.length}
+    <div class="card studycard" aria-labelledby="care-today-h">
+      <div class="head"><h2 id="care-today-h">Care</h2><a href="#dressing" class="small">Open the Dressing Room</a></div>
+      <ul class="sdue">
+        {#each care as c (c.id)}
+          <li><a href="#dressing"><span class="stitle">{c.name}</span><span class="muted small">{c.done} of {c.total}</span></a></li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet homeCard()}
+  {#if homeDue.rows.length}
+    <div class="card studycard" aria-labelledby="home-today-h">
+      <div class="head"><h2 id="home-today-h">Home</h2><a href="#home/care" class="small">Open Home care</a></div>
+      <ul class="sdue">
+        {#each homeDue.rows as c (c.id)}
+          <li><a href="#home/care"><span class="stitle">{c.title}</span><span class="muted small">{c.text}</span></a></li>
+        {/each}
+      </ul>
+      {#if homeDue.more}<p class="muted small">and {homeDue.more} more</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet moneyCard()}
+  {#if moneyDue.length}
+    <div class="card studycard" aria-labelledby="money-due-h" data-testid="money-today">
+      <div class="head"><h2 id="money-due-h">Money</h2><a href="#study/money/ahead" class="small">Open Money</a></div>
+      <ul class="sdue">
+        {#each moneyDue.slice(0, 3) as b (b.key)}
+          <li><a href="#study/money/ahead"><span class="stitle">{b.title}</span><span class="muted small">{b.text}</span></a></li>
+        {/each}
+      </ul>
+      {#if moneyDue.length > 3}<p class="muted small">and {moneyDue.length - 3} more</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet studyCard()}
+  {#if studyDue.length}
+    <div class="card studycard" aria-labelledby="study-due-h">
+      <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
+      <ul class="sdue">
+        {#each studyDue.slice(0, 5) as s (s.key)}
+          <li><a href={`#study/${s.caseId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
+        {/each}
+      </ul>
+      {#if studyDue.length > 5}<p class="muted small">and {studyDue.length - 5} more in the Study</p>{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet arrangePanel()}
+  <div class="card" aria-labelledby="arr-h">
+    <div class="head"><h2 id="arr-h">Arrange Today</h2></div>
+    <ol class="arr" aria-label="Cards on Today, in order">
+      {#each lay.order as id, i (id)}
+        <li class:off={lay.hidden.has(id)}>
+          <span class="nm">{CARD_NAME[id]}{#if !has[id]}<span class="muted small">{' '}· nothing today</span>{/if}</span>
+          <span class="ctl">
+            <button class="btn small" aria-label={`Move ${CARD_NAME[id]} up`} disabled={i === 0} onclick={() => arrange({ order: moveCard(lay.order, id, -1) })}>Up</button>
+            <button class="btn small" aria-label={`Move ${CARD_NAME[id]} down`} disabled={i === lay.order.length - 1} onclick={() => arrange({ order: moveCard(lay.order, id, 1) })}>Down</button>
+            <button class="btn small" aria-label={lay.hidden.has(id) ? `Show ${CARD_NAME[id]}` : `Hide ${CARD_NAME[id]}`} onclick={() => arrange({ hidden: withHidden(lay.hidden, id, !lay.hidden.has(id)) })}>{lay.hidden.has(id) ? 'Show' : 'Hide'}</button>
+          </span>
+        </li>
+      {/each}
+    </ol>
+    <div class="row">
+      <button class="btn" disabled={isUsual(app.todayPrefs)} onclick={() => { app.setTodayPrefs({ order: [], hidden: [] }); app.toast('Today is back to its usual order.'); }}>Back to the usual order</button>
+      <button class="btn primary" onclick={() => (arranging = false)}>Done</button>
+    </div>
+  </div>
+{/snippet}
 
 <div class="top">
   <div class="intro">
@@ -201,126 +382,27 @@
 
   <section class="side" id="today-panel" aria-label={selected === 'hall' ? 'Today' : (cur?.name ?? 'Room')}>
     {#if selected === 'hall'}
-      <div class="card">
-        <div class="head">
-          <h2>Today</h2>
-          <span class="muted small">{openVisible.length} open · {eff === 'recovery' ? 'Recovery' : eff === 'high' ? 'High energy' : 'Normal'}</span>
+      {#if arranging}
+        {@render arrangePanel()}
+      {:else}
+        <div class="arrangebar">
+          <button class="btn small" onclick={() => (arranging = true)}>Arrange Today</button>
         </div>
-        {#each shelves as s (s.key)}
-          <div class="shelf">
-            <h3 class="eyebrow">{s.title}</h3>
-            {#each s.items as t (t.id)}
-              {@const done = !!t.data.done_at}
-              <div class="item">
-                <button class="tick" aria-pressed={done} aria-label={`Mark "${t.data.title}" done`} onclick={() => toggle(t)}><span class:filled={done}></span></button>
-                <div class="grow">
-                  <button class="title" class:done onclick={() => (app.openRecordId = t.id)}>{t.data.title}</button>
-                  {#if t.data.steps?.length}
-                    {@const ni = firstOpenStep(t.data.steps)}
-                    {@const waiting = ni == null ? t.data.steps.find((x) => !x.done) : null}
-                    {#if ni != null}<span class="muted small nextstep">Next step: {t.data.steps[ni]!.text}</span>{:else if waiting}<span class="muted small nextstep">Waiting: {waiting.text}</span>{/if}
-                  {/if}
-                </div>
-                {#if roomById(t.data.room)}<span class="tag muted">{roomById(t.data.room)?.name}</span>{/if}
-                {#if t.data.minutes}<span class="tag muted">{t.data.minutes} min</span>{/if}
-                {#if !done}<button class="linkbtn" aria-label={`Start a timer for ${t.data.title}`} onclick={() => focus.beginTask(t.id)}>Start</button><button class="linkbtn" onclick={() => openStuck(t.id)}>Stuck?</button>{/if}
-              </div>
-            {/each}
-            <form class="add" onsubmit={(e) => { e.preventDefault(); addTask(s.key); }}>
-              <label class="sr" for={`add-${s.key}`}>Add to {s.title}</label>
-              <input id={`add-${s.key}`} type="text" placeholder="Add to “{s.title}”" bind:value={drafts[s.key]} autocomplete="off" />
-            </form>
-          </div>
+        {#each lay.order as id (id)}
+          {#if !lay.hidden.has(id)}
+            {#if id === 'tasks'}{@render tasksCard()}
+            {:else if id === 'garden'}{@render gardenCard()}
+            {:else if id === 'events'}{@render eventsCard()}
+            {:else if id === 'people'}{@render peopleCard()}
+            {:else if id === 'meals'}{@render mealsCard()}
+            {:else if id === 'care'}{@render careCard()}
+            {:else if id === 'home'}{@render homeCard()}
+            {:else if id === 'money'}{@render moneyCard()}
+            {:else if id === 'study'}{@render studyCard()}
+            {/if}
+          {/if}
         {/each}
-        {#if eff === 'recovery'}
-          <p class="muted small foot">{#if day.resting}{day.resting} other {day.resting === 1 ? 'thing is' : 'things are'} resting.{/if}</p>
-        {:else if day.resting}
-          <p class="muted small foot">{day.resting} {day.resting === 1 ? 'thing is' : 'things are'} waiting for a high-energy day.</p>
-        {/if}
-      </div>
-      {#if garden}
-        <div class="card studycard" aria-labelledby="garden-h" data-testid="garden-strip">
-          <div class="head"><h2 id="garden-h">From your garden</h2><a href="#garden/page" class="small">Today’s page</a></div>
-          {#if garden.intention}<p class="gline">{garden.intention}</p><p class="muted small gcap">{garden.label}’s intention</p>{/if}
-          {#if garden.good}<p class="gline sm">{garden.good}</p><p class="muted small gcap">A good thing you noticed</p>{/if}
-          {#if garden.letter}<p class="gline sm">A letter is ready to open.</p><p class="muted small gcap"><a href="#garden/letters">Open the letters</a></p>{/if}
-          {#if garden.closing}<p class="muted small gcap"><a href="#garden/close">Closing the day, if you like</a></p>{/if}
-        </div>
-      {/if}
-      {#if todayEvents.length}
-        <div class="card studycard" aria-labelledby="ev-today-h">
-          <div class="head"><h2 id="ev-today-h">Today’s events</h2><a href={`#planner/day/${app.todayIso}`} class="small">Open the Planner</a></div>
-          <ul class="sdue">
-            {#each todayEvents.slice(0, 6) as i (i.key)}
-              <li><a href={`#planner/day/${app.todayIso}/${i.id}`}><span class="stitle">{i.title}</span><span class="muted small">{i.allDay ? 'All day' : `${clock(i.start ?? 0)}–${clock(i.end ?? 0)}`}{i.where ? ` · ${i.where}` : ''}</span></a></li>
-            {/each}
-          </ul>
-          {#if todayEvents.length > 6}<p class="muted small">and {todayEvents.length - 6} more in the Planner</p>{/if}
-        </div>
-      {/if}
-      {#if peopleDue.length}
-        <div class="card studycard" aria-labelledby="people-due-h">
-          <div class="head"><h2 id="people-due-h">From My People</h2><a href="#people" class="small">Open My People</a></div>
-          <ul class="sdue">
-            {#each peopleDue.slice(0, 5) as s (s.key)}
-              <li><a href={`#people/${s.personId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
-            {/each}
-          </ul>
-          {#if peopleDue.length > 5}<p class="muted small">and {peopleDue.length - 5} more in My People</p>{/if}
-        </div>
-      {/if}
-      {#if mealsToday.length}
-        <div class="card studycard" aria-labelledby="meals-today-h">
-          <div class="head"><h2 id="meals-today-h">Today’s meals</h2><a href="#kitchen/week" class="small">Open the week</a></div>
-          <ul class="sdue">
-            {#each mealsToday as m (m.id)}
-              <li><a href={m.href}><span class="stitle">{m.text}{m.leftover ? ' (leftovers)' : ''}</span><span class="muted small">{m.slot}</span></a></li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
-      {#if care.length}
-        <div class="card studycard" aria-labelledby="care-today-h">
-          <div class="head"><h2 id="care-today-h">Care</h2><a href="#dressing" class="small">Open the Dressing Room</a></div>
-          <ul class="sdue">
-            {#each care as c (c.id)}
-              <li><a href="#dressing"><span class="stitle">{c.name}</span><span class="muted small">{c.done} of {c.total}</span></a></li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
-      {#if homeDue.rows.length}
-        <div class="card studycard" aria-labelledby="home-today-h">
-          <div class="head"><h2 id="home-today-h">Home</h2><a href="#home/care" class="small">Open Home care</a></div>
-          <ul class="sdue">
-            {#each homeDue.rows as c (c.id)}
-              <li><a href="#home/care"><span class="stitle">{c.title}</span><span class="muted small">{c.text}</span></a></li>
-            {/each}
-          </ul>
-          {#if homeDue.more}<p class="muted small">and {homeDue.more} more</p>{/if}
-        </div>
-      {/if}
-      {#if moneyDue.length}
-        <div class="card studycard" aria-labelledby="money-due-h" data-testid="money-today">
-          <div class="head"><h2 id="money-due-h">Money</h2><a href="#study/money/ahead" class="small">Open Money</a></div>
-          <ul class="sdue">
-            {#each moneyDue.slice(0, 3) as b (b.key)}
-              <li><a href="#study/money/ahead"><span class="stitle">{b.title}</span><span class="muted small">{b.text}</span></a></li>
-            {/each}
-          </ul>
-          {#if moneyDue.length > 3}<p class="muted small">and {moneyDue.length - 3} more</p>{/if}
-        </div>
-      {/if}
-      {#if studyDue.length}
-        <div class="card studycard" aria-labelledby="study-due-h">
-          <div class="head"><h2 id="study-due-h">From the Study</h2><a href="#study" class="small">Open the Study</a></div>
-          <ul class="sdue">
-            {#each studyDue.slice(0, 5) as s (s.key)}
-              <li><a href={`#study/${s.caseId}`}><span class="stitle">{s.title}</span><span class="muted small">{s.text}</span></a></li>
-            {/each}
-          </ul>
-          {#if studyDue.length > 5}<p class="muted small">and {studyDue.length - 5} more in the Study</p>{/if}
-        </div>
+        {#if lay.hidden.size === CARD_IDS.length}<p class="muted">Nothing is shown.</p>{/if}
       {/if}
     {:else if cur}
       {#if cur.shut && !peek}
@@ -413,6 +495,12 @@
   .rtitle { font-size: 2.6rem; margin-top: 1rem; }
   .planned { margin: 0.8rem 0 1rem; }
   .studycard { margin-top: 1rem; }
+  .arrangebar { display: flex; justify-content: flex-end; }
+  .arr { list-style: none; margin: 0.8rem 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+  .arr li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 0.8rem; align-items: center; border: 1px solid var(--line); border-radius: min(var(--r-card), 1rem); padding: 0.4rem 0.5rem 0.4rem 0.9rem; }
+  .arr li.off .nm { color: var(--muted); text-decoration: line-through; }
+  .nm { overflow-wrap: anywhere; }
+  .ctl { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
   .gline { font-family: var(--display); font-size: 1.5rem; line-height: 1.3; margin: 0.2rem 0 0; overflow-wrap: anywhere; }
   .gline.sm { font-size: 1.2rem; margin-top: 0.8rem; }
   .gcap { margin: 0.1rem 0 0; }
@@ -436,6 +524,8 @@
     .side { order: 1; flex: none; width: 100%; scroll-margin-top: 0.5rem; }
     .cols > section:first-child { order: 2; flex: none; width: 100%; }
     .house { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .arr li { grid-template-columns: minmax(0, 1fr); }
+    .ctl { justify-content: flex-start; }
     .room { min-height: 0; padding: 1.3rem 0.2rem 0.6rem; border-radius: 999px 999px 14px 14px; gap: 0.3rem; }
     .room svg { width: 26px; height: 26px; }
     .rname { font-size: 1rem; }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0
+
+**Arrange Today.** You choose which cards Today shows and in what order. No existing data changed and the database needed no change.
+
+- **How.** "Arrange Today" sits above the cards. It opens a list of the nine cards (Today’s list, From your garden, Today’s events, From My People, Today’s meals, Care, Home, Money, From the Study) with Up, Down and Hide or Show on each. There is no dragging, so it works with a keyboard and a screen reader. "Done" goes back to Today. "Back to the usual order" restores the original order and shows every card.
+- **Only the arrangement is saved.** Hiding a card does not touch what is in it, and a card with nothing to show today stays out of the way whether it is hidden or not. The list says "nothing today" next to a card that has nothing right now, so you know why a card you did not hide is missing.
+- **Everything hidden** leaves one line, "Nothing is shown.", and the Arrange button, so there is always a way back. The room doors and the mode buttons are not part of this and stay where they are.
+- **Synced like your other preferences**, so it follows you between devices, and it is in your backup. Two devices changing the arrangement at the same moment can overwrite each other.
+- **Not built:** dragging, resizing cards, extra cards of your own, or different layouts for different modes. The four shelves in Today’s list (Today holds, I’d like to, Can wait, Looking forward to) were already there and are unchanged.
+
 ## 0.16.2
 
 **Ask Claude about a scene.** The Ask Claude tab can now build a prompt about a whole scene instead of one character. No data changed and the database needed no change. Nothing is sent anywhere by Inès: you copy the prompt and paste it into Claude yourself, as before.

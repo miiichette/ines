@@ -7421,3 +7421,87 @@ test('ask about a scene: no sideways scrolling at phone, tablet and desktop widt
     expect(await overflowX(page), `ask scene at ${vp.width}`).toBeLessThanOrEqual(1);
   }
 });
+
+// ---- arranging Today (0.17.0) ----
+const todayHeads = (page: Page) => page.locator('#today-panel h2').allTextContents();
+const arrangeSeed = (): SeedRec[] => [timed('ev1', 'Dentist', parisToday(), '14:00', '15:00'), meal('ml1', parisToday(), 'dinner', 'Soup')];
+
+test('arrange Today: move a card up, hide one, and both survive a reload; only the arrangement is saved', async ({ page }) => {
+  await morning(page);
+  await seed(page, arrangeSeed());
+  await page.goto('/#today');
+  expect(await todayHeads(page)).toEqual(['Today', 'Today’s events', 'Today’s meals']);
+
+  await page.getByRole('button', { name: 'Arrange Today' }).click();
+  const list = page.getByRole('list', { name: 'Cards on Today, in order' });
+  await expect(list.locator('li')).toHaveCount(9);
+  await expect(list.getByRole('button', { name: 'Move Today’s list up' })).toBeDisabled();
+  await expect(list.getByRole('button', { name: 'Move From the Study down' })).toBeDisabled();
+  await expect(list.locator('li', { hasText: 'From My People' })).toContainText('nothing today');
+  await expect(list.locator('li', { hasText: 'Today’s events' })).not.toContainText('nothing today');
+  for (let i = 0; i < 3; i++) await list.getByRole('button', { name: 'Move Today’s meals up' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  expect(await todayHeads(page)).toEqual(['Today', 'Today’s meals', 'Today’s events']);
+
+  await page.getByRole('button', { name: 'Arrange Today' }).click();
+  await page.getByRole('button', { name: 'Hide Today’s events' }).click();
+  await expect(page.getByRole('button', { name: 'Show Today’s events' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  expect(await todayHeads(page)).toEqual(['Today', 'Today’s meals']);
+
+  await page.reload();
+  expect(await todayHeads(page)).toEqual(['Today', 'Today’s meals']);
+
+  // Hiding a card changes nothing about what is in it, and the only new record is the arrangement.
+  const bk = (await readBackup(page)).records.filter((r) => !r.deleted_at);
+  expect(bk.find((r) => r.id === 'ev1')!.data.title).toBe('Dentist');
+  expect(bk.find((r) => r.id === 'ml1')!.data.text).toBe('Soup');
+  const pref = bk.find((r) => r.id.endsWith('f008'))!;
+  expect(pref.type).toBe('pref');
+  expect((pref.data.value as { hidden: string[] }).hidden).toEqual(['events']);
+  expect((pref.data.value as { order: string[] }).order.slice(0, 3)).toEqual(['tasks', 'meals', 'garden']);
+});
+
+test('arrange Today: show a hidden card again and go back to the usual order', async ({ page }) => {
+  await morning(page);
+  await seed(page, arrangeSeed());
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Arrange Today' }).click();
+  const reset = page.getByRole('button', { name: 'Back to the usual order' });
+  await expect(reset).toBeDisabled();
+  await page.getByRole('button', { name: 'Hide Today’s meals' }).click();
+  await page.getByRole('button', { name: 'Move Today’s events up' }).click();
+  await expect(reset).toBeEnabled();
+  await page.getByRole('button', { name: 'Show Today’s meals' }).click();
+  await reset.click();
+  await expect(page.getByText('Today is back to its usual order.')).toBeVisible();
+  await expect(reset).toBeDisabled();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  expect(await todayHeads(page)).toEqual(['Today', 'Today’s events', 'Today’s meals']);
+});
+
+test('arrange Today: hiding everything leaves a line and the way back; the rooms are untouched', async ({ page }) => {
+  await morning(page);
+  await seed(page, arrangeSeed());
+  await page.goto('/#today');
+  await page.getByRole('button', { name: 'Arrange Today' }).click();
+  for (const n of ['Today’s list', 'From your garden', 'Today’s events', 'From My People', 'Today’s meals', 'Care', 'Home', 'Money', 'From the Study']) await page.getByRole('button', { name: `Hide ${n}`, exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText('Nothing is shown.')).toBeVisible();
+  expect(await todayHeads(page)).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Arrange Today' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Writing/ }).first()).toBeVisible();
+});
+
+test('arrange Today: no sideways scrolling at phone, tablet and desktop width', async ({ page }) => {
+  await morning(page);
+  await seed(page, arrangeSeed());
+  for (const vp of [{ width: 360, height: 800 }, { width: 820, height: 1000 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(vp);
+    await page.goto('/#today');
+    await page.reload();
+    await page.getByRole('button', { name: 'Arrange Today' }).click();
+    await expect(page.getByRole('list', { name: 'Cards on Today, in order' })).toBeVisible();
+    expect(await overflowX(page), `arrange at ${vp.width}`).toBeLessThanOrEqual(1);
+  }
+});
