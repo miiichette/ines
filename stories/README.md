@@ -5,8 +5,8 @@
 Chapters are in [`gold-thread/`](gold-thread/), one file per chapter. Read them in order:
 
 1. [`00-prologue.md`](gold-thread/00-prologue.md)
-2. [`01-the-new-hire.md`](gold-thread/01-the-new-hire.md)
-3. [`02-forty-one-lines.md`](gold-thread/02-forty-one-lines.md)
+2. [`01-chapter-one.md`](gold-thread/01-chapter-one.md)
+3. [`02-chapter-two.md`](gold-thread/02-chapter-two.md)
 
 `gold-thread/_planning-SPOILERS.md` is the private plan and continuity file. **Don't open it if you want to be surprised.**
 

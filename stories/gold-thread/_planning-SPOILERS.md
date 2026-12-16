@@ -9,7 +9,7 @@ Style rules are at the bottom. Canon dates below were checked against the Jujuts
 
 ## 1. Premise in one breath
 
-Inès Marchand, 32, a Parisian grade-1 binding specialist **happily engaged** to a good man who is himself part of the jujutsu world, takes a one-year post at Tokyo Jujutsu High. Satoru Gojo recruited her for a reason he won't say. Over eight months she falls for him against every loyalty she has, while canon (Shibuya, the Culling Game, Shinjuku) closes in. Her thread is the one thing his Infinity lets through. That is a romance, and it is also the plot.
+Inès Marchand, 32, a Parisian grade-1 binding specialist **happily engaged** to a good man who is himself part of the jujutsu world, takes a one-year post at Tokyo Jujutsu High. The Higher-Ups assigned her to Tokyo, quietly, as a trial subject for a binding that could one day hold Satoru Gojo. She doesn't know. Yaga suspects. Satoru reads Appendix C on night one. Over eight months she falls for him against every loyalty she has, while canon (Shibuya, the Culling Game, Shinjuku) closes in. Her thread is the one thing his Infinity lets through. That is a romance, and it is also the plot.
 
 ## 2. Canon spine (real dates)
 
@@ -29,20 +29,20 @@ Inès Marchand, 32, a Parisian grade-1 binding specialist **happily engaged** to
 - Spoken Japanese: good, with small mistakes. Running gag: she once called Yaga's dolls *kowai* (scary) when she meant *kawaii* (cute). Yaga said, "They're meant to be."
 - Personality: warm, funny, over-prepared, a perfectionist who doubts herself. Flirts fast when she is "on", goes quiet and strange when she is "off". Both are real.
 
-### Her technique: **Atelier** (grade 1)
+### Her technique: **Atelier** (grade 1) — revised: a close-range fighter
 
-Gold thread and wire woven with cursed energy, finished as *pieces*. A finished piece holds one purpose.
+Gold thread and wire woven with cursed energy. She **fights hands-on**, with sewing tools, and uses preparation as a bonus, not a requirement.
 
-- **Tether**: two pieces paired. Each can find the other through barriers.
-- **Bind**: a loop that holds a target still, with strength scaling to how long she prepared it.
-- **Lattice**: a pre-laid web through a building or a district. At full strength it holds a special-grade curse's movement and shores up barriers (the *Chamonix lattice*, her best work, 4 hours to lay, held for 11 days).
-- **Mend**: restores objects and barriers. Does not heal flesh. She can do reverse cursed technique, but only for herself and weakly.
-- **Cost / limit**: slow work is strong, fast work is weak. She is not a front-line fighter; she fights with pre-laid thread and two short blades. That is why a lattice prepared overnight can win a fight she would lose in an open street.
-- **Why grade 1**: a laid lattice has special-grade holding power. Her dread is the day she has no time to prepare.
+- **Weapons:** black-handled tailor's shears (two long blades, usable as one or separately), a roll of needles on her hip, a spool of gold thread worn on the wrist like a cuff, a thimble ring on her right index finger (her first finished piece).
+- **Baste**: a loose, temporary stitch of thread that slows a target. **Pin**: needles driven into the ground or a shadow to lock movement. **Tack**: marks a target so she can track it. **Unpick**: the shears cut along a seam she's laid, tearing a curse apart (her finishing move). **Hem**: closes a gap in a barrier or wound in a wall. **Tether**: paired pieces that find each other.
+- **Lattice**: a pre-laid web through a building or district. Hours to lay, but at full strength holds a special grade for days (Chamonix, 11 days).
+- **Mend**: restores objects and barriers. Not flesh. She can do reverse cursed technique, but weakly and only on herself.
+- **Weakness**: stamina and output, not skill. She can win a short fight, but she runs out. That's why she over-prepares.
+- **Body**: 160 cm, soft, heavy chest. She fights in a body she doesn't love. It carried her up a glacier. Sports bras, breathlessness on stairs, and what she eats in front of people are recurring, honest details. Love and friendship change how she sees it slowly; no man fixes it.
 
-### The key mechanic
+### The key mechanic (kept, slowed down)
 
-Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, because her thread wants nothing but to hold. No one else's cursed energy has ever got through. This is established early, treated as a joke, and then it is the reason she can reach him inside Prison Realm.
+Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, because her thread wants nothing but to hold. This is NOT discovered in the first chapters. Foreshadow only; discovery around ch. 8-10 and its meaning at the midpoint.
 
 ## 4. People
 
@@ -56,38 +56,41 @@ Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, be
 
 ## 5. Structure (five parts)
 
-**Part I — Arrival (Apr–Jun 2018), ch. 1–10.** She arrives. The thread/Infinity discovery. The Ueno-platform assessment. Friendship with Megumi, Shoko, Ijichi. The Higher-Ups probe her. Sunday duck-calls. Satoru recruits her to the first-years and, secretly, to something larger. Ends with Yuji swallowing the finger (June). *Cliffhanger: Sukuna's gaze lands on the one person whose thread passes Gojo's Infinity.*
+**Pacing rule (user):** it is a very slow burn. In April she knows Satoru by reputation only. Their early weeks are awkward and mildly irritating (he mispronounces her name, he watches her fight from a roof). Respect arrives long before attraction. First real flicker: around chapter 12-15 (July). First "he's in trouble" moment for him: ch. 18-20. No kiss before the break-up with Théo.
 
-**Part II — Thread (Jun–Aug), ch. 11–20.** Yuji and Nobara join. Training, sweets, Kyoto rivalry. The first long mission together and the first night both lie awake. Théo's visit in August: he meets Satoru. Satoru is pettily, comically jealous (sulking, rigged trivia, insisting on feeding Théo sweets) but never cruel and never out of character. Théo is charming, funny, and clearly good. Inès realises, with horror, that she is falling for someone else while still loving him. *Cliffhanger: Théo, on the plane, ties a knot in his own tether and feels hers answer.*
+**Part I — Arrival (Apr–Jun 2018), ch. 1–10.** She arrives; she meets Shoko, Yaga, Ijichi, Megumi. Satoru finds Appendix C (the elders' real reason) and says nothing, testing her instead. Friction, teaching, the first missions together, the first time she beats him at something small. Sunday calls with Théo. Found family begins: Shoko (friend), Megumi (a kid who doesn't ask for help), Ijichi. Ends with Yuji swallowing the finger in June. *Cliffhanger: Sukuna looks at her.*
 
-**Part III — Warp (Sep–Oct), ch. 21–30.** Goodwill Event invasion, Death Painting brothers, Nanami returns. Mimi flies in. **No kiss, no touch beyond tension before the break-up.** Inès tells Théo honestly, out loud, that she has fallen for someone else and that nothing has happened. Théo, who loves her, lets her go, and it breaks them both. Neither is the villain. He returns to Paris. Then she and Satoru stop pretending. A slow, intimate ten days. Shibuya, 31 Oct: she holds the outer lattice. He is sealed. *Cliffhanger: her tether ring goes cold, then warm.*
+**Part II — Thread (Jun–Aug), ch. 11–20.** Yuji and Nobara join; Inès becomes a mentor, an older sister, and the one who teaches Nobara to do her nails properly. A summer of missions. Satoru begins, unwillingly, to depend on her. He tells her about Appendix C, or she finds out (midpoint of Part II). Fallout: she is furious at the Higher-Ups, and at him for knowing. Théo visits Tokyo; Satoru is pettily, comically jealous (sulks, tests him with trivia, feeds him sweets) but never cruel. Théo is wonderful. Inès realises she's falling for the wrong man, and she's still in love with Théo. *Cliffhanger: Théo, on the plane, feels her tether tug.*
 
-**Part IV — Prison (Nov–Dec), ch. 31–39.** The Culling Game from the outside. She can feel him through the tether but cannot open Prison Realm. Alliance with Megumi, Yuji, Hakari, Yuta. Madame Hoshino's shop as the only quiet place. Kenjaku's counter-moves. Her breakdown, and what her friends do for her. Each stage costs her something. *Cliffhanger: the thread pulls.*
+**Part III — Warp (Sep–Oct), ch. 21–30.** Inès visits Paris. Goodwill Event invasion, Death Painting brothers, Nanami returns, Utahime and Nanami become real friends. No kiss, no touch beyond tension. Inès tells Théo honestly that she has fallen for someone else and that nothing has happened. Théo, who loves her, lets her go. It breaks them both. Then Shibuya, 31 Oct: she holds the outer lattice. He is sealed. *Cliffhanger: her tether ring goes cold, then warm.*
 
-**Part V — Shinjuku (24 Dec 2018 and after), ch. 40–46+.** Gojo returns. Canon's showdown, with the AU turn only she makes possible, and a cost. Aftermath in 2019: Paris, Tokyo, Théo, a letter.
+**Part IV — Prison (Nov–Dec), ch. 31–39.** The Culling Game from the outside. She feels him through the tether but can't open Prison Realm. Alliance with Megumi, Yuji, Hakari, Yuta. Her breakdown, and what her friends do for her. *Cliffhanger: the thread pulls.*
 
-## 6. Cliffhanger and chapter rules
+**Part V — Shinjuku (24 Dec 2018 and after), ch. 40–46+.** Gojo returns. Canon's showdown with the AU turn only she makes possible, and a cost. Aftermath in 2019.
 
-- Every chapter ends on a turn: a reveal, a choice, a danger or a punchline that hurts.
-- POV by chapter. Inès and Satoru alternate, with an outsider POV when the story needs to be seen from outside (Théo, Megumi, Shoko, Ijichi, Nanami).
+## Found family (user priority)
+
+Megumi / Yuji / Nobara (mentor-big-sister), Shoko (the two tired women who look after everyone), Nanami and Utahime (arrive in Part III). Yaga and Ijichi as support. Each bond gets at least one chapter of its own and one scene that costs something.
+
+## 6. Chapter rules (user)
+
+- **Endings**: interrupted scene or sudden danger; a reveal that reframes the chapter; or a quiet ending that is never a pretty summary line. No aphorisms, no "button" lines.
+- POV by chapter: Inès and Satoru alternate; outsider POVs (Théo, Megumi, Shoko, Ijichi, Nanami) when a chapter needs them, in the spirit of the Ichiro prologue.
 - Each part has one big set piece, one big heart scene, one funny chapter and one gutting chapter.
 
 ## 7. Style (matching the user's *Red Remembers* draft)
 
-- Close third person, past tense, British spelling (colour, realised, metre).
-- Header: `MONTH, YEAR — CITY` then *italic location*.
-- Scene breaks with ornament `❦`.
-- Dialogue-led, banter-heavy, with humour used to undercut and then to hurt.
-- Grounded similes ("like a hot chocolate on a winter evening").
-- Short, punchy paragraphs in outsider POVs (Ichiro prologue energy). Longer, richer sentences in Inès and Satoru.
-- Satoru's POV: quick, sensory in cursed-energy terms, jokes as armour.
-- Inès's POV: lists, self-correction, beauty rituals as anchors, French habits of thought, dry humour.
-- Intimacy: sensual, emotional, with real heat. Not graphic.
+- Close third, past tense, British spelling, deep POV: narration is the character's own mind, with their opinions, rhetorical questions, grumbling and specific odd details.
+- Narration-heavy with dialogue where it earns its place. Short and medium paragraphs. Very few italics (foreign words, the odd thought). Few similes, and only ones the POV character would think.
+- Understatement over explanation ("his hands were definitely not shaking").
+- No triplets, no "not X but Y", no neat epiphanies, no one-line-paragraph metronome.
+- Header: `MONTH, YEAR — CITY` then *italic location*. Scene breaks with `---`.
+- Intimacy: sensual, emotional, real heat. Not graphic.
 
 ## 8. Continuity log (update every batch)
 
 | Date | Where | Event |
 |---|---|---|
-| Mar 2018 | Paris | Prologue (Théo POV), revised: last night before she leaves. They are happy. He is a Window. A tiny curse leans toward his window; her thread stops it. She ties a tether to his wrist. |
-| Apr 2018 | Tokyo | Ch. 1: arrives. Meets Yaga (who mentions Théo's registration), Ijichi, Megumi, Satoru. |
-| Apr 2018 | Tokyo | Ch. 2: Satoru POV. Her thread catches him. Infinity lets it through. |
+| Mar 2018 | Paris | Prologue (Théo POV): last night before she leaves. They're happy. Haunted viola. A small curse leans at his window; her thread stops it. She ties a tether on his wrist. Viola says: *She's already gone.* |
+| Apr 2018 (Sat) | Tokyo | Ch. 1 (Inès POV): meets Ijichi (sign says INEZ), Yaga (says the Higher-Ups assigned her, he didn't request her), Shoko (plum wine in the infirmary). 2:07 a.m.: she fights the pond koi (grade 2, "Kenji") alone. Ends with something behind her. |
+| Apr 2018 | Tokyo | Ch. 2 (Satoru POV): back from Hokkaido. Watches her fight from the roof, didn't help. First meeting: irritating. He mispronounces her name. He gives her a yuzu candy. Reads Appendix C in Yaga's office: "Trial target class: Special Grade (1). Recommended subject: GS-01." |
