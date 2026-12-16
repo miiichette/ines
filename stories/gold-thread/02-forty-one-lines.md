@@ -141,9 +141,13 @@ And down the long gold line, thin as a thought, running away from her toward the
 
 He looked at it for a while.
 
-*Engaged,* said the file. *Fiancé: civilian. Paris.* He'd skimmed it, the first time. It had seemed like paperwork.
+*Engaged,* said the file. *Fiancé: Window, Paris. Registered. Combat rating: none. Recommended by the French branch for "extraordinary patience."* He'd skimmed it, the first time. It had seemed like paperwork.
 
 *It isn't paperwork,* thought Satoru, and an odd, flat, unfamiliar feeling settled in the pit of his stomach, as if he'd swallowed something much larger than a sweet. *It's a thread.*
+
+He decided, on principle, that he disliked violins.
+
+He had no evidence the man played one. It was a purely theoretical dislike, and Satoru intended to nurture it.
 
 He ate the last dorayaki.
 

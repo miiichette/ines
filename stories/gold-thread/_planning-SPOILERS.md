@@ -9,7 +9,7 @@ Style rules are at the bottom. Canon dates below were checked against the Jujuts
 
 ## 1. Premise in one breath
 
-Inès Marchand, 32, a Parisian grade-1 binding specialist engaged to a kind man, takes a one-year post at Tokyo Jujutsu High. Satoru Gojo recruited her for a reason he won't say. Over eight months she falls for him against every loyalty she has, while canon (Shibuya, the Culling Game, Shinjuku) closes in. Her thread is the one thing his Infinity lets through. That is a romance, and it is also the plot.
+Inès Marchand, 32, a Parisian grade-1 binding specialist **happily engaged** to a good man who is himself part of the jujutsu world, takes a one-year post at Tokyo Jujutsu High. Satoru Gojo recruited her for a reason he won't say. Over eight months she falls for him against every loyalty she has, while canon (Shibuya, the Culling Game, Shinjuku) closes in. Her thread is the one thing his Infinity lets through. That is a romance, and it is also the plot.
 
 ## 2. Canon spine (real dates)
 
@@ -46,7 +46,7 @@ Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, be
 
 ## 4. People
 
-- **Théo Laurent**, 34. Violin and cello restorer, Rue de Rome, Paris. A good man. Never asked what she does, because he trusts her and is also afraid of the answer. Calls her "Inès" when serious, "Ine" when soft. Tells terrible puns. Their private word is *canard* ("duck"): it means "I can't talk but I'm alive."
+- **Théo Laurent**, 34. Violin and cello restorer, Rue de Rome, Paris, and a **Window** on the French registry (sees curses dimly, raises curtains, has no combat ability). Specialises in haunted instruments. They met six years ago in the basement of the Palais Garnier. **They are truly happy.** He is a good man. Calls her "Inès" when serious, "Ine" when soft. Terrible puns, endless patience. Their private word is *canard* ("duck"): "I can't tell you where I am, but I'm alive." She wears a paired tether; he wears the other, tied to his wrist.
 - **Satoru Gojo**. Voice: fast, funny, sweets, boasts; under it, fatigue, grief for Geto, the loneliness of the only one at the top. He sees her gold thread through the Six Eyes and notices one long line running to Paris.
 - **Yaga Masamichi**, **Ijichi Kiyotaka**, **Shoko Ieiri**, **Utahime Iori**, **Nanami Kento**, **Megumi Fushiguro**, **Yuji Itadori**, **Nobara Kugisaki** are canon, with Inès fitting into each friendship differently.
 - **New original characters** (each with a job in the plot):
@@ -58,9 +58,9 @@ Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, be
 
 **Part I — Arrival (Apr–Jun 2018), ch. 1–10.** She arrives. The thread/Infinity discovery. The Ueno-platform assessment. Friendship with Megumi, Shoko, Ijichi. The Higher-Ups probe her. Sunday duck-calls. Satoru recruits her to the first-years and, secretly, to something larger. Ends with Yuji swallowing the finger (June). *Cliffhanger: Sukuna's gaze lands on the one person whose thread passes Gojo's Infinity.*
 
-**Part II — Thread (Jun–Aug), ch. 11–20.** Yuji and Nobara join. Training, sweets, Kyoto rivalry. The first long mission together and the first night both lie awake. Théo's visit in August: he meets Satoru, and it's lovely and terrible. Inès decides to stay faithful and tells Théo the truth about her work. His reaction is the emotional core of the part. *Cliffhanger: Théo goes home; Inès gets a package from Paris.*
+**Part II — Thread (Jun–Aug), ch. 11–20.** Yuji and Nobara join. Training, sweets, Kyoto rivalry. The first long mission together and the first night both lie awake. Théo's visit in August: he meets Satoru. Satoru is pettily, comically jealous (sulking, rigged trivia, insisting on feeding Théo sweets) but never cruel and never out of character. Théo is charming, funny, and clearly good. Inès realises, with horror, that she is falling for someone else while still loving him. *Cliffhanger: Théo, on the plane, ties a knot in his own tether and feels hers answer.*
 
-**Part III — Warp (Sep–Oct), ch. 21–30.** Goodwill Event invasion, Death Painting brothers, Nanami returns. Mimi flies in. Inès ends the engagement honestly, kindly, in person, *before* anything happens with Satoru. Then they stop pretending. A slow, intimate ten days. Shibuya, 31 Oct: she holds the outer lattice. He is sealed. *Cliffhanger: her tether ring goes cold, then warm.*
+**Part III — Warp (Sep–Oct), ch. 21–30.** Goodwill Event invasion, Death Painting brothers, Nanami returns. Mimi flies in. **No kiss, no touch beyond tension before the break-up.** Inès tells Théo honestly, out loud, that she has fallen for someone else and that nothing has happened. Théo, who loves her, lets her go, and it breaks them both. Neither is the villain. He returns to Paris. Then she and Satoru stop pretending. A slow, intimate ten days. Shibuya, 31 Oct: she holds the outer lattice. He is sealed. *Cliffhanger: her tether ring goes cold, then warm.*
 
 **Part IV — Prison (Nov–Dec), ch. 31–39.** The Culling Game from the outside. She can feel him through the tether but cannot open Prison Realm. Alliance with Megumi, Yuji, Hakari, Yuta. Madame Hoshino's shop as the only quiet place. Kenjaku's counter-moves. Her breakdown, and what her friends do for her. Each stage costs her something. *Cliffhanger: the thread pulls.*
 
@@ -88,6 +88,6 @@ Gojo's Infinity auto-stops dangerous things. It does **not** stop her thread, be
 
 | Date | Where | Event |
 |---|---|---|
-| Feb 2018 | Paris | Prologue (Théo POV): Inès tells Théo about Tokyo. Théo sees her work the street at 4 a.m. |
-| Apr 2018 | Tokyo | Ch. 1: arrives. Meets Yaga, Ijichi, Megumi, Satoru. |
+| Mar 2018 | Paris | Prologue (Théo POV), revised: last night before she leaves. They are happy. He is a Window. A tiny curse leans toward his window; her thread stops it. She ties a tether to his wrist. |
+| Apr 2018 | Tokyo | Ch. 1: arrives. Meets Yaga (who mentions Théo's registration), Ijichi, Megumi, Satoru. |
 | Apr 2018 | Tokyo | Ch. 2: Satoru POV. Her thread catches him. Infinity lets it through. |

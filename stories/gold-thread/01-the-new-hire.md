@@ -59,7 +59,11 @@ Yaga picked up the ring, studied it, and set it down very gently, as if he'd bee
 
 "I was lucky."
 
-"I do not think so." His mouth moved, not quite a smile. "The post is for instruction and support. Ward-craft, equipment, mission preparation. And there will be a first-year student for you to teach, and I have been told there will be more."
+"I do not think so." His mouth moved, not quite a smile. "We have also reviewed Monsieur Laurent's registration. A Window, on the Paris roll. The French branch describes him as *extraordinarily patient.* We will see that he is able to visit."
+
+Inès felt her whole face go warm. "He would like that very much."
+
+"The post is for instruction and support. Ward-craft, equipment, mission preparation. And there will be a first-year student for you to teach, and I have been told there will be more."
 
 "*Told?*"
 
@@ -180,6 +184,8 @@ She was crying before she'd finished reading it. She sat on the edge of the futo
 She looked at the amber curtains. At the dark pines outside. At the thin braided tether on the cloth, its end curling loosely against the cotton.
 
 *Loud,* she wrote. *One of them is very tall.*
+
+*I'm insecure already. It's going well.*
 
 *Duck?*
 

@@ -1,158 +1,178 @@
 # Prologue
 
-**FEBRUARY, 2018 — PARIS**
+**MARCH, 2018 — PARIS**
 *Rue de Rome — Théo's workshop*
 
-Théo Laurent had one rule about cellos: never lie to them.
+Théo Laurent had two rules about instruments.
 
-A violin forgave. You could glue a crack badly, varnish over the sin, and the instrument would limp along for ten years before anyone noticed it was out of tune. A cello was different. A cello was three kilos of spruce and maple and ninety years of memory, and it *knew*. You could close the crack, hide the crack, dress the crack in a nice suit and send it to the Conservatoire, and on the first cold night in November the wood would open along the old line like a mouth saying, *you didn't tell me the truth.*
+One: never lie to a cello.
 
-So he didn't lie to cellos.
+Two: never leave a haunted viola alone with a bad attitude.
 
-He was starting to suspect he'd been lying to everything else.
+He was currently breaking the second one, because it was 1:12 in the morning, his fiancée was late, and the viola was sulking.
 
-It was 1:12 in the morning. The workshop smelled of hide glue and spirit varnish and the bottom of his third coffee. The radiator ticked as if it had something to say and was working up to it. On the bench lay a Mirecourt cello from the twenties, belonging to a girl of twelve whose mother had cried on the phone. He'd closed the crack in the soundpost patch, retouched the shoulder, and then stopped, because his hands had started pretending to work while the rest of him watched the door.
+It sat on the bench in its open case, a nineteenth-century Mirecourt with a split bass bar and a history of making its owners cry in public. Théo had been hired to repair the bar. The Paris office had hired him to do the *other* thing, the quiet one, the thing the old man who owned the viola didn't know about: persuade the curse tucked into the scroll to stop whispering *you were always second-chair* into the ears of anyone who played it.
 
-Inès was late.
+Théo was a Window. It was the most useless title he'd ever been proud of. He could see curses, dimly, like a man with bad glasses and a good imagination. He could raise a curtain, if he squinted and the moon was right. He could not fight, exorcise, or run especially fast. What he could do was sit very still, with his hands on the wood, and say: *I know. I know. It's all right. Let's mend you.*
 
-Not the normal kind of late. He'd learned to love the normal kind: the text that said *5 mins!!* (never five minutes; once, ninety), the story about a duck on the Métro, the kiss that landed somewhere near his ear because she'd come in already talking. This was the other kind. Six hours and no text. Her phone went straight to voicemail, to the cheerful recording she'd made at three in the morning when she had decided voicemail needed *a personality.*
+"It is not *the* most dignified career," Inès had said, the first time, six years ago, beside the corpse of a Guarneri in the basement of the Palais Garnier. She'd just killed the thing that had been inside it. She'd had a smear of soot on her cheek and a glittering thread of gold wound around two fingers. "But it is the only one where I've seen a man talk a *cello* down from a ledge."
 
-He didn't do the thing. He'd promised not to do the thing in the first year: no calling her colleagues, no calling the Ministry, no standing at windows.
+He'd asked her to dinner right there, among the broken glass.
 
-*Heritage conservation,* she'd said, six years ago, over a plate of bad crêpes. *For the Ministry of Culture. Old buildings, old walls, old paint that needs protecting from damp and vandals and…* A pause. The kind of pause you make when you're choosing a word out of a very small box. *…vibrations.*
+She had said, "I have to be at a debrief."
 
-He'd said okay.
+He'd said, "Then *after* the debrief."
 
-He'd said okay because he trusted her. He'd also said okay because the face she made while choosing the word was the face of someone standing at a very high window, and Théo didn't push people at windows.
+She'd said, "I'm always late."
 
-He did know about the gold, though.
+He had, in fairness, been warned.
 
-He knew because she shed it. Gold thread in the sofa cushions. Gold thread in the washing machine filter. Once, memorably, gold thread in a croissant. Not gold-coloured: *gold.* Braided so fine he'd needed a loupe, and when he'd pressed a single strand between his fingertips it had felt warm. Like holding someone's pulse.
+"*Pas de panique, pas de panique,*" Théo told the viola. "She's coming. She's never been on time in her life. It's practically her love language."
 
-He had put it in a matchbox and said nothing.
+*Second chair,* whispered the viola, faintly. *Second chair. Second—*
 
-He had a drawer of matchboxes now.
+"Don't start."
 
 At 1:47 the lock turned.
 
-Inès came in with her shoes in one hand and the rain in her hair. Dark waves pinned half-up with the gold clip he'd bought her in Lisbon, the other half giving up. Mascara flawless, because mascara was the one thing in the world Inès did not permit to fail. Once, she'd walked through a thunderstorm and arrived at his door with her lashes intact, which was either vanity or a superpower. Wine-coloured nails, all ten perfect, still glossy; she did them herself every Sunday night with the little kit spread out on the table like a surgeon's tray, and in six years he had never once seen a chip.
+Inès came in with her shoes in one hand and a paper bag in the other, rain in her hair, mascara flawless, because mascara was the one thing on earth she did not allow to fail. The gold clip he'd bought her in Lisbon was holding up half her dark waves and the other half was gently rebelling. Her nails, wine-red this week, every one perfect. She did them herself on Sunday nights with a little kit spread out on the table like a surgeon's tray, and in six years he had never once seen a chip.
 
-Her lower lip was split.
+"*Five minutes,*" she said, "I *said* five minutes, and then there was a *duck.*"
 
-"Métro doors," she said.
+"There's always a duck."
 
-"The Métro doors have a left hook now."
+"On the Pont des Arts. He was walking *with a purpose.* I had to see where he went." She put the bag on the bench. It smelled gloriously of fried things. "He went into a bin. I got falafel."
 
-"They're extremely aggressive on the Line 7."
+"You're a hero."
 
-He put the cloth down. He did not say *you're lying.* He said, "There's soup."
+"I'm a *menace.*" She kissed him, quick, on the corner of the mouth, and her gaze slid past him to the viola. Her eyes sharpened. Not much. A tiny narrowing, a single threaded flicker of gold at her fingertips, and the whispering stopped like a tap turned off. "Ah. Is it giving you trouble?"
 
-"I'm not hungry."
+"It thinks it's second chair."
 
-"There's soup anyway."
+"*Is* it second chair?"
 
-She laughed, a tired little breath, and stood in the doorway of the workshop with her shoes dangling from two fingers, looking at him the way you look at a house you're about to move out of. His stomach turned over.
+"It's a *viola,* Ine. Everyone thinks it's second chair."
 
-"Théo," she said. "I need to tell you something, and I need you not to say anything until I'm done. Because if you say anything, I'll stop. And if I stop, I won't start again."
+She laughed, a real one, warm, with the dimple, and sat on his stool and stole a chip.
 
-"Okay."
+They'd been engaged for eight months. The garnet on her left hand was small and old-fashioned and he'd paid for it in instalments because he refused, as a matter of principle, to borrow money for love. He'd been terrified he'd chosen wrong. Then she'd looked at it, put both hands over her mouth, and said something so rapid and French and unintelligible that it had taken him until the following week to work out it was *yes.*
 
-"They've offered me a post." She wasn't looking at him. She was looking at the cello. "A real one. Not consulting. A school, sort of, and the rest of the work. In Tokyo. A year. Maybe longer, they said, we'll see, but a year to start."
+They were happy.
 
-The radiator ticked.
+That was the stupid, steady, unspeakable thing underneath everything else. They were *happy.* They had a flat above the workshop that smelled of hide glue and bergamot. They had Sunday markets, and a very bad neighbour with a very good cat, and a long-running argument about whether the correct name for a croissant crumb was *miette* or *tragedy.* She still could not remember where she put her keys. He had never once minded.
 
-Eleven years of working with dead wood had taught Théo the first rule of any break: *don't move.* Don't flex it. Don't test it. Don't touch the crack to see how bad it is. Let the shape settle and see where the stress actually runs.
+And in two weeks she was leaving for Tokyo.
 
-So he didn't move.
+It was a good post. It was, Mimi from the Lyon office had said, shouting down the phone, "the best offer I've seen in thirty years, and if you turn it down, *chérie,* I will personally come to Paris and hit you with a lattice." A year at the Tokyo school, teaching, and the field work she was best at. Special-grade tactical support. A name already circulating in the Japanese branch because of a barrier in the Alps.
 
-"Tokyo," he said.
+He'd said *go* before she'd finished asking. And he had meant it, and he had also been secretly, privately devastated, and both had been equally true.
 
-"I know."
+"You're doing the face," said Inès.
 
-"Is it—" He chose the word out of his own small box. "Is it *the* job? The one you couldn't tell me about?"
+"I'm not doing a face."
 
-She finally looked up. She had the face of someone who had spent six years not saying something and had just heard it said out loud by somebody else.
+"You've got a very brave face on. I can see the effort." She nudged his knee with her foot. "Théo."
 
-"It's the real one," she said. "It's the one I'm good at."
+"I'm *fine.* I'm *thrilled.* I'm going to be *so* supportive that you'll want to put me in a museum."
 
-"Is it dangerous?"
+"I'm going to call every Sunday."
 
-*Does it split your lip,* he meant.
+"*Canard.*"
 
-"Not more than here," said Inès, and it was not an answer, and it was also one.
+"*Canard,*" she agreed. It was theirs: the word for *I can't tell you where I am, I can't tell you what I did, I'm alive.* It had started as a joke, after a job in the Pyrenees when she had to go dark for five days and came home with a text that said only *duck.* "Even if I can't say a word. Even if the line's awful and the Japanese school has banned everyone from saying *anything* of use."
 
-He looked at her for a long time. Garnet on her left hand, small and old-fashioned, the ring he'd paid for in instalments because he refused on principle to borrow money for love. A scratch under her collarbone he hadn't been meant to see. The way she was standing: weight on the outer edges of her feet, ready to leave, ready to stay, both.
+"That's what I'm afraid of."
 
-"Then go," he said.
+"What?"
 
-"I'm not asking permission."
+"That the Japanese school will be *brilliant.*" He heard how it came out and tried to smooth it. "And that you'll be happy, and busy, and *good* at it. And in a year you'll come home different, and I'll be the same, and…"
 
-"I know. That's why you can have it anyway."
+"Hey." She slid from the stool and knelt on the floor in front of him, her hands on his knees, and gave him the look that he had watched stop a curse at forty metres. "I *will* come home different. That's what a year is for. But I am coming home to *you.* Not to the version of you in my head. To the one who's *here* and sneers at violas. Do you hear me?"
 
-Her face went through three expressions and settled on none of them. She crossed the room in four steps and put her forehead against his sternum, and he put his hand over the back of her head, and she smelled of rain and cold iron and something like struck matches. He held her, because it was the only thing he knew how to do with a broken thing that was also, somehow, still beautiful: hold it, and don't force it.
+"I hear you."
 
-"I'm not going to ask what you do," he said into her hair. "I'm going to ask you one thing."
+"Say it."
 
-"Anything."
+"Inès Marchand is coming home to me in a year," said Théo, in the voice of a man reading a very important contract.
 
-"Ring me on Sundays. Even if you can't say a word. Even if all you can say is *duck.*"
-
-A wet laugh. "Duck?"
-
-"*Canard.* It means: I can't talk, but I'm alive."
-
-"Canard," she whispered.
-
-"Good. That's a deal. I have no idea what the exchange rate is, but it's a deal."
+"Good," said Inès. "Now eat your falafel."
 
 ---
 
 He woke at four.
 
-The bed was cold on her side. He lay still, listening, the way you listen for the sound a house makes when something in it has moved. Then he got up and went to the window.
+Her side of the bed was cold. He lay still and listened, the way you listen for the sound a house makes when something in it has moved. Then he got up and went to the window.
 
-Rue de Rome lay silver and wet under the streetlamps. And Inès stood in the middle of it, alone, wearing his old grey coat over her dress, her hair loose, her shoes in the gutter where she'd left them.
+Rue de Rome lay silver and wet beneath the lamps, and Inès stood in the middle of it alone, wearing his old grey coat over her nightdress, her shoes in the gutter, her hands out in front of her like a conductor's.
 
-She had her hands out in front of her. Not praying. Not stretching. They moved the way a conductor's do, small and exact, and between her fingers the air *shone*: gold, soft as lamplight on a cello varnish, running along lines he could not see. They ran from her hands to the nearest lamppost, from the lamppost to a gutter, from the gutter to the roof opposite. A whole street, stitched into a single sleeping thing, like a tailor threading a coat.
+The air between her fingers shone. Gold, soft as lamplight on a cello varnish, running along lines he could only half see: to the nearest lamp, to a gutter, to the roof across the street, to the doorway below his window. A whole street, stitched together while it slept, like a tailor threading a coat.
 
-Théo's coffee cup had stopped halfway to his mouth. He didn't remember picking it up.
+*A lattice,* he realised. *She's laying a bloody lattice. On my street. In her nightdress.*
 
-Across the road, the rain was falling on something that wasn't there.
+He pulled the window open. Cold slapped his face.
 
-That was the only way he could say it. A shape the size of a man, a little taller, hunched, standing at the kerb under the lamp. The rain struck it and slid off in a silhouette. There was nothing to see, only the drops, hanging, bending, showing him where the nothing was.
+"Ine!"
+
+She flinched, nearly dropped her thread, and looked up with an expression of such open, guilty horror that he nearly laughed. "You're meant to be *asleep!*"
+
+"You're meant to be *packing!*"
+
+"This *is* packing! I'm packing a *ward!*" She gestured at the street as if presenting it for a prize. "There's a curse in the bakery at the corner. A small one. Very sulky. It's been drawn to the old instruments in your shop for weeks, and when I leave, nobody will be here to…"
+
+She stopped.
+
+Théo had seen it too. Across the road, the rain was falling on something that wasn't there.
+
+To him it was only a smear: a shape in the wet air, a bruise on the lamplight. A hunched figure, a little too tall, standing at the kerb under the streetlamp. The rain struck it and slid away. He couldn't see a face. But he could feel what the ordinary man in him would've felt too: the small cold animal at the centre of the chest, waiting its whole life to be afraid.
 
 It turned toward his window.
 
-His whole body knew before his head did. Every hair on his arms, the back of his throat, the small animal in the middle of his chest that had been waiting its whole life to be afraid. The shape was looking at *him.* At the lit window. At the man behind it. And it began, slowly, to lean.
+"*Non,*" said Inès, quite softly, and lifted her hand without taking her eyes off it.
 
-"Non," said Inès, quite softly, in the street. And she lifted one hand without turning her head.
-
-A single thread of gold fell across his windowpane. It did not touch the glass. It hung in the air a hand's breadth outside it, humming faintly, like a finger laid against a mouth.
+A single thread of gold dropped across his windowpane. It did not touch the glass. It hung in the air a hand's breadth away, humming, like a finger laid against a mouth.
 
 The shape stopped.
 
-It stayed there a long moment, rain sliding over its edges. Then it folded, the way smoke folds, and was gone, and the lamppost light came back from wherever it had gone and the whole street was only a wet Parisian street at four in the morning, with one woman in a man's coat standing in the middle of it, shaking.
+It stayed there a long moment, the rain sliding over its edges. Then it folded the way smoke folds, slowly, and was gone, and the streetlamp came back from wherever it had gone, and the whole street was only a wet Parisian street at four in the morning, with a woman in a man's coat standing in it, shaking.
 
-She looked up at the window.
+"It's a *tiny* curse," said Inès, from far below, in a small voice. "Grade three. Honestly. I could have done it in my *sleep.*"
 
-He was already back in bed with his eyes shut.
+"You did it in your *nightdress.*"
 
-He heard her come in. Heard the careful lock, the careful stairs, the water running for a long time in the bathroom. He felt the mattress dip. He felt her lips against his temple, light as a thread.
+"It's a very *good* nightdress."
 
-"Je sais que tu ne dors pas," she whispered.
+He was laughing. He was laughing and he had a hand pressed to his chest because his heart had gone off like a firework. She was laughing too, crouched on the cobbles, with her forehead on her knees.
 
-*I know you're not asleep.*
+"Come up," he said. "Before you catch a death."
 
-He kept his eyes closed. He kept his hand still on the blanket.
+She came up. She took off his coat and his hands were freezing and hers were warmer, and he wrapped them in a blanket and held her there on the sofa until the shaking stopped.
 
-"Je sais que tu sais," said Théo.
+"I'm scared," she said into his shoulder, very small.
 
-She didn't say anything. He felt her tears hit the pillow beside his face, one, two, then none, and then her hand finding his and holding it with a desperate, careful strength.
+"Of the curse?"
 
-He lay awake until the radiator ticked six.
+"Of being *good* at this so far from you."
 
-He thought: whatever she is going to Tokyo to do, I will be the man who keeps the light on. It was the one skill he truly had. Keep a thing from breaking. Wait for it. Hold the crack and don't force it.
+He thought about that. Then, because he was the sort of man who mended things, he reached for her left wrist and turned it over and found, tucked into the cuff of her sleeve, a thin gold braid, finished only an hour before. She hadn't known he'd seen it.
 
-It did not occur to him that some things don't break.
+"What's this?"
 
-Some things get taken.
+"It's a tether," said Inès. Her cheeks were pink. "It has a pair. I was going to give it to you in the morning, so you could pretend you hadn't noticed it in the first place." She swallowed. "If you pull it, even in Tokyo, I'll feel it. If I pull mine, you'll feel it. It isn't a spell. It's just… an end of a rope."
+
+Théo looked at the gold thread in his palm for a long time. It was warm. Like a pulse.
+
+"What's the man like?" he said at last. "The one in Tokyo. The one who asked for you."
+
+"Gojo?" She considered. "*Loud.* Terrifying. In the file it says: *do not make eye contact.*"
+
+"Tall?"
+
+"Probably very."
+
+"Good. I shall be insecure about it."
+
+She laughed into his collarbone. He tied the braid around his own wrist, with his teeth and a sloppy knot, and when it settled it hummed quietly against his skin.
+
+He fell asleep like that, with her hand in his hair and her thread around his wrist, entirely, stupidly happy.
+
+It was a good night. He would remember it later as the last time he had been completely sure of anything.
